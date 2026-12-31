@@ -6,9 +6,14 @@ A golf game for Android phones, played in the low sun of early morning and late 
 
 **[Download LongShadowGolf.apk](https://github.com/najeegilani/golf-game/raw/main/downloads/LongShadowGolf.apk)** on the phone (Android 8 or newer), open it, and allow installs from the browser when asked. While this repo is private, sign in to GitHub in that browser first.
 
-Version 2.0.0, 207 MB, so use Wi-Fi. To update, install the newer file over the old one. Progress is kept.
+Version 2.0.1, 207 MB, so use Wi-Fi. To update, install the newer file over the old one. Progress is kept.
 
 This version has been played on simulated Android 15 phones only, so how fast it runs on a real phone is not known yet. On a slow phone it lowers its picture quality by itself. If it misbehaves, please report the phone's model. The [last small version, 1.0.1](https://github.com/najeegilani/golf-game/raw/main/downloads/LongShadowGolf-1.0.1.apk) is still here. Android does not install an older version over a newer one, so remove the app first. That erases progress.
+
+## What is new in 2.0.1
+
+- The loading picture shows the course you are going to.
+- Better hair on the golfers and better trees in the distance.
 
 ## What is new in 2.0
 
