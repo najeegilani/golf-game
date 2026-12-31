@@ -1,0 +1,88 @@
+--------- beginning of main
+12-31 12:40:26.318 W/chromium( 1334): [1231/124026.318542:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:40:31.740 W/chromium( 1239): [1231/124031.604187:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:40:53.630 W/chromium( 1504): [1231/124053.630486:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 12:40:53.630 W/chromium( 1504): 
+12-31 12:40:54.372 W/chromium( 1504): [1231/124054.372835:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 12:40:54.372 W/chromium( 1504): 
+12-31 12:40:59.056 I/chromium( 2597): [1231/124058.892105:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 12:40:59.070 I/chromium( 2597): [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 12:41:02.224 W/chromium( 2597): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:41:04.027 W/chromium( 2768): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-31 12:41:04.030 W/chromium( 2768): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-31 12:41:05.839 I/chromium( 2768): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-31 12:41:06.183 I/chromium( 2768): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:41:12.494 I/chromium( 2768): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:41:12.546 E/chromium( 2597): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:41:12.550 E/chromium( 2597): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:41:12.550 E/chromium( 2597): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:41:12.550 E/chromium( 2597): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:41:12.551 E/chromium( 2597): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:41:12.551 E/chromium( 2597): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:41:12.551 E/chromium( 2597): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:41:12.578 E/chromium( 2597): [ERROR:gles2_cmd_decoder.cc(12248)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command
+12-31 12:41:13.347 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:13.348 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:13.349 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:13.349 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:13.349 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:13.350 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:13.350 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:13.350 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:13.371 I/LongShadow( 2597): started in 10164 ms
+12-31 12:41:17.178 I/chromium( 2768): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:41:19.852 I/LongShadow( 2597): page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+12-31 12:42:04.174 E/chromium( 2597): [ERROR:buffer_manager.cc(489)] [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command
+12-31 12:42:18.144 I/LongShadow( 2597): page: [.WebGL-0x1bec00502300]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 12:43:20.617 I/chromium( 2768): [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 4360
+12-31 12:55:51.592 I/chromium( 2768): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:55:52.238 W/chromium( 1504): [1231/125552.238282:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:52.246 W/chromium( 1504): [1231/125552.246842:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:52.257 W/chromium( 1504): [1231/125552.257453:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:52.263 W/chromium( 1504): [1231/125552.263613:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:52.282 W/chromium( 1504): [1231/125552.282024:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:52.293 W/chromium( 1504): [1231/125552.293090:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:54.768 I/chromium( 1504): [1231/125554.764584:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 12:55:54.769 I/chromium( 1504): [1231/125554.769189:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 12:55:54.991 W/chromium( 3408): [1231/125554.982659:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:54.993 W/chromium( 3408): [1231/125554.993930:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.003 W/chromium( 3408): [1231/125555.003515:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.045 W/chromium( 1504): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.052 W/chromium( 3408): [1231/125555.048411:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.074 W/chromium( 3408): [1231/125555.074927:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.132 W/chromium( 3408): [1231/125555.132334:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.167 W/chromium( 3408): [1231/125555.166982:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.273 W/chromium( 3408): [1231/125555.273870:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.411 W/chromium( 3408): [1231/125555.410980:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:55:55.485 W/chromium( 3408): [1231/125555.485903:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:56:06.470 W/chromium( 2983): [1231/125606.469377:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:56:06.623 W/chromium( 2983): [1231/125606.623479:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:56:22.743 E/chromium( 5996): [1231/125622.721320:ERROR:variations_seed_loader.cc(37)] Seed missing signature.
+12-31 12:56:22.760 I/chromium( 5996): [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 12:56:23.534 W/chromium( 5996): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:56:24.784 W/chromium( 6023): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-31 12:56:24.784 W/chromium( 6023): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-31 12:56:26.034 I/chromium( 6023): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-31 12:56:26.243 I/chromium( 6023): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:56:31.111 E/chromium( 5996): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:56:31.112 E/chromium( 5996): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:56:31.112 E/chromium( 5996): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:56:31.112 E/chromium( 5996): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:56:31.112 E/chromium( 5996): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:56:31.113 E/chromium( 5996): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:56:31.113 E/chromium( 5996): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:56:31.132 E/chromium( 5996): [ERROR:gles2_cmd_decoder.cc(12248)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command
+12-31 12:56:31.190 I/chromium( 6023): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:56:31.201 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:56:31.202 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:56:31.202 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:56:31.202 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:56:31.202 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:56:31.202 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:56:31.202 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:56:31.202 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 12:56:31.202 I/LongShadow( 5996): started in 6672 ms
+12-31 12:56:31.207 I/chromium( 6023): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:56:34.637 I/LongShadow( 5996): page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+12-31 12:56:51.598 E/chromium( 5996): [ERROR:buffer_manager.cc(489)] [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command
+12-31 12:57:03.148 I/LongShadow( 5996): page: [.WebGL-0x1bec004fc600]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
