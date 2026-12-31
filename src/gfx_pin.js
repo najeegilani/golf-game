@@ -28,5 +28,5 @@ export class Pin {
 }
 export function teeMarkers(tee, H, color = 0xf2561d) {
   const g = new THREE.Group(); const m = patch(new THREE.MeshStandardMaterial({ color, roughness: .45 }), { key: 'std' }), geo = new THREE.SphereGeometry(.075, 18, 12); const s = Math.sin(tee.yaw || 0), c = Math.cos(tee.yaw || 0);
-  for (const k of [-1, 1]) { const x = tee.x + c * 2.6 * k + s * .5, z = tee.z + s * 2.6 * k - c * .5; const b = new THREE.Mesh(geo, m); b.position.set(x, H(x, z) + .06, z); b.userData.staticCaster = true; b.receiveShadow = true; g.add(b); } return g;
+  for (const k of [-1, 1]) { const x = tee.x + c * 2.6 * k + s * .5, z = tee.z + s * 2.6 * k - c * .5; const b = new THREE.Mesh(geo, m); b.position.set(x, H(x, z) + .06, z); b.userData.staticCaster = true; b.receiveShadow = true; g.add(b); } g.name = 'tee-markers'; return g;
 }

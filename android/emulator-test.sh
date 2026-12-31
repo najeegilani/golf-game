@@ -13,13 +13,13 @@ img="system-images;android-$api;google_apis;x86_64"; { yes || true; } | sdkmanag
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > smoke/emulator.log 2>&1 & emu=$!
 sleep 20; if ! kill -0 $emu; then cat smoke/emulator.log; exit 1; fi
 timeout 400 adb wait-for-device; timeout 400 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 15
-adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; adb shell wm density 210; sleep 5
-app=com.najeegilani.longshadowgolf; log() { adb logcat -d -s LongShadow:* AndroidRuntime:E; }; shot() { adb exec-out screencap -p > "smoke/$1.png"; }
+adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm size 540x1200; adb shell wm density 210; sleep 5
+app=com.najeegilani.longshadowgolf; adb shell am set-debug-app --persistent $app || true; log() { adb logcat -d -s LongShadow:* AndroidRuntime:E; }; shot() { adb exec-out screencap -p > "smoke/$1.png"; }
 finish() { r=$?; log > smoke/app.log || true; [ $r = 0 ] || { tail -40 smoke/app.log; shot failed || true; }; }; trap finish EXIT
 until_log() { for _ in $(seq 70); do log | grep -q "$1" && return 0; sleep 3; done; echo "never saw: $1"; exit 1; }
 # fails when the middle of the screen, where the 3D view is, is black or one flat colour
 lit() { shot "$1"; adb exec-out screencap | python3 -c 'import sys;d=sys.stdin.buffer.read();n=540*1200*4;d=d[-n:];p=[sum(d[540*4*y+4*x+c] for c in range(3))/3 for y in range(300,900,9) for x in range(20,520,9)];m=sum(p)/len(p);s=(sum((a-m)**2 for a in p)/len(p))**.5;print("'"$1"' brightness",round(m),"spread",round(s));sys.exit(m<22 or s<4)' || { echo "the 3D view is black or empty: $1"; exit 1; }; }
-start() { adb logcat -c; adb shell am start -W -n $app/.MainActivity; until_log "started in"; }
+start() { adb shell am set-debug-app --persistent $app || true; adb logcat -c; adb shell am start -W -n $app/.MainActivity; until_log "started in"; }
 # first of all, the update from the real 1.0.1 with a played round
 timeout 180 adb install out/old.apk || { sleep 20; timeout 180 adb install -r out/old.apk; }; start; sleep 8; node android/probe.mjs "$app"; [ -z "${PROBE:-}" ] || exit 0; node android/emulator-play.mjs "$app" seed; adb shell am force-stop $app; adb install -r out/t2.apk; start; sleep 8; node android/emulator-play.mjs "$app" migrated; lit 0-from-1.0.1
 log > smoke/app-0.log; adb uninstall $app

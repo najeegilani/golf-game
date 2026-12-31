@@ -29,5 +29,20 @@ export const THEMES = {
     farHeight: (x, z, e, a) => { const n = Math.sin(a * 4 + .5) + .7 * Math.sin(a * 9 + 1.7) + .5 * Math.sin(a * 15 + e * .0012) + .05 * Math.sin(a * 63 + 2 * Math.sin(a * 31)); const s = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }; const up = s((e - 500) / 260); return 2 + up * (s((n + .05) * 1.9) * 26 + s((n - .42) * 11) * (78 + 9 * Math.sin(a * 23)) + s((n - .72) * 5) * 14 + s((n - 1.02) * 12) * 62) + up * 6 * Math.sin(a * 40); },
     foliage: { default: [0x7a8a48, 0x9aa052, 0x6a5038], cactus: [0x4f7a48, 0x6f9455, 0x5f8a50], joshua: [0x6f8a4a, 0x98a85a, 0x7a5c42], palo: [0x8fa03c, 0xc4b84a, 0x7f8a48], shrub: [0x8d8f5a, 0xb09a62, 0x6b5138] }, flower: { shrub: 0xe9a13b }, tuft: [0xc9a765, 0xa8935a], tufts: .6, fill: [{ kind: 'fescue', step: 2.8, dens: .3, patch: .42, near: 3, size: .55 }, { kind: 'sage', dens: .14, near: 6, size: .8 }],
   },
+  // A volcanic island: everything slopes to a warm sea, and the mountain smokes ahead, a little to the left.
+  tropic: {
+    rockTex: 'rocklava', farGrid: [560, 62],
+    sun: { az: -.95, el: 0.36, color: 0xffe2b4, power: 5.0 }, hemi: { sky: 0xa6d2f4, ground: 0x5f7a4a, power: 2.0 },
+    sky: { top: 0x2c86cc, hor: 0xd2ebee, glow: 0xffdca4, cloud: 0xfff4e2, cloudShade: 0x93b3cc, clouds: .4 }, fog: 0.0005, fogMax: .78, exposure: 1.02,
+    ground: { fair: 0x5d8748, fair2: 0x72954f, rough: 0x466639, rough2: 0x6b8244, green: 0x78a65c, sand: 0x57524d, sand2: 0x423e3b, tee: 0x608b4a, path: 0xc4ad88, waste: 0x4d4743, waste2: 0x37322f, dry: 0x9c9a4c, rock: 0x6a625c, under: 0x5c6a34, wood: [0x2f5f33, 0x4c7c38, 0x6d8f42], woodTop: 170, lava: 1, mowWidth: 6, mowCross: 0, mowAngle: .6, mowContrast: .085, dryness: .16, farTint: .5 },
+    water: { deep: 0x0f6f8c, shallow: 0x58d2c2, seaDeep: 0x0d6796, seaShallow: 0x56e2cc, chop: .45, seaChop: .5, clear: .24 }, sea: true, volcano: { x: -250, z: -1700, h: 400, r: 620 },
+    farHeight: (x, z, e, a, base) => {
+      const V = THEMES.tropic.volcano, dx = x - V.x, dz = z - V.z, d = Math.hypot(dx, dz), b = Math.atan2(dz, dx), s = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+      const gull = (.5 + .5 * Math.sin(b * 19 + 1.7 * Math.sin(b * 7))) * .6 + (.5 + .5 * Math.sin(b * 43 + d * .004)) * .4, k = Math.max(0, 1 - d / (V.r * (1.32 + .16 * Math.sin(b * 3 + 1)))); let cone = V.h * (Math.pow(k, 1.75) * 1.22) - gull * 44 * s(k * 3.2) * (1 - s((k - .74) * 5)); const rim = V.h * (.88 + .045 * Math.sin(b + 2.2) + .015 * Math.sin(b * 7)); if (d < 90) cone = Math.min(cone, rim) - 46 * s((58 - d) / 40); else cone = Math.min(cone, rim + 4);
+      const island = 9 + 6 * Math.sin(a * 7 + 1) * Math.sin(a * 11 + e * .004) + 26 * s(e / 420) * (.5 + .5 * Math.sin(a * 5 + .4)), shore = s((e - 210 - 90 * Math.sin(a * 4 + 2) - 40 * Math.sin(a * 9)) / 190), bridge = s(1 - Math.abs(x + 170 + z * .09) / (300 + 120 * Math.sin(z * .004))) * s((-z - 120) / 260) * s((V.z - 300 - z) / -300) * (12 + 9 * Math.sin(z * .013 + 2) * Math.sin(x * .017));
+      const land = base < .8 ? -14 : island * (1 - shore) - 14 * shore; const y = Math.max(land, base < .8 ? bridge * s((e - 160) / 200) - 14 * (1 - s((e - 160) / 200)) : bridge - 4 - 10 * (1 - s(bridge / 3)), cone > 2 ? cone : -14); return y < -5 ? y - Math.max(0, e - 500) * .08 : y; }, // the sea bed drops away far out, or the depth buffer lets it show through the water
+    foliage: { default: [0x4a7d38, 0x7fa246, 0x6b5238], palm: [0x4d8038, 0x86a848, 0x8a7258], frond: [0x3f7634, 0x74a040, 0x6b5238] }, flower: {}, tuft: [0x6f9a44, 0xa2ae58], tufts: .8, turf: { wet: 'meadowgrass', dry: 'beachgrass', wetTint: 0xa8c088 },
+    fill: [{ kind: 'fern', step: 2.0, dens: .34, patch: .40, near: 5, size: 1.05 }, { kind: 'bigleaf', dens: .13, patch: .46, near: 9, size: 1.0 }, { kind: 'beachgrass', dens: .22, patch: .5, inv: 1, near: 4, size: .9 }, { kind: 'hibiscus', dens: .04, patch: .55, inv: 1, near: 10, size: 1.1 }], farForest: ['palm', 'palm', 'palm', 'frond', 'frond'],
+  },
 };
 THEMES.forest = THEMES.pines; THEMES.canyon = THEMES.mesa;

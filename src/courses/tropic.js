@@ -49,7 +49,7 @@ export default {
       green: { path: [[-11, 113, 8.5], [0, 119, 9.5], [11, 126.5, 8.5]], tilt: [180, 1.2], tiers: [[2, 1, 58, 0.24, 6]], h: 2.1, apron: 20 },
       pins: [[-9, -5], [-2, 0], [6, 4], [12, 8]], winds: [[1.5, 90], [3, 180], [5, 300]],
       bunkers: [sand(-6, 131, 5, 3, -32, 0.7)], hills: [[0, 238, 11, 80, 20]],
-      props: [['sailboat', -24, 138, 60, 0.9, { afloat: true }], ['hut', -58, 28, [0, 100]], ['footbridge', 20, 160, 26, 1, { span: 52, y: 1.9 }], ['canoe', 50, 90, 140, 1, A], ['canoe', -52, 140, 30, 1, A]], woods: { count: 150 } },
+      props: [['sailboat', -37, 146, 60, 0.9, { afloat: true }], ['hut', -58, 28, [0, 100]], ['footbridge', 20, 160, 26, 1, { span: 52, y: 1.9 }], ['canoe', 50, 90, 140, 1, A], ['canoe', -52, 140, 30, 1, A]], woods: { count: 150 } },
 
     { props: [['lookout', 57, 212, [0, 0]]], id: 'tropic-6', name: 'Old Crater', si: 6, par: 4, tip: 'The green lies in the mouth of a dead volcano. Find the gap in the rim, or fly it.',
       line: [[0, 0], [14, 120], [10, 215], [-20, 350]], elev: [[0, 22], [110, 10], [250, 9], [350, 8]], tees: [[0, 0], [1, 18], [3, 40]],

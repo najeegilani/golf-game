@@ -147,6 +147,7 @@ const PROPS = {
   standingstones: [7.5, 4.6], wreck: [8.5, 8], firetower: [2.6, 16], headframe: [4, 13], lookout: [2.6, 13], redgate: [5, 7.6],
 };
 // Buildings collide as boxes [width, depth, height], turned by rot; `solid` stays as the circle that keeps trees and paths away.
+const VIEW = { wreck: 1, mill: 1, castle: 1, watertower: 1, windmill: 1, pagoda: 1, belltower: 1, chalet: 1, cabin: 1 };
 const SITE = { standingstones: 1, firetower: 1, headframe: 1, lookout: 1, redgate: 1 }; // open structures that still need level ground
 const BOX = { clubhouse: [24, 12, 7.5], starterhut: [3.2, 3.2, 3.4], grandstand: [13, 6, 4.5], cottage: [9, 5.6, 5.2], cabin: [8, 6.4, 5.2], mill: [9, 7, 7.5], ranch: [13, 8, 4.8], hut: [6, 5, 4], chalet: [10, 8, 6.8], belltower: [4.4, 4.4, 17], teahouse: [8, 6, 4.6], pagoda: [7.5, 7.5, 18], castle: [15, 15, 12], scoreboard: [4.6, 0.7, 4.2], boathouse: [6.6, 8.6, 4.8] };
 
@@ -423,6 +424,8 @@ function plant(hole, spec, theme, seed, near, cellOf) {
   for (const [kind, x, d, h] of spec.trees || []) add(make(x, -d, kind, h, true));
   const heroes = out.length, B = hole.bounds, clear = (spec.clear || []).map(([x, d, rad]) => [x, -d, rad]);
   for (const p of hole.props) if (p.kind === 'grandstand') for (const k of [0.25, 0.45, 0.65]) clear.push([lerp(p.x, hole.green.x, k), lerp(p.z, hole.green.z, k), 12]); // spectators can see the green
+  // nothing grows in front of a landmark that the tee shot looks at
+  const aim = Math.atan2(hole.tees[0].yaw ? Math.sin(hole.tees[0].yaw) : 0, Math.cos(hole.tees[0].yaw)), vista = hole.props.filter(p => (SITE[p.kind] || VIEW[p.kind]) && p.solid).map(p => [p.x, p.z, Math.hypot(p.x, p.z), p.solid * 0.7 + 2.5]).filter(v => v[2] > 60 && v[2] < 330 && Math.abs(Math.atan2(Math.sin(Math.atan2(v[0], -v[1]) - aim), Math.cos(Math.atan2(v[0], -v[1]) - aim))) < 0.26);
   for (let tries = 0; out.length - heroes < conf.count && tries < conf.count * 60; tries++) {
     const x = lerp(B.minX, B.maxX, r()), z = lerp(B.minZ, B.maxZ, r()), q = cellOf(x, z), f = near('fairways', x, z, q), rd = hole.routeDist(x, z);
     if (f < conf.in || rd > hole.corridor + (theme === 'links' || theme === 'mesa' ? 14 : 32)) continue;
@@ -433,6 +436,7 @@ function plant(hole, spec, theme, seed, near, cellOf) {
     let bad = false;
     for (const t of hole.tees) { const dx = x - t.x, dz = z - t.z, c = Math.cos(t.yaw), s = Math.sin(t.yaw), fwd = dx * s - dz * c, side = Math.abs(dx * c + dz * s); if (fwd > -14 && fwd < (spec.par === 3 ? Math.hypot(hole.green.x - t.x, hole.green.z - t.z) : 230) && side < (fwd < 90 ? Math.max(12, 9 + fwd * 0.1) : 13)) bad = true; }
     for (const c of clear) if (Math.hypot(x - c[0], z - c[1]) < c[2]) bad = true;
+    for (const v of vista) { const k = (x * v[0] + z * v[1]) / v[2]; if (k > v[2] * 0.5 && k < v[2] + 2 && Math.abs(x * v[1] - z * v[0]) / v[2] < v[3]) bad = true; }
     if (bad) continue;
     const dens = 0.5 + 0.9 * grove(x / 34, z / 34); // clumps and gaps, never an even orchard
     if (r() > dens * (theme === 'pines' ? 1.15 : 1)) continue;

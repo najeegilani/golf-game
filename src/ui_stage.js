@@ -1,7 +1,7 @@
 // Framing of the start screen: where the title stands on each course and where the camera looks from.
 // stage(graphics, hole, {width,height,t}) sets the title, sun and camera; call it each frame on the menu (t = seconds, slow drift).
 // menuHole(theme) says which hole to build; stage() returns {golfer:{x,y,z}, yaw} for the figure and ball; leaveStage() hides the title.
-export const SPOT = { links: { i: 7, along: .78, side: 0, turn: 0 }, pines: { i: 2, along: .76, side: 0, turn: 0 }, mesa: { i: 0, along: .82, side: 0, turn: 0 } };
+export const SPOT = { links: { i: 7, along: .78, side: 0, turn: 0 }, pines: { i: 2, along: .76, side: 0, turn: 0 }, mesa: { i: 0, along: .82, side: 0, turn: 0 }, tropic: { i: 0, along: .75, side: 0, turn: -.05 } };
 export const menuHole = id => (SPOT[id] || SPOT.links).i;
 const at = (line, f) => { let L = 0; const d = line.slice(1).map((p, i) => Math.hypot(p[0] - line[i][0], p[1] - line[i][1])); d.forEach(x => L += x); let r = f * L; for (let i = 0; i < d.length; i++) { if (r <= d[i] || i === d.length - 1) { const k = r / d[i], a = line[i], b = line[i + 1]; return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, yaw: Math.atan2(b[0] - a[0], -(b[1] - a[1])) }; } r -= d[i]; } };
 const memo = new WeakMap(), TURN = 1.35, TURN_ADDRESS = 1;

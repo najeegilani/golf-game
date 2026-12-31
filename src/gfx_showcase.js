@@ -10,7 +10,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), item = (id) => (id && typeof 
 const QUAD = 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 1., 1.); }';
 
 export function createShowcase(g) { // g: { renderer, scene, camera, golfer, assets, setLook, hole(), hide() }
-  const { renderer, scene, camera, golfer, assets } = g; let open = false, type = 'golfer', yaw = 0, spin = 0, idle = 9, pop = 1, burst = 0, T = 0, keep = null, dim = 0, dimT = 0, want = null, last = null;
+  const { renderer, scene, camera, golfer, assets } = g; let open = false, type = 'golfer', yaw = 0, spin = 0, idle = 9, pop = 1, burst = 0, T = 0, keep = null, dim = 0, dimT = 0, want = null, last = null, aMid = .325, aSpan = .47, toMid = .325, toSpan = .47;
   // ---- studio, made when first needed
   let S = null; const cam = new THREE.PerspectiveCamera(30, 1, .02, 60);
   function studio() {
@@ -18,7 +18,7 @@ export function createShowcase(g) { // g: { renderer, scene, camera, golfer, ass
     const bg = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { m: { value: null }, on: { value: 0 }, d: { value: 0 }, solid: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: QUAD, fragmentShader: `varying vec2 v; uniform sampler2D m; uniform float on, d; uniform vec4 solid; void main(){ if (solid.w > .5) { gl_FragColor = vec4(solid.rgb, 1.); return; } vec3 c = on > .5 ? texture2D(m, v).rgb : mix(vec3(.10,.16,.08), vec3(.55,.62,.60), smoothstep(.2, .9, v.y)); vec2 q = (v - vec2(.5, .66)) * vec2(1., 1.15); c *= mix(1.12, .55, smoothstep(.12, .85, length(q))) * (.86 - .28 * d); gl_FragColor = vec4(c, 1.); \n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` })); bg.frustumCulled = false; bg.renderOrder = -10; s.add(bg);
     const clubs = new THREE.Group(), mat = clubMaterial(); const put = (k, x, y, z, rx, ry, rz) => { const m = new THREE.Mesh(clubGeometry(k), mat), h = new THREE.Group(); m.position.set(0, CLUBS[k].L, 0); h.add(m); h.position.set(x, y, z); h.rotation.set(rx, ry, rz); h.userData = { y, k }; clubs.add(h); return h; };
     put('driver', -.010, -.062, .100, .10, Math.PI - .62, .12); put('iron', .128, -.010, -.01, .16, Math.PI + .30, -.10); put('putter', -.085, .050, -.10, .06, Math.PI - .42, .30); s.add(clubs);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 44), ballMaterial(.30)), tee = new THREE.Mesh(new THREE.LatheGeometry([[.0001, -3.2], [.10, -3.0], [.14, -1.9], [.17, -1.45], [.36, -1.02], [.40, -.93], [.34, -.92], [.2, -1.02], [.0001, -1.06]].map((p) => new THREE.Vector2(...p)), 28), new THREE.MeshStandardMaterial({ color: 0xf0dfbd, roughness: .55 })); s.add(ball, tee);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 44), ballMaterial(.30)), tee = new THREE.Mesh(new THREE.LatheGeometry([[.0001, -3.9], [.10, -3.7], [.14, -1.9], [.17, -1.45], [.36, -1.02], [.40, -.93], [.34, -.92], [.2, -1.02], [.0001, -1.06]].map((p) => new THREE.Vector2(...p)), 28), new THREE.MeshStandardMaterial({ color: 0xf0dfbd, roughness: .55 })); s.add(ball, tee);
     const trail = new Trail(s), fx = new FX(s, null); trail.m.uniforms.wm.value = 6; S = { s, sun, rim, hemi, bg, clubs, mat, ball, tee, trail, fx, rt: null }; return S;
   }
   /** The course behind, taken once and blurred until only light and colour are left. */
@@ -37,7 +37,7 @@ export function createShowcase(g) { // g: { renderer, scene, camera, golfer, ass
   function drawStudio(dt, w, h, still) {
     const t = type, u = S.trail.m.uniforms; S.clubs.visible = t === 'clubs'; S.tee.visible = t === 'ball'; S.ball.visible = t !== 'clubs'; S.trail.mesh.visible = S.fx.mesh.visible = t === 'trail'; const asp = w / h, a = yaw + spin, k = Math.max(.001, out(pop));
     cam.aspect = asp; cam.fov = 26; cam.position.set(0, 0, 1); cam.updateProjectionMatrix(); const half = Math.tan(13 * Math.PI / 180); let fitW = .33, fitH = .27;
-    if (t === 'ball') { fitW = 3.0; fitH = 3.4; } if (t === 'trail') { fitW = still ? 2.45 : 2.9; fitH = 2.0; } if (still && t === 'clubs') fitW = fitH = .185; const vis = still ? 1 : .47, mid = still ? 0 : (.5 - .325), dist = Math.max(fitW / 2 / (half * asp), fitH / 2 / (half * vis)), H = 2 * half * dist;
+    if (t === 'ball') { fitW = 3.0; fitH = 3.4; } if (t === 'trail') { fitW = still ? 2.45 : 2.9; fitH = 2.0; } if (still && t === 'clubs') fitW = fitH = .185; const vis = still ? 1 : aSpan, mid = still ? 0 : (.5 - aMid), dist = Math.max(fitW / 2 / (half * asp), fitH / 2 / (half * vis)), H = 2 * half * dist;
     const hi = t === 'clubs' ? .46 : .22; cam.position.set(0, dist * hi, dist); cam.near = dist * .1; cam.far = dist * 6; cam.lookAt(0, 0, 0); cam.setViewOffset(w, h, 0, mid * h, w, h); cam.updateMatrixWorld();
     if (t === 'clubs') { S.clubs.rotation.y = Math.sin(spin * .7) * .22 + yaw; S.clubs.scale.setScalar(k); S.clubs.position.set(still ? .038 : 0, still ? .045 : -.03, 0); S.clubs.children.forEach((c, i) => { c.visible = !still || !i; }); for (const c of S.clubs.children) c.position.y = c.userData.y + Math.sin(spin * 1.6 + c.position.x * 20) * .0025; }
     if (t === 'ball') { S.ball.scale.setScalar(k); S.ball.position.set(0, .28, 0); S.tee.position.set(0, .28, 0); S.ball.rotation.set(.18, a * .9 - .35, 0); }
@@ -49,8 +49,8 @@ export function createShowcase(g) { // g: { renderer, scene, camera, golfer, ass
   const at = V(0, 0, 0); let face = 0, close = 0;
   function frameGolfer(dt) {
     const h = golfer.group, hs = (golfer.person?.H.joints.head[1] || 1.535) + .26, want = type === 'outfit' ? 1 : 0; close += (want - close) * ez(4, dt); const b = golfer.bodyAt ? golfer.bodyAt(at) : at.copy(h.position); const a = face + yaw + spin * .0, asp = g.size().w / g.size().h;
-    const tall = THREE.MathUtils.lerp(hs * 1.13, hs * .80, close), mid = THREE.MathUtils.lerp(hs * .50, hs * .62, close), fov = 26, half = Math.tan(13 * Math.PI / 180), d = Math.max(tall / 2 / (half * .47), .66 / (half * asp)) * (1 + (1 - out(pop)) * .25);
-    let y = b.y + mid + .16; camera.position.set(b.x + Math.sin(a) * d, y, b.z + Math.cos(a) * d); const gy = g.height(camera.position.x, camera.position.z) + .35; if (camera.position.y < gy) camera.position.y = gy; camera.fov = fov; camera.aspect = asp; camera.lookAt(b.x, b.y + mid, b.z); const { w, h: H } = g.size(); camera.setViewOffset(w, H, 0, (.5 - .325) * H, w, H); camera.updateMatrixWorld();
+    const tall = THREE.MathUtils.lerp(hs * 1.13, hs * .80, close), mid = THREE.MathUtils.lerp(hs * .50, hs * .62, close), fov = 26, half = Math.tan(13 * Math.PI / 180), d = Math.max(tall / 2 / (half * aSpan), .66 / (half * asp)) * (1 + (1 - out(pop)) * .25);
+    let y = b.y + mid + .16; camera.position.set(b.x + Math.sin(a) * d, y, b.z + Math.cos(a) * d); const gy = g.height(camera.position.x, camera.position.z) + .35; if (camera.position.y < gy) camera.position.y = gy; camera.fov = fov; camera.aspect = asp; camera.lookAt(b.x, b.y + mid, b.z); const { w, h: H } = g.size(); camera.setViewOffset(w, H, 0, (.5 - aMid) * H, w, H); camera.updateMatrixWorld();
   }
   function takePlace() { // somewhere to stand, and the side the light is on
     if (!golfer.state.addressed || !keep.vis || golfer.state.mode !== 'present') { const c = g.spot(); golfer.address(c, c.yaw || 0, 'driver'); } golfer.setVisible(true); golfer.present(); const s = U.uSunDir.value, f = golfer.facing ? golfer.facing() : 0, sa = Math.atan2(s.x, s.z); let d = sa - f; d = Math.atan2(Math.sin(d), Math.cos(d)); face = f + THREE.MathUtils.clamp(d, -.32, .32); }
@@ -66,9 +66,11 @@ export function createShowcase(g) { // g: { renderer, scene, camera, golfer, ass
     show(look) { studio(); const L = { ...look }; const c = item(L.clubs), b = item(L.ball), t = item(L.trail); if (c) S.mat.setSet(c); if (b) S.ball.material.setBall(b); if (t) { S.trail.style(t); if (type === 'trail' && last !== t.id) resetTrail(); last = t.id; } want = L; return g.setLook(L); },
     focus(t) { if (t === type) { pop = Math.min(pop, .55); return; } type = t; yaw = 0; spin = 0; pop = .35; if (t === 'trail') { studio(); resetTrail(); } },
     turn(r) { yaw += r; idle = 0; }, locked(b) { dimT = b ? 1 : 0; },
-    reveal() { pop = 0; burst = .28; }, thumb(id) { const f = `gfx/thumb/${id}.webp`; return assets?.has?.(f) ? assets.url(f) : null; },
+    reveal() { pop = 0; burst = .28; },
+    /** The free part of the screen, as shares of its height: where its middle is and how tall an item may be. now = no glide. */
+    area(mid, span, now) { toMid = mid; toSpan = span; if (now) { aMid = mid; aSpan = span; } }, thumb(id) { const f = `gfx/thumb/${id}.webp`; return assets?.has?.(f) ? assets.url(f) : null; },
     render(dt) { // true when it has drawn the frame itself
-      idle += dt; spin += dt * (idle > 1.2 ? 1 : 0) * .55; pop = Math.min(1, pop + dt * 1.9); dim += (dimT - dim) * ez(8, dt); if (burst > 0 && (burst -= dt) <= 0) { if (inStudio(type)) { if (type !== 'trail') { S.fx.p.length = 0; } } else golfer.react('birdie'); }
+      idle += dt; spin += dt * (idle > 1.2 ? 1 : 0) * .55; pop = Math.min(1, pop + dt * 1.9); dim += (dimT - dim) * ez(8, dt); aMid += (toMid - aMid) * ez(7, dt); aSpan += (toSpan - aSpan) * ez(7, dt); if (burst > 0 && (burst -= dt) <= 0) { if (inStudio(type)) { if (type !== 'trail') { S.fx.p.length = 0; } } else golfer.react('birdie'); }
       if (!inStudio(type)) { frameGolfer(dt); g.fill(1 - dim * .5); return false; } const { w, h } = g.size(); drawStudio(dt, w, h, false); return true;
     },
     /** For making the small pictures: one item on a flat colour. */

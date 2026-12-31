@@ -10,7 +10,7 @@ import { dailySpecs } from './daily.js';
 export const RAW = [links, pines, mesa, tropic, alpine, garden];
 // Courses that are playable but not dressed yet: getHole() builds them, COURSES does not list them.
 // Take an id out as soon as graphics has its theme and engine/constants.js has its trees.
-export const HIDDEN = ['tropic', 'alpine', 'garden'];
+export const HIDDEN = ['alpine', 'garden'];
 const specLength = s => { let l = 0; for (let i = 1; i < s.line.length; i++) l += Math.hypot(s.line[i][0] - s.line[i - 1][0], s.line[i][1] - s.line[i - 1][1]); return Math.round(l); };
 
 // Light records for menus. No terrain is built until getHole().

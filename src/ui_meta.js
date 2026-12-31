@@ -57,13 +57,15 @@ export function createMeta({ el, $, tap, press, tick, esc, api, over, root, prev
     tap($(n, '[data-a=rec]'), records); const sc = $(n, '.scroll'); sc.scrollTop = sc.scrollHeight * Y(at) / 100 - sc.clientHeight * .56;
   }
 
+  // Tells the 3D view which part of the screen is free: from just under the top edge to the words below.
+  const room = (s3, words, now, type) => { if (!s3 || !s3.area) return; const H = innerHeight, t = 34, b = words.offsetTop + (words.offsetParent && words.offsetParent !== document.body ? words.offsetParent.getBoundingClientRect().top : 0) - 10; const S = Math.max(.2, (b - t) / H * .94), c = (t + b) / 2 / H; type === 'outfit' ? s3.area(c - S * .106, S * .71, now) : s3.area(c, S, now); }; // outfits are framed closer and higher, so ask for less to keep the shoes in view
   /* ---------- locker: the item itself stands behind these controls ---------- */
   function locker(first = 'golfer') {
     const list = items(), types = TYPES.filter(([t]) => list.some(i => i.type === t)), s3 = show3d(); let type = types.some(t => t[0] === first) ? first : types[0][0], sel = null;
     const look = () => ({ ...(prog().look || {}) });
     const n = el(`<section class="layer lock${s3 ? '' : ' flat'}" role="dialog" aria-label="Locker"><div class="foot"></div><header><button class="glass rnd" aria-label="Back">${icon.left}</button><div class="space"></div></header><div class="turn"></div><div class="who"><h1 class="shr solid"></h1><p class="lit"></p><div class="traits lit"></div></div><div class="strip" role="listbox"></div><nav class="tabs" role="tablist">${types.map(([t, l]) => `<button role="tab" data-t="${t}">${l}<i></i></button>`).join('')}</nav><button class="go"></button></section>`, over);
     const me = { n, close() { n.remove(); pop(me); root.classList.remove('under'); s3 && s3.close(); } }; push(me); root.classList.add('under'); tap($(n, 'header button'), () => me.close(), 'back'); s3 && s3.open();
-    const strip = $(n, '.strip'), go = $(n, '.go'); let act = () => {};
+    const strip = $(n, '.strip'), go = $(n, '.go'); let act = () => {}, placed = 0;
     const pick = (i, quiet) => {
       sel = i; const on = look()[type] === i.id, h = i.how || {}; if (i.isNew && has('seen')) { api.seen(i.id); i.isNew = false; }
       strip.querySelectorAll('button').forEach(b => { const me = b.dataset.i === i.id; b.setAttribute('aria-selected', me); if (me) { const nw = $(b, '.new'); nw && nw.remove(); if (!quiet) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); else strip.scrollLeft = b.offsetLeft - strip.clientWidth / 2 + b.offsetWidth / 2; } });
@@ -71,7 +73,7 @@ export function createMeta({ el, $, tap, press, tick, esc, api, over, root, prev
       go.classList.toggle('off', on || !i.unlocked); go.classList.toggle('prog', !i.unlocked && !!h.need);
       go.innerHTML = i.unlocked ? on ? `${icon.check}<span>In use</span>` : type === 'golfer' ? `${USE.golfer} ${esc(i.name.split(' ')[0])}` : USE[type] : `${icon.lock}<span>${esc(h.text || (i.need ? `Opens at ${i.need} stars` : 'Locked'))}${h.need > 1 ? ` <b>${num(h.have || 0)}/${num(h.need)}</b>` : ''}</span>`;
       go.style.setProperty('--p', `${pct(h.have || 0, h.need)}%`); act = () => { if (!i.unlocked) return tick('deny'); if (on) return; tick('equip'); api.equip(i.id); fill(); pick(i, true); };
-      if (s3) { s3.show({ ...look(), [type]: i.id }); s3.focus(type); s3.locked(!i.unlocked); } else $(n, '.turn').innerHTML = pic(i, 'big');
+      if (s3) { s3.show({ ...look(), [type]: i.id }); s3.focus(type); s3.locked(!i.unlocked); room(s3, $(n, 'h1'), !placed, type); placed = 1; } else $(n, '.turn').innerHTML = pic(i, 'big');
     };
     const fill = () => {
       const all = items().filter(i => i.type === type), eq = look()[type];
@@ -96,8 +98,13 @@ export function createMeta({ el, $, tap, press, tick, esc, api, over, root, prev
   function reveal(gifts, done) {
     const g = gifts.shift(); if (!g) return done && done(); const course = g.type === 'course', i = course ? { ...(api.courses().find(c => c.id === g.id) || g), type: 'course' } : find(g), s3 = show3d();
     const n = el(`<section class="layer rev${s3 && !course ? '' : ' flat'}" role="dialog" aria-label="Reward">${course ? `<img class="vista" src="${img0('load-' + i.theme)}" alt="" onerror="this.remove()">` : ''}<div class="foot"></div>${course ? '<div class="space"></div>' : ''}${course ? '' : s3 ? '<div class="space"></div>' : `<div class="space mid0"><div class="rays"></div>${pic(i, 'big')}</div>`}<p class="line lit">${g.level ? `Level ${g.level}. ` : ''}${ONE[i.type || g.type] || 'Reward'}</p><h1 class="shr solid">${esc(i.name)}</h1><p class="lit bl">${esc(i.blurb || i.tagline || '')}</p><button class="go">${course ? 'Carry on' : i.type === 'golfer' ? `Play as ${esc(i.name.split(' ')[0])}` : USE[i.type]}</button>${course ? '' : '<button class="glass pill">Not now</button>'}</section>`, over);
-    const me = { n, close() { n.remove(); pop(me); root.classList.toggle('under', false); if (s3 && !course && !gifts.length) s3.close(); reveal(gifts, done); } }; push(me); root.classList.add('under');
-    if (s3 && !course) { s3.open(); s3.show({ ...(prog().look || {}), [i.type]: i.id }); s3.focus(i.type); s3.locked(false); s3.reveal(); } tick(['course', 'golfer', 'clubs'].includes(g.type) ? 'reveal' : 'unlock');
+    const me = { n, close() { n.remove(); pop(me); root.classList.toggle('under', false); root.classList.remove('bare'); if (s3 && !course && !gifts.length) s3.close(); reveal(gifts, done); } }; push(me); root.classList.add('under'); const ring1 = () => tick(['course', 'golfer', 'clubs'].includes(g.type) ? 'reveal' : 'unlock');
+    // A golfer has to load first. Until then the page before stays up, so nobody else is seen under the new name.
+    if (s3 && !course) {
+      n.classList.add('hold'); s3.open(); room(s3, $(n, '.line'), true, i.type); s3.focus(i.type); s3.locked(false); let up = 0;
+      const go = () => { if (up || !n.isConnected) return; up = 1; n.classList.remove('hold'); root.classList.add('bare'); s3.reveal(); ring1(); };
+      Promise.resolve(s3.show({ ...(prog().look || {}), [i.type]: i.id })).then(go, go); setTimeout(go, 5000);
+    } else ring1();
     press($(n, '.go'), () => { tick(course ? 'confirm' : 'equip'); if (!course) api.equip(i.id); if (has('seen')) api.seen(i.id); me.close(); }); tap($(n, '.pill'), () => me.close(), 'back');
   }
 
@@ -118,6 +125,7 @@ export function createMeta({ el, $, tap, press, tick, esc, api, over, root, prev
     const cs = api.courses().map(c => ({ ...c, map: SPOTS[c.theme] ? { x: SPOTS[c.theme][0], y: SPOTS[c.theme][1] } : c.map })), W = 1080, MH = 4320; for (const [t, name] of [['tropic', 'Cinder Lagoon'], ['alpine', 'Highbell'], ['garden', 'Lantern Vale']]) if (!cs.some(c => c.theme === t)) cs.push({ soon: true, name, theme: t, map: { x: SPOTS[t][0], y: SPOTS[t][1] } });
     const [n, me] = page('The coast', `<div class="coast"><div class="land" style="aspect-ratio:${W}/${MH}"><img src="${img0('coast')}" alt="" draggable="false">${cs.map((c, i) => c.map ? `<button class="spot${c.unlocked ? '' : ' lkd'}${i === current ? ' cur' : ''}" data-i="${i}" style="left:${c.map.x * 100}%;top:${c.map.y * 100}%"><i>${c.unlocked ? icon.flag : icon.lock}</i><b class="shr">${esc(c.name)}</b><small>${c.unlocked ? `${icon.star}${c.stars}/${c.maxStars}` : c.soon ? 'Being built' : c.how && c.how.need > 1 ? `${icon.star}${num(c.how.have)} of ${num(c.how.need)}` : esc((c.how && c.how.text) || `Opens at ${c.need} stars`)}</small>${c.isNew ? '<em class="new"></em>' : ''}</button>` : '').join('')}</div></div>`, { cls: 'fullb' });
     const box = $(n, '.coast'), img = $(n, 'img'); const goTo = i => { const c = cs[i]; if (c && c.map) box.scrollTop = c.map.y * $(n, '.land').clientHeight - box.clientHeight * .5; }; goTo(current); img.onload = () => goTo(current);
+    n.querySelectorAll('.spot b').forEach(b => { const r = b.getBoundingClientRect(), over = Math.max(0, 12 - r.left) - Math.max(0, r.right - innerWidth + 12); if (over) b.style.translate = b.nextElementSibling.style.translate = `${over}px 0`; }); // a long name by the edge moves in
     n.querySelectorAll('.spot').forEach(b => tap(b, () => { const i = +b.dataset.i; if (cs[i].soon) return toast(`${cs[i].name} opens in an update`); if (!cs[i].unlocked) toast((cs[i].how && cs[i].how.text) || `Opens at ${cs[i].need} stars`); me.close(); choose(i); }, 'swipe'));
   }
 

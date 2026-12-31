@@ -14,6 +14,7 @@ import { createGolfer } from './golfer.js';
 import { CUP_R, BALL_R } from './engine/constants.js';
 import * as Prog from './engine/progress.js';
 import { ITEMS } from './packs/items.js';
+import { makePlume } from './gfx_plume.js';
 import { createShowcase } from './gfx_showcase.js';
 import { plainAssets } from './gfx_people.js';
 import { loadFlora, hasFlora, buildFlora, fillRough, makeTurf, makeMown } from './gfx_flora.js';
@@ -83,7 +84,7 @@ export function createGraphics(canvas, { tier = 'medium', auto = true, assets = 
     const b = mp.b, hx = Math.min(1024, Math.ceil(mp.w / 1.1)), hz = Math.min(1400, Math.ceil(mp.d / 1.1)), hd = new Float32Array(hx * hz); for (let j = 0; j < hz; j++) { for (let i = 0; i < hx; i++) hd[j * hx + i] = h.heightAt(b.x0 + i / (hx - 1) * mp.w, b.z0 + j / (hz - 1) * mp.d); if (!(j & 7)) await budget(); }
     await loadGround(assets, th); if (id !== buildId) return; const tr = await buildTerrain(h, mp, th, tier, budget); onProgress?.(.8);
     if (id !== buildId) return; const light = h.light; const tt = light ? { ...th, sun: { ...th.sun, az: light.azimuth ?? th.sun.az, el: light.elevation ?? th.sun.el } } : th; 
-    const W = new THREE.Group(); W.add(tr.group); W.add(buildFar(h, th, tr.group.userData.box, tr.mat));
+    const W = new THREE.Group(); W.add(tr.group); W.add(buildFar(h, th, tr.group.userData.box, tr.mat)); if (th.volcano) { const V = th.volcano, bx = tr.group.userData.box; W.add(makePlume({ x: (bx.x0 + bx.x1) / 2 + V.x, y: V.h * .72, z: (bx.z0 + bx.z1) / 2 + V.z, w: 620, h: 620 })); }
     // water
     const wm = []; for (const w of h.waters || []) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of w.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } const isSea = !!w.sea || w.kind === 'sea'; if (isSea) { x0 -= 3000; x1 += 3000; z0 -= 3000; z1 += 3000; } const m = 3, geo = isSea ? new THREE.PlaneGeometry(x1 - x0, z1 - z0) : new THREE.ShapeGeometry(new THREE.Shape(w.poly.map((p) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, l = Math.hypot(p[0] - cx, p[1] - cz) || 1; return new THREE.Vector2(p[0] - cx + (p[0] - cx) / l * m, -(p[1] - cz + (p[1] - cz) / l * m)); }))); geo.rotateX(-Math.PI / 2); const me = new THREE.Mesh(geo, makeWaterMaterial(th, isSea)); me.position.set((x0 + x1) / 2, w.level, (z0 + z1) / 2); me.renderOrder = 4; me.userData.sea = isSea; me.name = 'water'; W.add(me); wm.push(me); }
     if (th.sea && !(h.waters || []).some((w) => w.sea || w.kind === 'sea')) { const box = tr.group.userData.box, me = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), makeWaterMaterial(th, true)); me.position.set((box.x0 + box.x1) / 2, h.seaLevel ?? -3, (box.z0 + box.z1) / 2); me.renderOrder = 4; me.userData.sea = true; W.add(me); wm.push(me); }
@@ -150,7 +151,7 @@ export function createGraphics(canvas, { tier = 'medium', auto = true, assets = 
   let fillK = 0;
   const showcase = createShowcase({ renderer, scene, camera, golfer, assets, setLook, height: heightAt, size: () => ({ w: cssW, h: cssH }), fill: (k) => { fillK = k > 0 ? k : 0; },
     spot: () => { const G = golfer.state.last?.[0]; if (G && golfer.group.visible) return { ...G, yaw: golfer.state.last[1] }; const p = hole ? (ball.vis ? { x: ball.p.x, z: ball.p.z } : hole.tees?.[0] || hole.tee || { x: pinPos.x + 2, z: pinPos.z + 2 }) : { x: 0, z: 0 }; return { x: p.x, z: p.z, y: heightAt(p.x, p.z) + BALL_R, yaw: hole?.tee?.yaw || 0 }; },
-    hide: () => { const o = [logo, aim.line, aim.ring, aim.dot, ball.mesh, ball.halo, ball.blob, ball.peg, ball.trail.mesh, fx.mesh].map((m) => m && [m, m.visible]).filter(Boolean); const bv = ball.vis, tee = ball.tee; o.forEach(([m]) => { m.visible = false; }); ball.vis = false; return () => { o.forEach(([m, v]) => { m.visible = v; }); ball.vis = bv; ball.tee = tee; }; } });
+    hide: () => { const o = [logo, aim.line, aim.ring, aim.dot, ball.mesh, ball.halo, ball.blob, ball.peg, ball.trail.mesh, fx.mesh, pin.g, scene.getObjectByName('tee-markers')].map((m) => m && [m, m.visible]).filter(Boolean); const bv = ball.vis, tee = ball.tee; o.forEach(([m]) => { m.visible = false; }); ball.vis = false; return () => { o.forEach(([m, v]) => { m.visible = v; }); ball.vis = bv; ball.tee = tee; }; } });
   const api = {
     showcase, scene, camera, renderer, buildHole, preloadLook: (l) => setLook(l), preload: () => Promise.all([loadGround(assets), loadFlora(assets), objects.preload()]), setPin, setCup, setWind, setFlag: (s) => { pin.outT = s === 'out' ? 1 : 0; }, setLook, setMenuLogo, setTier, getTier: () => tier, resize, render,
     setTimeOfDay(p) { if (!p) return; const s = typeof p === 'object' ? p : { dawn: { el: .2 }, morning: { el: .32 }, noon: { el: .9 }, evening: { el: .24 }, dusk: { el: .15 } }[p]; if (!s || !hole) return; applyTheme({ ...theme, sun: { ...theme.sun, ...s } }, sky, sun, hemi); bakeSun(); if (simple) shed(); }, setPreview() {},

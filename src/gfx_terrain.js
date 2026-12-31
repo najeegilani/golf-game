@@ -56,7 +56,7 @@ export class SurfaceMaps {
 
 const TERRAIN_PARS = /* glsl */`
 uniform sampler2D uA, uB; uniform vec3 cFair, cFair2, cRough, cRough2, cGreen, cSand, cSand2, cTee, cPath, cWaste, cWaste2, cDry, cRock, cUnder;
-uniform vec4 uMow; uniform float uGrid, uDry, uHalo; uniform vec3 uCup; uniform float uFarTint, uWood, uDesert; uniform vec3 cW1, cW2, cW3;
+uniform vec4 uMow; uniform float uGrid, uDry, uHalo; uniform vec3 uCup; uniform float uFarTint, uWood, uDesert, uTop, uLava; uniform vec3 cW1, cW2, cW3;
 vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c*p.x - s*p.y, s*p.x + c*p.y); }
 float gSandN; float gSand; float gGrassy; float gSheen; vec2 gNrm; vec3 gNrmW; float gRockN;
 #ifdef GROUND_TEX
@@ -200,7 +200,7 @@ const TERRAIN_COLOR2 = /* glsl */`
   #define COV(d) covr(d, aa)
   float far0 = max(A.x, max(A.y, A.w)), steep = 1. - vWN.y, deep = smoothstep(-5., -20., far0), tk = n2.g * .5 + n3.r * .5;
   // ---- how much of each kind of cover
-  float wood = smoothstep(2., 26., outside) * uWood, dout = smoothstep(-4., 14., outside) * uDesert;
+  float bare = smoothstep(uTop, uTop + 70., vWP.y + (n2.g - .5) * 60. + (n1.g - .5) * 70.), wood = smoothstep(2., 26., outside) * uWood * (1. - bare), dout = smoothstep(-4., 14., outside) * uDesert;
   float wsD = max(B.y + (n3.g - .5) * .9 + (n2.g - .5) * .9, dout * 9. - 8.);
   float dryK = clamp(uDry * (n1.g * .8 + n2.r * .75 + deep * .30 - .42) * 1.9, 0., 1.);
   float lit = smoothstep(-20., -40., far0) * uFarTint * smoothstep(.3, .6, n1.g + .25) * (1. - uDesert);
@@ -239,9 +239,9 @@ const TERRAIN_COLOR2 = /* glsl */`
   }
   gNrm *= .9 * nearD;
   // ---- stone, desert floor and paths
-  float rk = smoothstep(.24, .38, steep + (n2.g - .5) * .14 + (n3.g - .5) * .08) * step(A.z, -.6);
+  float rk = smoothstep(.24, .38, steep + (n2.g - .5) * .14 + (n3.g - .5) * .08) * step(A.z, -.6); rk = max(rk, bare * step(1., outside));
   float ws = COV(wsD), pt = COV(B.x + jag * .6 + (n3.g - .5) * .2);
-  if (max(ws, pt) > .001) { vec4 f = gd2(P, dPx, dPy, 6., 2.2, n3.r, nn); vec3 waste = mix(cWaste, cWaste2, smoothstep(.3, .75, n1.r * .6 + n2.r * .5)); col = mix(col, waste * f.rgb * (.88 + .24 * n2.g), ws); vec2 g2 = nn; vec3 pc = cPath * mix(vec3(1.), f.rgb, .75) * (.9 + .2 * n3.g); float worn = smoothstep(.55, 0., abs(B.x - .75)); pc *= .94 + .10 * worn; col = mix(col, pc, pt); gNrm = mix(gNrm, g2 * nearD, max(ws, pt)); grassy *= 1. - max(ws, pt); }
+  if (max(ws, pt) > .001) { vec4 f = gd2(P, dPx, dPy, uLava > .5 && ws > pt ? 5. : 6., uLava > .5 && ws > pt ? 4.2 : 2.2, n3.r, nn); if (uLava > .5) f.rgb = mix(f.rgb, pow(f.rgb, vec3(1.7)), ws); vec3 waste = mix(cWaste, cWaste2, smoothstep(.3, .75, n1.r * .6 + n2.r * .5)); col = mix(col, waste * f.rgb * (.88 + .24 * n2.g), ws); vec2 g2 = nn; vec3 pc = cPath * mix(vec3(1.), f.rgb, .75) * (.9 + .2 * n3.g); float worn = smoothstep(.55, 0., abs(B.x - .75)); pc *= .94 + .10 * worn; col = mix(col, pc, pt); gNrm = mix(gNrm, g2 * nearD, max(ws, pt)); grassy *= 1. - max(ws, pt); }
   rk = max(rk, ws * max(smoothstep(.10, .22, steep), dout * smoothstep(9., 34., vWP.y)));
   if (rk > .001) { vec3 an = abs(vWN); float side = step(an.x, an.z); vec2 q = side > .5 ? vec2(P.x, vWP.y) : vec2(P.y, vWP.y); float y0 = smoothstep(.62, .84, vWN.y); vec2 gx = vec2(side > .5 ? dPx.x : dPx.y, dFdx(vWP.y)), gy = vec2(side > .5 ? dPy.x : dPy.y, dFdy(vWP.y));
     q.y += (n1.r - .5) * 14. * smoothstep(20., 200., outside + 40.) ; vec2 m2, m3; vec4 f = gd(q, gx, gy, 5., 5.5, nn), f2 = gd(q * vec2(1., 1.) + 9., gx, gy, 5., 23., m2), f3 = gd(q * vec2(1., .8) + 31., gx, gy, 5., mix(110., 290., step(500., dist)), m3); float k1 = 1. - smoothstep(25., 90., dist), k2r = smoothstep(80., 340., dist);
@@ -313,7 +313,7 @@ export function makeTerrainMaterial(theme, maps, withCup, tier = 'medium') {
   if (!withCup) Object.assign(uniforms, {
     uA: { value: maps.A }, uB: { value: maps.B },
     cFair: C(p.fair), cFair2: C(p.fair2), cRough: C(p.rough), cRough2: C(p.rough2), cGreen: C(p.green), cSand: C(p.sand), cSand2: C(p.sand2), cTee: C(p.tee), cPath: C(p.path), cWaste: C(p.waste), cWaste2: C(p.waste2), cDry: C(p.dry), cRock: C(p.rock), cUnder: C(p.under),
-    uMow: { value: new THREE.Vector4(p.mowWidth, p.mowCross, p.mowAngle, p.mowContrast) }, uGrid: { value: 0 }, uDry: { value: p.dryness }, uCup: { value: new THREE.Vector3() }, uFarTint: { value: p.farTint }, uHalo: { value: 0 }, uWood: { value: p.wood ? 1 : 0 }, uDesert: { value: p.desert ? 1 : 0 }, cW1: C(p.wood?.[0] || 0), cW2: C(p.wood?.[1] || 0), cW3: C(p.wood?.[2] || 0),
+    uMow: { value: new THREE.Vector4(p.mowWidth, p.mowCross, p.mowAngle, p.mowContrast) }, uGrid: { value: 0 }, uDry: { value: p.dryness }, uCup: { value: new THREE.Vector3() }, uFarTint: { value: p.farTint }, uHalo: { value: 0 }, uWood: { value: p.wood ? 1 : 0 }, uDesert: { value: p.desert ? 1 : 0 }, uTop: { value: p.woodTop ?? 1e5 }, uLava: { value: p.lava ? 1 : 0 }, cW1: C(p.wood?.[0] || 0), cW2: C(p.wood?.[1] || 0), cW3: C(p.wood?.[2] || 0),
     tD: { value: arrays?.d || null }, tN: { value: arrays?.n || null },
   });
   const V2 = !!arrays, pars = (t) => (V2 ? `#define GROUND_TEX\n#define GQ ${{ low: 0, medium: 1, high: 2 }[t] ?? 1}\n#define GFAR ${{ low: 1, medium: 55, high: 110 }[t] ?? 55}.\n` : '') + TERRAIN_PARS;
@@ -388,12 +388,12 @@ export function makeWaterMaterial(theme, sea) {
   const w = theme.water, C = (h) => ({ value: new THREE.Color(h) });
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: true,
-    uniforms: Object.assign({ cDeep: C(sea ? w.seaDeep : w.deep), cShal: C(sea ? w.seaShallow : w.shallow), cFoam: C(0xffffff), uSea: { value: sea ? 1 : 0 }, uChop: { value: sea ? 1.0 : w.chop } }, waterU, U),
+    uniforms: Object.assign({ cDeep: C(sea ? w.seaDeep : w.deep), cShal: C(sea ? w.seaShallow : w.shallow), cFoam: C(0xffffff), uSea: { value: sea ? 1 : 0 }, uChop: { value: sea ? w.seaChop ?? 1 : w.chop }, uClear: { value: sea ? w.clear ?? .55 : .95 } }, waterU, U),
     vertexShader: /* glsl */`varying vec3 vW; varying vec4 vR; uniform mat4 uReflM; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; vR = uReflM * w; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */`
       precision highp float; precision highp sampler2D;
       ${GLSL_ATMO} ${GLSL_HEIGHT}
-      uniform sampler2D uNoise, uRefl, uBake; uniform float uReflOn, uSea, uChop, uBakeOn, uReflY; uniform vec3 cDeep, cShal, cFoam, uWind;
+      uniform sampler2D uNoise, uRefl, uBake; uniform float uClear, uReflOn, uSea, uChop, uBakeOn, uReflY; uniform vec3 cDeep, cShal, cFoam, uWind;
       varying vec3 vW; varying vec4 vR;
       vec2 wn(vec2 p, vec2 v, float s){ vec2 q = p * s + v * uTime; float e = 1./256.; float a = texture2D(uNoise, q).r; return vec2(texture2D(uNoise, q + vec2(e*2.,0.)).r - a, texture2D(uNoise, q + vec2(0.,e*2.)).r - a); }
       void main(){
@@ -408,14 +408,14 @@ export function makeWaterMaterial(theme, sea) {
         vec3 R = reflect(V, N); R.y = abs(R.y); vec3 sky = skyGrad(R);
         if (uReflOn > .5 && abs(vW.y - uReflY) < .05) { vec2 r = vR.xy / vR.w + n * vec2(.35, .55) * min(1., 18. / d + .25); vec4 rc = texture2D(uRefl, clamp(r, .002, .998)); sky = mix(sky, rc.rgb, rc.a); }
         float sh = 1.; if (uBakeOn > .5 && in0) sh = texture2D(uBake, uv).r;
-        vec3 body = mix(cShal, cDeep, 1. - exp(-dep * mix(.95, .55, uSea))) * (.55 + .45 * sh);
+        vec3 body = mix(cShal, cDeep, 1. - exp(-dep * uClear)) * (.55 + .45 * sh);
         vec3 col = mix(body, sky, fr);
         vec3 H = normalize(uSunDir - V); float sp = pow(max(dot(N, H), 0.), mix(420., 160., uSea)); col += uSunCol * sp * 1.6 * sh;
         // shoreline: a thin moving lace of foam, broad only on the sea
         float fn = texture2D(uNoise, vW.xz * .11 + uWind.xy * uTime * .01).g; float fn2 = texture2D(uNoise, vW.xz * .45).g;
         float wav = uSea * (.5 + .5 * sin(uTime * .8 - dep * 5. + fn * 7.));
-        float foam = smoothstep(.10 + .85 * wav * uSea, .0, dep) * smoothstep(.28, .62, fn2 + .28 * wav + .10) * (.35 + .65 * uSea);
-        float caps = uSea * smoothstep(.70, .86, fn * .6 + texture2D(uNoise, vW.xz * vec2(.03,.05) + uTime * .012).g * .55) * exp(-d * .004) * .5;
+        float foam = smoothstep(.10 + .85 * wav * uSea * uChop, .0, dep) * smoothstep(.28, .62, fn2 + .28 * wav + .10) * (.35 + .65 * uSea);
+        float caps = uSea * smoothstep(.70, .86, fn * .6 + texture2D(uNoise, vW.xz * vec2(.03,.05) + uTime * .012).g * .55) * exp(-d * .004) * .5 * smoothstep(.55, 1., uChop);
         col = mix(col, cFoam * (.62 + .38 * sh) , clamp(max(foam, caps), 0., .9));
         col = atmosphere(col, vW);
         float a = clamp(smoothstep(0., .30, dep) * .72 + .28 * smoothstep(0.,.05,dep) + foam, 0., 1.);
