@@ -1,0 +1,30 @@
+// node android/audio-check/check.mjs [out dir]: plays every sound into a recording and reports loudness, brightness and errors. Pass a folder to keep WAV files.
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module";
+const pw = createRequire("/opt/node22/lib/node_modules/")("playwright"), src = path.resolve(import.meta.dirname, "../../src"), out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
+const srv = http.createServer((q, r) => { if (q.url === "/audio.js") { r.setHeader("content-type", "text/javascript"); return r.end(fs.readFileSync(process.env.AUDIO || path.join(src, "audio.js"))); } r.setHeader("content-type", "text/html"); r.end("<body>"); }).listen(0);
+const b = await pw.chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] }), p = await b.newPage(); const bad = []; p.on("console", (m) => bad.push(m.text())); p.on("pageerror", (e) => bad.push(e.message)); await p.goto("http://localhost:" + srv.address().port);
+const res = await p.evaluate(async (ONLY) => {
+  const { createAudio } = await import("/audio.js"), T = {}, only = new RegExp(ONLY), sr = 44100;
+  const add = (n, s, f) => (T[n] = [s, f]);
+  for (const c of ["driver", "wood", "hybrid", "iron", "wedge", "putter"]) add("strike " + c, 1.6, (a) => a.strike({ club: c, power: c === "putter" ? 0.4 : 0.95, quality: 1, lie: "fairway" }));
+  add("strike iron poor", 1.6, (a) => a.strike({ club: "iron", power: 0.9, quality: 0.2, lie: "rough" })); add("strike wedge sand", 1.6, (a) => a.strike({ club: "wedge", power: 0.6, quality: 0.9, lie: "bunker" })); add("whoosh", 1, (a) => a.whoosh(1));
+  for (const s of ["fairway", "green", "rough", "bunker", "path", "rock", "wood", "water"]) add("land " + s, 1.6, (a) => a.land({ surface: s, speed: 22, dist: 10, pan: 0.2 }));
+  add("land far", 1, (a) => a.land({ surface: "green", speed: 20, dist: 180 })); add("roll green", 1.5, (a) => a.roll(3, "green")); add("roll fairway", 1.5, (a) => a.roll(5, "fairway")); add("flight", 1.5, (a) => a.flight(60)); add("backswing", 0.8, (a) => { a.backswing(0.2); a.backswing(0.5); a.backswing(0.8); });
+  add("leaves", 1.5, (a) => a.tree({ kind: "leaves" })); add("trunk", 1.5, (a) => a.tree({ kind: "trunk" })); add("flag", 1.5, (a) => a.flag(12)); add("lip", 1, (a) => a.lip()); add("cup", 1.6, (a) => a.cup());
+  for (const c of ["clap", "cheer", "roar", "aww"]) add("crowd " + c, 5, (a) => a.crowd(c)); for (const c of ["holeIntro", "par", "bogey", "birdie", "eagle", "ace", "star", "unlock", "record", "roundEnd"]) add("sting " + c, 6, (a) => a.sting(c)); for (const c of ["tap", "back", "swipe", "toggle", "club", "confirm", "deny", "count"]) add("ui " + c, 1, (a) => a.ui(c));
+  for (const t of ["links", "pines", "mesa"]) { add("ambience " + t, 16, (a) => a.ambience({ theme: t, evening: false, wind: 5, water: 0.6 })); add("ambience evening " + t, 10, (a) => a.ambience({ theme: t, evening: true, wind: 1, water: 0 })); add("music " + t, 5, (a) => a.music(t)); }
+  const rows = {};
+  for (const [n, [sec, f]] of Object.entries(T).filter(([n]) => only.test(n))) {
+    const c = new OfflineAudioContext(2, sec * sr, sr), a = createAudio({ context: c }), t0 = performance.now(); a.unlock(); f(a); await new Promise((r) => setTimeout(r, n.startsWith("amb") ? 700 : 0)); const ms = performance.now() - t0, o = await c.startRendering(), d = o.getChannelData(0), e = o.getChannelData(1);
+    let pk = 0, sum = 0, zc = 0, nan = 0, first = -1; for (let i = 0; i < d.length; i++) { const x = d[i]; if (x !== x) nan++; const m = Math.max(Math.abs(x), Math.abs(e[i])); pk = Math.max(pk, m); if (first < 0 && m > 0.01) first = i; }
+    let loud = 0; const w = 4410; for (let i = 0; i + w < d.length; i += w) { let s = 0; for (let j = 0; j < w; j++) s += d[i + j] ** 2; loud = Math.max(loud, Math.sqrt(s / w)); }
+    let num = 0, den = 0, l = 0; for (let i = 1; i < d.length; i++) { num += (d[i] - d[i - 1]) ** 2; den += d[i] ** 2; } const bright = Math.round(Math.sqrt(num / (den || 1)) * sr / 6.283);
+    rows[n] = { peak: +pk.toFixed(3), loud: +loud.toFixed(3), brightHz: bright, startMs: Math.round(first / 44.1), makeMs: Math.round(ms), nan, wav: Array.from({ length: 0 }) };
+    window.pcm = window.pcm || {}; const q = new Int16Array(d.length * 2); for (let i = 0; i < d.length; i++) { q[2 * i] = Math.max(-1, Math.min(1, d[i])) * 32767; q[2 * i + 1] = Math.max(-1, Math.min(1, e[i])) * 32767; } window.pcm[n] = q; delete rows[n].wav;
+  }
+  // and once for real, with the worker
+  const a = createAudio(); a.unlock(); a.ambience({ theme: "pines", evening: true, wind: 4, water: 0.5 }); a.music("pines"); for (let i = 0; i < 20; i++) { a.backswing(i / 20); a.roll(i / 4, "green"); a.flight(i * 3); await new Promise((r) => setTimeout(r, 50)); } a.crowd("roar"); a.ambience(null); a.music(null); a.setVolumes({ sfx: 0.5, ambience: 0.2, music: 0.3 }); a.setMuted(true); a.setMuted(false); a.suspend(); a.resume(); await new Promise((r) => setTimeout(r, 1500)); a.crowd("aww");
+  return rows;
+}, process.env.ONLY || '.');
+console.table(res); if (out) for (const n of Object.keys(res)) { const s = Buffer.from(await p.evaluate((n) => { let s = ""; const u = new Uint8Array(window.pcm[n].buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); }, n), "base64"), h = Buffer.alloc(44); h.write("RIFF", 0); h.writeUInt32LE(36 + s.length, 4); h.write("WAVEfmt ", 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(176400, 28); h.writeUInt16LE(4, 32); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(s.length, 40); fs.writeFileSync(path.join(out, n.replaceAll(" ", "-") + ".wav"), Buffer.concat([h, s])); }
+await b.close(); srv.close(); for (const [n, r] of Object.entries(res)) if (r.nan || r.peak < 0.005) bad.push("silent or broken: " + n); if (bad.length) { console.error(bad.join("\n")); process.exit(1); } console.log("all sounds play");

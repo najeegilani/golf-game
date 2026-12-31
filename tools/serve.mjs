@@ -1,0 +1,4 @@
+// node tools/serve.mjs [port] : serves src/ without caching
+import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const root = process.env.ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), '../src'), T = { js: 'text/javascript', css: 'text/css', html: 'text/html', woff2: 'font/woff2', json: 'application/json', svg: 'image/svg+xml', png: 'image/png' };
+http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, path.normalize(p)); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(d); }); }).listen(+process.argv[2] || 8123, () => console.log('http://localhost:' + (process.argv[2] || 8123)));

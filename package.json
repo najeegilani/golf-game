@@ -1,0 +1,8 @@
+{
+  "name": "long-shadow-golf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "pack": "node android/pack.mjs" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "0.160.0" }
+}
