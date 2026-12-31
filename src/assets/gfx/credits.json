@@ -1,0 +1,5 @@
+[
+ {"files":"golfer/*","title":"Golfers: bodies, faces, skin, hair and base clothes","author":"Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman); community pack items by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski","licence":"CC0","url":"http://www.makehumancommunity.org (data taken from https://www.npmjs.com/package/ara3d-data 1.4.0, assets/LICENSE.txt)","how":"Six people shaped, cut, dressed, posed around a grip and packed by gfx-dev/v2/golfers.mjs and tex.mjs; hats, skirts, weave and shoe colours are own work"},
+ {"files":"ground/*","title":"Ground close-ups: turf, green, rough, fescue, sand, rock, gravel, woodland floor","author":"Najee and Claude","licence":"Own work","how":"Painted blade by blade by gfx-dev/v2/ground.mjs"},
+ {"files":"plants/*","title":"Plant pictures","author":"Najee and Claude","licence":"Own work","how":"Modelled in 3D and photographed by gfx-dev/v2/plants.html"}
+]

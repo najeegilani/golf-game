@@ -2,7 +2,7 @@
 from clips import *
 from clips import _table
 T = _table(); rows = []; VC = 'https://github.com/sgossner/VCSL'; VS = 'https://github.com/sgossner/VSCO-2-CE'
-LABEL = {'surf': 'Sea', 'beach': 'Beach', 'lake': 'Lake water', 'stream': 'Stream', 'wind': 'Light wind', 'gusts': 'Strong wind', 'trees': 'Wind in trees', 'desert': 'Desert wind', 'crickets': 'Crickets', 'cicadas': 'Cicadas', 'frogs': 'Frogs', 'clap': 'Applause', 'clap2': 'Applause 2', 'cheer': 'Cheering', 'roar': 'Big cheer', 'aww': 'Disappointed crowd', 'aww2': 'Disappointed crowd 2', 'ooh': 'Impressed crowd', 'ooh2': 'Impressed crowd 2', 'gasp': 'Gasp', 'world': 'Landings, trees, water, sand and menu sounds'}
+LABEL = {'surf': 'Sea', 'beach': 'Beach', 'lake': 'Lake water', 'stream': 'Stream', 'wind': 'Light wind', 'gusts': 'Strong wind', 'trees': 'Wind in trees', 'desert': 'Desert wind', 'crickets': 'Crickets', 'place-links': 'The sea at the links', 'place-pines': 'Pine wood with birds', 'place-forest': 'Wind in the pines', 'place-mesa': 'Desert', 'place-tropic': 'Rainforest', 'place-alpine': 'Alpine meadow', 'place-garden': 'Garden', 'brook': 'Brook', 'cicadas': 'Cicadas', 'frogs': 'Frogs', 'clap': 'Applause', 'clap2': 'Applause 2', 'cheer': 'Cheering', 'roar': 'Big cheer', 'aww': 'Disappointed crowd', 'aww2': 'Disappointed crowd 2', 'ooh': 'Impressed crowd', 'ooh2': 'Impressed crowd 2', 'gasp': 'Gasp', 'world': 'Landings, trees, water, sand and menu sounds'}
 for f in sorted(glob.glob(os.path.dirname(os.path.abspath(__file__)) + '/used/*.json')):
     n = os.path.basename(f)[:-5].replace('~', '/'); ids = json.load(open(f)); 
     if not os.path.exists(f'{OUT}/{n}.ogg') or not ids: continue

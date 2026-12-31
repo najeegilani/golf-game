@@ -1,8 +1,8 @@
 <!doctype html><meta name=viewport content="width=device-width"><style>body{margin:0;background:#000}canvas{position:fixed;inset:0;width:100%;height:100%}</style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script><canvas id=view></canvas>
 <script type=module>
-import { createGraphics } from './graphics.js'; import * as C from './courses/index.js';
-const q=new URLSearchParams(location.search); const g=window.g=createGraphics(document.getElementById('view'),{tier:q.get('tier')||'medium',auto:false}); window.C=C;
+import { createGraphics } from './graphics.js'; import { createAssets } from './engine/assets.js'; import * as C from './courses/index.js';
+const q=new URLSearchParams(location.search); const A=createAssets({tier:q.get('tier')||'medium'});await A.start();const g=window.g=createGraphics(document.getElementById('view'),{tier:q.get('tier')||'medium',auto:false,assets:A});A.init(g.renderer);await g.preload?.();await g.setLook({golfer:q.get('golfer')||'wren',outfit:q.get('outfit')||'outfit-dawn',clubs:'clubs-steel',ball:'ball-white',trail:'trail-dawn'}); window.C=C;
 window.load=async(c,i)=>{const h=window.h=C.getHole(c,i);const t=performance.now();await g.buildHole(h);window.bt=performance.now()-t;return h;};
 window.view=(p,t,f=50)=>{g.camera.position.set(...p);g.camera.fov=f;g.camera.updateProjectionMatrix();g.camera.lookAt(...t);};
 window.frames=(n,dt=1/60)=>{for(let i=0;i<n;i++)g.render(dt);};

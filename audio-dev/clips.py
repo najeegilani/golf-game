@@ -13,7 +13,7 @@ used = set()
 def clip(i):  # e.g. '3-155583-A'
     s = _table()[i]; assert s['licence'] in ('CC0', 'CC-BY'), (i, s); used.add(i); x = load(glob.glob(f'{E}/{i}-*.wav')[0]); m = np.abs(x).max(1) > 1e-4; k = np.where(m)[0]; return x[k[0]:k[-1] + 1]
 def real(n, k=None, lead=.0006):  # one of the golf recordings, cut to start right at the hit
-    s = _table()['fs/' + n]; assert s['licence'].startswith(('CC0', 'CC-BY-3', 'CC-BY-4')), (n, s); used.add('fs/' + n); x = load(f'{FS}/{n}.wav'); m = np.abs(x).max(1)
+    s = _table()['fs/' + n]; assert s['licence'].startswith(('CC0', 'CC-BY-3', 'CC-BY-4')), (n, s); used.add('fs/' + n); x = load((glob.glob(f'{FS}/{n}.wav') + glob.glob(f'{FS}/{n}.flac'))[0]); m = np.abs(x).max(1)
     if k == 'hit': i = int(np.argmax(m > .4 * m.max())); x = fade(x[max(0, i - int(lead * SR)):], .0003, .02)
     return x / np.abs(x).max()
 def save(name, x, **k):

@@ -60,6 +60,13 @@ def world():
     def put(n, f, c=3):
         for k in range(c): S[f'{n}.{k}'] = tidy(f(k, hash_(n) + k))
     G, LG, GR, SN, WD, DR = '4-218304-A', '4-194979-A', '4-117627-A', '3-94344-A', '4-198962-A', '5-243025-A'
+    GROUND = {'land-fairway': (['turf-1', 'turf-2', 'dirt-1'], 1, .5), 'land-green': (['turf-2', 'dirt-1', 'turf-1'], 1.25, .6), 'land-rough': (['tallgrass-1', 'tallgrass-2', 'tallgrass-3', 'tallgrass-4'], 1.05, .45), 'land-bunker': (['sand-1', 'sand-2', 'sand-3'], 1.1, .6), 'land-path': (['rock-1', 'rock-2', 'rock-3'], 1.5, .7), 'land-rock': (['rock-2', 'rock-4', 'rock-3'], 1.1, .5), 'land-wood': (['wood-1', 'wood-2'], 1.1, .6), 'splash': (['water-2', 'water-4', 'water-3', 'water-1'], 1, .45), 'dig-sand': (['sand-4', 'sand-2', 'sand-1'], .85, .7), 'dig-rough': (['dirt-2', 'tallgrass-3', 'dirt-1'], .95, .6)}
+    plain = put
+    def put(n, f, c=3):  # the real surface on top, the layered body below
+        if n not in GROUND: return plain(n, f, c)
+        L, r, g = GROUND[n]
+        def both(k, s): y = f(k, s); x = hp(shift(real('land/' + L[k % len(L)], 'hit'), r * (1 + .05 * (k // len(L)))), 60); return crush(mixdown(max(len(x), len(y)) / SR + .01, (x, .9, 0), (y, g, 0)), 1.15, .88)
+        plain(n, both, c)
     put('land-fairway', lambda k, s: crush(mixdown(.5, (thump(170, 64, .034), 1, 0), (lp(cut(smp(CAJ, k), .045, .7), 700), .7, 0), (onset(G, k, .22), .4, .002), (puff(1800, 6500, .004, .03, s, .7), .15, .004)), 1.3))
     put('land-green', lambda k, s: crush(mixdown(.4, (thump(215, 88, .028), 1, 0), (lp(cut(smp(FD, k), .035, 1.2), 1100), .6, 0), (puff(260, 1700, .001, .018, s), .4, 0)), 1.2, .85))
     put('land-rough', lambda k, s: crush(mixdown(.6, (thump(140, 60, .03), .6, 0), (onset(LG, k, .4), .8, 0), (onset('4-117630-A', k, .35), .5, .003), (puff(900, 5200, .006, .05, s, .85), .4, 0)), 1.2))
@@ -69,7 +76,7 @@ def world():
     put('land-wood', lambda k, s: crush(mixdown(.5, (cut(smp(LOG, k), .06, 1.1), .8, 0), (cut(smp(WB, k), .03, .55), .7, 0), (cut(smp(CAJ, k), .04, 1.3), .4, 0)), 1.2))
     put('trunk', lambda k, s: crush(mixdown(.8, (cut(smp(WB, k + 1), .04, .42 * (1 + .06 * k)), .9, 0), (cut(smp(LOG, k), .07, .85), .7, 0), (cut(smp(SLAPC, k), .03, .8), .5, 0), (thump(170, 92, .03), .4, 0), (onset('4-117630-A', k + 2, .4), .12, .06)), 1.4))
     def leaves(k, s):
-        r = R(s); L = [(shift(onset(r.choice(['4-117630-A', LG, '3-94342-A']), int(r.integers(6)), .4), r.uniform(.9, 1.4)), r.uniform(.2, .8) * (1 - i / 14), r.uniform(0, .55) ** 1.2) for i in range(11)]; return crush(mixdown(1.2, *L, (puff(900, 6000, .02, .12, s, .8), .5, 0)), 1.1)
+        r = R(s); L = [(real('land/leaves-' + str(1 + s % 2), 'hit'), .8, 0)] + [(shift(onset(r.choice(['4-117630-A', LG, '3-94342-A']), int(r.integers(6)), .4), r.uniform(.9, 1.4)), r.uniform(.2, .8) * (1 - i / 14), r.uniform(0, .55) ** 1.2) for i in range(11)]; return crush(mixdown(1.2, *L, (puff(900, 6000, .02, .12, s, .8), .5, 0)), 1.1)
     put('leaves', leaves, 4)
     put('splash', lambda k, s: crush(mixdown(1.7, (onset(['1-50623-A', '3-164593-A', '3-164594-A', '5-241846-A'][k], 0, .9, 90), .9, 0), (shift(onset('4-174797-A', k, 1.1, 80), .8), .5, .004), (shift(onset(['3-164592-A', '3-164595-A', '1-90797-A', '3-160119-A'][k], 0, .6, 90), .8), .4, .12), (thump(210, 70, .06), .5, 0), (puff(1000, 7000, .05, .2, s, .7), .25, .04)), 1.2), 4)
     put('plop', lambda k, s: crush(onset(['3-156907-A', '4-168155-A'][k], k, .5, 90), 1.1), 2)

@@ -64,14 +64,15 @@ export function makeScene(hole, spec) {
       else if (up > 0.55 || edge(x, z, 'bunker') < 4) { kind = r() < 0.78 ? 'marram' : 'fescue'; clump = 7; spread = 2.6; s1 = 1.35; }
       else if (w > 0.16 && fw > 9) { kind = 'heather'; clump = 9; spread = 2.8; s1 = 1.4; }
       else if (r() < 0.025) { kind = 'rock'; clump = 3; spread = 1.8; s0 = 0.3; s1 = 1.1; }
-      else { kind = 'fescue'; clump = 8; spread = 3; }
+      else if (v < 0.02 && r() < 0.93) continue; // tall grass grows in drifts, with short turf between them
+      else { kind = 'fescue'; clump = 13; spread = 2.6 + 2 * r(); s0 = 0.55; s1 = 0.95 + Math.min(0.5, Math.max(0, v)); gap = 2; }
     } else if (T === 'pines') {
       const t = treeNear(x, z, 9), q = r();
       if (wat < 3.2) { kind = q < 0.75 ? 'reed' : 'rock'; clump = kind === 'reed' ? 9 : 2; spread = kind === 'reed' ? 1.5 : 1.4; s0 = kind === 'reed' ? 0.7 : 0.35; gap = 0.2; }
       else if (t && fw > 6) {
         if (q < 0.50) { kind = 'fern'; clump = 6; spread = 2.4; } else if (q < 0.72) { kind = 'leafpile'; clump = 2; spread = 3; }
         else if (q < 0.82) { kind = 'toadstool'; clump = 5; spread = 0.8; } else if (q < 0.88) { kind = 'log'; s0 = 0.8; } else if (q < 0.93) { kind = 'stump'; } else { kind = 'rock'; clump = 3; spread = 1.5; s0 = 0.3; s1 = 1.3; }
-      } else if (v > 0.05) { kind = 'wildflower'; clump = 9; spread = 2.6; gap = 4; } else if (fw > 10 && q < 0.5) { kind = 'fern'; clump = 5; spread = 2.4; } else continue;
+      } else if (v > 0.16) { kind = 'wildflower'; clump = 15; spread = 2.8; s0 = 0.6; gap = 3; } else if (fw > 10 && q < 0.5) { kind = 'fern'; clump = 5; spread = 2.4; } else continue;
     } else if (T === 'tropic') {
       const q = r(), lava = edge(x, z, 'waste');
       if (lava < 1.5) { kind = 'lavarock'; clump = 4; spread = 2.4; s0 = 0.3; s1 = 1.5; }
@@ -97,8 +98,8 @@ export function makeScene(hole, spec) {
       if (wat < 5) { kind = q < 0.55 ? 'reed' : q < 0.8 ? 'agave' : 'rock'; clump = kind === 'reed' ? 8 : 2; spread = 1.6; gap = 0.2; }
       else if (steep || edge(x, z, 'chasm') < 5) { kind = 'rock'; clump = 3; spread = 2.6; s0 = 0.4; s1 = 2; }
       else if (v > 0.3) { kind = 'desertflower'; clump = 12; spread = 3; }
-      else if (q < 0.42) { kind = 'sage'; clump = 4; spread = 3; } else if (q < 0.55) { kind = 'barrelcactus'; clump = 3; spread = 1.2; } else if (q < 0.68) { kind = 'pricklypear'; clump = 2; spread = 1.6; }
-      else if (q < 0.78) { kind = 'agave'; clump = 2; spread = 1.8; } else if (q < 0.93) { kind = 'pebble'; clump = 7; spread = 2; s0 = 0.4; s1 = 1.5; } else { kind = 'rock'; clump = 2; spread = 1.8; s0 = 0.4; s1 = 1.5; }
+      else if (q < 0.62) { kind = 'sage'; clump = 5; spread = 3; } else if (q < 0.67) { kind = 'barrelcactus'; clump = 3; spread = 1.2; } else if (q < 0.72) { kind = 'pricklypear'; clump = 2; spread = 1.6; }
+      else if (q < 0.86) { kind = 'agave'; clump = 2; spread = 1.8; } else if (q < 0.94) { kind = 'pebble'; clump = 5; spread = 2; s0 = 0.4; s1 = 1.5; } else { kind = 'rock'; clump = 2; spread = 1.8; s0 = 0.4; s1 = 1.5; }
     }
     const m = clump === 1 ? 1 : Math.ceil(clump * lerp(0.5, 1.2, r())), solid = kind === 'rock' || kind === 'mossrock' || kind === 'lavarock' || kind === 'log' || kind === 'stump';
     for (let k = 0; k < m; k++) {

@@ -2,11 +2,12 @@
 // body turn, planted feet, inverse kinematics) so the club head always comes back to the ball.
 import * as THREE from 'three';
 import { patch } from './materials.js';
-import DATA from './gfx_golfer_mesh.js';
+import { loadPerson, dressPerson } from './gfx_people.js';
 
 const V3 = THREE.Vector3, v = (x, y, z) => new V3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, D = Math.PI / 180;
-const dec = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
-const J = Object.fromEntries(Object.entries(DATA.joints).map(([k, a]) => [k, v(...a)]));
+const BONES = ['pelvis', 'spine', 'chest', 'head', 'uaL', 'faL', 'haL', 'uaR', 'faR', 'haR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR'];
+// proportions used until the first person is loaded (all swing poses were tuned on this body)
+const REF = {pelvis:[0,0.98,0],spine:[0,1.1,0],chest:[0,1.27,0],head:[0.005,1.535,0],uaL:[-0.005,1.445,-0.185],faL:[-0.005,1.217,-0.356],haL:[-0.005,1.0130000000000001,-0.509],thL:[0,0.935,-0.092],shL:[0.012,0.5,-0.105],ftL:[-0.012,0.085,-0.108],uaR:[-0.005,1.445,0.185],faR:[-0.005,1.217,0.356],haR:[-0.005,1.0130000000000001,0.509],thR:[0,0.935,0.092],shR:[0.012,0.5,0.105],ftR:[-0.012,0.085,0.108]};
 
 // ---- clubs: shaft length, lie (degrees), stance, ball position (toward target), plane of the shaft
 const CLUBS = {
@@ -58,20 +59,10 @@ function clubGeometry(kind) { // club space: shaft runs down -Y from the butt at
   let n = 0; geos.forEach((g) => { n += g.attributes.position.count; }); const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const a = new Float32Array(n * 3); let o = 0; for (const g of geos) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, 3)); } return out;
 }
 
-export function createGolfer(scene) {
+export function createGolfer(scene, assets) {
   const group = new THREE.Group(); group.name = 'golfer'; group.visible = false; scene.add(group);
-  const geo = new THREE.BufferGeometry(), raw = dec(DATA.pos, Int16Array), pos = new Float32Array(raw.length); for (let i = 0; i < raw.length; i++) pos[i] = raw[i] / DATA.scale;
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(dec(DATA.nor, Int8Array), 3, true)); geo.setAttribute('aCol', new THREE.BufferAttribute(new Float32Array(dec(DATA.col, Uint8Array)), 1)); geo.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(dec(DATA.si, Uint8Array)), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(dec(DATA.sw, Uint8Array), 4, true)); geo.setIndex(new THREE.BufferAttribute(dec(DATA.idx, Uint16Array), 1));
-  const pal = ['#d99a72', '#e8dcc8', '#c8553d', '#3d4a5c', '#c8553d', '#f4efe4', '#f3ead9', '#8a5a3a', '#4a3020', '#1d1512', '#5a3a26', '#fbf8f0'].map((c) => new THREE.Color(c));
-  const skinRim = `{ float nl = dot(geometryNormal, directLight.direction); float w = saturate(nl * .82 + .18); reflectedLight.directDiffuse += directLight.color * (isSkin > .5 ? vec3(w, mix(w, max(nl, 0.), .35), mix(w, max(nl, 0.), .55)) : vec3(max(nl, 0.) * .85 + w * .15)) * BRDF_Lambert(diffuseColor.rgb);
-      float f = pow(1. - saturate(dot(geometryNormal, geometryViewDir)), 3.); reflectedLight.directDiffuse += directLight.color * f * saturate(dot(-geometryViewDir, directLight.direction) * .6 + .5) * (vId > 2.5 && vId < 3.5 ? .015 : .06) * (.4 + diffuseColor.rgb); }`;
-  const mat = patch(new THREE.MeshLambertMaterial(), { key: 'golfer', uniforms: { uPal: { value: pal }, uTrim: { value: pal[2] } }, vPars: 'attribute float aCol; uniform vec3 uPal[12]; varying vec3 vPal; varying float vId; varying vec3 vBind;', vMain: 'vPal = uPal[int(aCol + .5)]; vId = aCol; vBind = position;',
-    fPars: 'uniform vec3 uTrim; varying vec3 vPal; varying float vId; varying vec3 vBind; float isSkin;', fColor: `{ diffuseColor.rgb = vPal; isSkin = step(vId, .5); float az = abs(vBind.z);
-      if (vId > .5 && vId < 1.5) { float t = ((-.80) * (vBind.y - 1.445) + .60 * (az - .185)) / .285; float w = fwidth(t); float slv = smoothstep(.60 - w, .60 + w, t) * step(.23, az); diffuseColor.rgb = mix(diffuseColor.rgb, uTrim, slv); if (vBind.x > .05 && az < .012) diffuseColor.rgb *= mix(1., .90, smoothstep(.010, .012, az) * step(1.36, vBind.y)); }
-      if (vId > 2.5 && vId < 3.5) { float w = fwidth(vBind.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.105,.050,.024), smoothstep(.972 - w, .972 + w, vBind.y)); if (vBind.x > .0) { float bz = fwidth(vBind.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.56,.44), smoothstep(.975 - w, .975 + w, vBind.y) * (1. - smoothstep(.016 - bz, .016 + bz, az))); } }
-      if (vId > 3.5 && vId < 4.5) { float h = vBind.y + vBind.x * .06, w = fwidth(h); float bd = smoothstep(1.714 - w, 1.714 + w, h) * (1. - smoothstep(1.7235 - w, 1.7235 + w, h)) * step(vBind.x, .083); diffuseColor.rgb = mix(diffuseColor.rgb, uTrim, bd); } float n = texture2D(uNoise, vBind.zy * 9.).b; if (vId > .5 && vId < 5.5) diffuseColor.rgb *= .94 + .1 * n; if (isSkin > .5) { float bl = smoothstep(.05, .0, distance(vec3(vBind.xy, abs(vBind.z)), vec3(.085, 1.632, .040))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62,.20,.12), bl * .22); } }`, sun: skinRim });
-  const mesh = new THREE.SkinnedMesh(geo, mat); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; const B = {}, bones = DATA.bones.map((n) => { const b = new THREE.Bone(); b.name = n; b.position.copy(J[n]); B[n] = b; mesh.add(b); return b; });
-  mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones, bones.map((b) => new THREE.Matrix4().makeTranslation(-b.position.x, -b.position.y, -b.position.z))), new THREE.Matrix4()); group.add(mesh);
+  // the body: bones in golfer space, posed absolutely; the parts of whoever plays hang on them
+  const rig = new THREE.Group(); group.add(rig); const J = {}, B = {}, F = {}, bones = BONES.map((n) => { const b = new THREE.Bone(); b.name = n; B[n] = b; rig.add(b); return b; }); let hs = 1, person = null, skel = null, outfit = null, wantId = null, kB = 0; const cacheP = new Map();
   const clubMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .45 }), { key: 'club' }), club = new THREE.Mesh(new THREE.BufferGeometry(), clubMat); club.castShadow = true; club.frustumCulled = false; group.add(club); const clubGeos = {}; let kind = 'driver', C = CLUBS.driver;
   const setClub = (k) => { kind = CLUBS[k] ? k : 'iron'; C = CLUBS[kind]; club.geometry = clubGeos[kind] ||= clubGeometry(kind); };
 
@@ -79,20 +70,22 @@ export function createGolfer(scene) {
   const mA = new THREE.Matrix4(), mB = new THREE.Matrix4(), X = v(), Y = v(), Z = v();
   const frame = (m, a, b) => { X.copy(a).normalize(); Z.crossVectors(X, b).normalize(); Y.crossVectors(Z, X); return m.makeBasis(X, Y, Z); };
   const bind = {}; const mkBind = (n, a, b) => { bind[n] = frame(new THREE.Matrix4(), a, b).clone().transpose(); };
-  const DW = v(0, -1, 0), FW = v(1, 0, 0);
-  for (const k of ['L', 'R']) { const a = J['fa' + k].clone().sub(J['ua' + k]); mkBind('ua' + k, a, FW); mkBind('fa' + k, a, FW); const F = DATA.fist[k]; mkBind('ha' + k, v(...F.g), v(...F.a)); mkBind('th' + k, J['sh' + k].clone().sub(J['th' + k]), FW); mkBind('sh' + k, J['ft' + k].clone().sub(J['sh' + k]), FW); mkBind('ft' + k, FW, v(0, 1, 0)); }
+  const DW = v(0, -1, 0), FW = v(1, 0, 0); let UA, FA, TH, SH;
+  function setRig(joints, fist) { for (const n of BONES) { (J[n] ||= v()).set(...joints[n]); B[n].position.copy(J[n]); B[n].quaternion.identity(); } hs = J.pelvis.y / REF.pelvis[1]; for (const k of ['L', 'R']) { F[k] = { d: fist?.[k].d || .07 }; const a = J['fa' + k].clone().sub(J['ua' + k]); mkBind('ua' + k, a, FW); mkBind('fa' + k, J['ha' + k].clone().sub(J['fa' + k]), FW); mkBind('ha' + k, fist ? v(...fist[k].g) : v(0, 0, 1), fist ? v(...fist[k].a) : v(0, 1, 0)); mkBind('th' + k, J['sh' + k].clone().sub(J['th' + k]), FW); mkBind('sh' + k, J['ft' + k].clone().sub(J['sh' + k]), FW); mkBind('ft' + k, FW, v(0, 1, 0)); }
+    UA = J.uaL.distanceTo(J.faL); FA = J.faL.distanceTo(J.haL); TH = J.thL.distanceTo(J.shL); SH = J.shL.distanceTo(J.ftL); skel = new THREE.Skeleton(bones, BONES.map((n) => new THREE.Matrix4().makeTranslation(-J[n].x, -J[n].y, -J[n].z))); }
+  setRig(REF, null);
   const orient = (n, a, b, at) => { frame(mA, a, b); mB.multiplyMatrices(mA, bind[n]); B[n].quaternion.setFromRotationMatrix(mB); B[n].position.copy(at); };
   const ik = (a, tgt, l1, l2, pole, mid) => { const d = v().subVectors(tgt, a), D0 = Math.min(d.length(), l1 + l2 - .0015), L = Math.max(D0, Math.abs(l1 - l2) + .01); d.normalize(); const c = (l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), s = Math.sqrt(Math.max(0, 1 - c * c)); const p = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(); mid.copy(a).addScaledVector(d, l1 * c).addScaledVector(p, l1 * s); return tgt.clone().copy(a).addScaledVector(d, L); };
-  const UA = J.uaL.distanceTo(J.faL), FA = J.faL.distanceTo(J.haL), TH = J.thL.distanceTo(J.shL), SH = J.shL.distanceTo(J.ftL);
   const E = new THREE.Euler(), Q = new THREE.Quaternion(), qP = new THREE.Quaternion(), qS = new THREE.Quaternion(), qC = new THREE.Quaternion(), qH = new THREE.Quaternion();
   const show = v(), headPos = v(), grip = v(), cd = v(), fix = v(), ballL = v(); let aimYaw = 0, feetDY = [0, 0], left = false;
   const rest = { x: 0, z: 0 };
 
+  let api = null;
   /** Pose the whole body. Returns nothing; headPos is where the club head ends up in golfer space. */
   function solve(p, x = {}) {
     const f = Math.max(0, x.settle || 0); // pelvis
-    const drop = -.035 - .012 * (p.fb / 33) + p.py + (C === CLUBS.putter ? .008 : 0); const pel = v(p.px, J.pelvis.y + drop, p.pz + (x.lat || 0));
-    const bend = p.fb * D, side = p.sb * D; // the spine leans over the ball, then the chest turns about the leaned spine
+    const drop = (-.035 - .012 * (p.fb / 33) + p.py + (C === CLUBS.putter ? .008 : 0)) * hs; const pel = v(p.px * hs, J.pelvis.y + drop, p.pz * hs + (x.lat || 0));
+    const bend = p.fb * (1 + kB) * D, side = p.sb * D; // the spine leans over the ball, then the chest turns about the leaned spine
     qP.setFromEuler(E.set(0, -p.pt * D, 0, 'YXZ')); const hipTilt = new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -bend * .42); Q.copy(hipTilt).multiply(qP); B.pelvis.quaternion.copy(Q); B.pelvis.position.copy(pel); const qPel = Q.clone();
     const lean = new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -bend).premultiply(new THREE.Quaternion().setFromAxisAngle(v(1, 0, 0), side)); // + side bend drops the right shoulder
     qC.copy(lean).multiply(new THREE.Quaternion().setFromAxisAngle(v(0, 1, 0), -p.ct * D)); qS.copy(qPel).slerp(qC, .5);
@@ -100,22 +93,22 @@ export function createGolfer(scene) {
     const hd = at(chest, qC, 'chest', 'head'); B.head.position.copy(hd); qH.setFromEuler(E.set(0, p.hy * D + (x.look || 0), 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(v(0, 0, 1), -(p.hp * D) - (x.nod || 0))); B.head.quaternion.copy(qH);
     const shL = at(chest, qC, 'chest', 'uaL'), shR = at(chest, qC, 'chest', 'uaR');
     // arm lever and club lever, each in its own leaned plane
-    const th = p.th * D, ka = p.ka * D, al = p.al * D, back = v(0, 0, 1); const uA = v(Math.sin(al), -Math.cos(al), 0); const ac = (90 - C.lie + p.ac) * D, uC = v(Math.sin(ac), -Math.cos(ac), 0); const reach = (UA + FA + .062) * p.r;
-    const hub = shL.clone().lerp(shR, x.hub ?? .12); grip.copy(hub).addScaledVector(uA, Math.cos(th) * reach).addScaledVector(back, Math.sin(th) * reach); grip.x += p.ox; cd.copy(uC).multiplyScalar(Math.cos(ka)).addScaledVector(back, Math.sin(ka)).normalize();
+    const th = p.th * D, ka = p.ka * D, al = p.al * D, back = v(0, 0, 1); const uA = v(Math.sin(al), -Math.cos(al), 0); const ac = (90 - C.lie + p.ac) * D, uC = v(Math.sin(ac), -Math.cos(ac), 0); const reach = (UA + FA + .046 * hs) * p.r;
+    const hub = shL.clone().lerp(shR, x.hub ?? .16); grip.copy(hub).addScaledVector(uA, Math.cos(th) * reach).addScaledVector(back, Math.sin(th) * reach); grip.x += p.ox * hs; cd.copy(uC).multiplyScalar(Math.cos(ka)).addScaledVector(back, Math.sin(ka)).normalize();
     if (x.gripAt) { grip.lerp(x.gripAt, x.gw); cd.lerp(x.gripDir, x.gw).normalize(); }
     if (x.pull) { grip.addScaledVector(fix, x.pull); if (x.show) grip.addScaledVector(show, x.show * x.pull); }
-    const butt = grip.clone().addScaledVector(cd, -.055); headPos.copy(butt).addScaledVector(cd, C.L);
+    const butt = grip.clone().addScaledVector(cd, -.055 * hs); headPos.copy(butt).addScaledVector(cd, C.L * hs);
     // club: face square at the ball, opening and closing with the lever
-    const side2 = v().crossVectors(cd, back); if (side2.lengthSq() < .01) side2.set(1, 0, 0); side2.normalize(); X.copy(side2).negate(); Y.copy(cd).negate(); Z.crossVectors(X, Y); mA.makeBasis(X, Y, Z); club.quaternion.setFromRotationMatrix(mA); club.position.copy(butt);
+    const side2 = v().crossVectors(cd, back); if (side2.lengthSq() < .01) side2.set(1, 0, 0); side2.normalize(); X.copy(side2).negate(); Y.copy(cd).negate(); Z.crossVectors(X, Y); mA.makeBasis(X, Y, Z); club.quaternion.setFromRotationMatrix(mA); club.position.copy(butt); club.scale.setScalar(hs);
     // hands on the grip, then the arms reach for them
-    for (const k of ['L', 'R']) { const s = k === 'L' ? shL : shR; let g = k === 'L' ? grip : grip.clone().addScaledVector(cd, .088), gd = cd; const free = k === 'R' && x.free > 0; if (free) { g = g.clone().lerp(x.hand, x.free); gd = cd.clone().lerp(x.handDir, x.free).normalize(); }
+    for (const k of ['L', 'R']) { const s = k === 'L' ? shL : shR; let g = k === 'L' ? grip : grip.clone().addScaledVector(cd, .072 * hs), gd = cd; const free = k === 'R' && x.free > 0; if (free) { g = g.clone().lerp(x.hand, x.free); gd = cd.clone().lerp(x.handDir, x.free).normalize(); }
       const toArm = s.clone().sub(g); const along = toArm.dot(gd); toArm.addScaledVector(gd, -along); if (toArm.lengthSq() < .0025) toArm.add(v(-.2, .1, 0)); toArm.normalize(); const mixA = toArm.clone().addScaledVector(gd, -.28).normalize(); // wrists sit slightly behind the grip
-      const w = g.clone().addScaledVector(mixA, .070); const pole = k === 'L' ? v(.05, -.75, -.55).lerp(v(-.10, -1, .15), ss(60, 130, -p.th)) : v(-.45, -.85, .25).lerp(v(.2, -.9, .5), ss(0, 90, -p.th)); if (free) pole.lerp(x.handPole || v(0, -1, .4), x.free); pole.applyQuaternion(Q.identity().slerp(qC, .35)); const mid = v(), wr = ik(s, w, UA, FA, pole, mid);
+      const w = g.clone().addScaledVector(mixA, F[k].d); const over = s.distanceTo(w) - (UA + FA) * .992; if (over > 0) s.addScaledVector(w.clone().sub(s).normalize(), Math.min(over, .065 * hs)); /* the shoulder blade slides forward */ if (api) api.dbg[k] = [s.distanceTo(w).toFixed(3), (UA + FA).toFixed(3)]; const pole = k === 'L' ? v(.05, -.75, -.55).lerp(v(-.10, -1, .15), ss(60, 130, -p.th)) : v(-.45, -.85, .25).lerp(v(.2, -.9, .5), ss(0, 90, -p.th)); if (free) pole.lerp(x.handPole || v(0, -1, .4), x.free); pole.applyQuaternion(Q.identity().slerp(qC, .35)); const mid = v(), wr = ik(s, w, UA, FA, pole, mid);
       const aU = mid.clone().sub(s), aF = wr.clone().sub(mid); const hinge = v().crossVectors(aU, aF); let ref = pole.clone().negate(); orient('ua' + k, aU, ref, s); // elbow point faces the pole
       const ref2 = ref.clone().addScaledVector(gd, k === 'L' ? 0 : 0); orient('fa' + k, aF, ref2, mid); orient('ha' + k, gd, wr.clone().sub(g), wr); }
     // legs: feet stay planted, the right heel comes up on the follow-through
-    const st = C.stance * (x.stance ?? 1); for (const k of ['L', 'R']) { const sgn = k === 'L' ? -1 : 1, hip = at(pel, qPel, 'pelvis', 'th' + k), flare = (k === 'L' ? -.38 : .14); let lift = k === 'R' ? p.el : 0; const toe = v(Math.cos(flare), 0, Math.sin(flare)); if (lift) toe.lerp(v(.45, 0, -.9), lift * .75).normalize();
-      const fx = rest.x, fz = sgn * st + rest.z; const dy = feetDY[k === 'L' ? 0 : 1]; const pitch = lift * 1.12; const ankle = v(fx, .085 + dy, fz); if (lift) { const toeP = v(fx + Math.cos(flare) * .125, .02 + dy, fz + Math.sin(flare) * .125); ankle.copy(toeP).addScaledVector(toe, -.135 * Math.cos(pitch)); ankle.y = toeP.y + .065 * Math.cos(pitch) + .135 * Math.sin(pitch); }
+    const st = C.stance * hs * (x.stance ?? 1), aH = J.ftL.y; for (const k of ['L', 'R']) { const sgn = k === 'L' ? -1 : 1, hip = at(pel, qPel, 'pelvis', 'th' + k), flare = (k === 'L' ? -.38 : .14); let lift = k === 'R' ? p.el : 0; const toe = v(Math.cos(flare), 0, Math.sin(flare)); if (lift) toe.lerp(v(.45, 0, -.9), lift * .75).normalize();
+      const fx = rest.x, fz = sgn * st + rest.z; const dy = feetDY[k === 'L' ? 0 : 1]; const pitch = lift * 1.12; const ankle = v(fx, aH + dy, fz); if (lift) { const toeP = v(fx + Math.cos(flare) * .125 * hs, .02 + dy, fz + Math.sin(flare) * .125 * hs); ankle.copy(toeP).addScaledVector(toe, -.135 * hs * Math.cos(pitch)); ankle.y = toeP.y + (aH - .02) * Math.cos(pitch) + .135 * hs * Math.sin(pitch); }
       const pole = toe.clone().add(v(.25, 0, k === 'R' ? -p.el * .5 : 0)); const kn = v(), an = ik(hip, ankle, TH, SH, pole, kn); orient('th' + k, kn.clone().sub(hip), pole, hip); orient('sh' + k, an.clone().sub(kn), pole, kn); const fwd = toe.clone().multiplyScalar(Math.cos(pitch)).add(v(0, -Math.sin(pitch), 0)); orient('ft' + k, fwd, v(0, 1, 0).addScaledVector(toe, Math.sin(pitch)), an); }
   }
 
@@ -124,13 +117,14 @@ export function createGolfer(scene) {
   const addr = () => (putting() ? PUTT0 : ADDRESS); const wK = () => (kind === 'wedge' ? .93 : 1);
   function backPose(b) { if (putting()) { const p = { ...PUTT0 }, a = b * 21; p.th = -1 + a; p.ka = a * 1.05; p.ct = a * .55; p.r = PUTT0.r; return p; } const p = track(BACK, b); p.th = p.th * wK(); return p; }
   function snapFix() { const p = addr(); fix.set(0, 0, 0); solve(p, {}); fix.copy(ballL).sub(headPos); }
-  function address(pos, yaw, k, cl0, teeH = 0) {
-    setClub(k || 'iron'); S.mode = 'address'; S.bt = S.btV = S.target = S.peak = 0; S.react = null; S.addressed = true; S.t = 0; aimYaw = yaw; feetDY = [0, 0]; fix.set(0, 0, 0); ballL.set(0, 0, 0); solve(addr(), {}); // where does the head fall for this club?
-    const behind = putting() ? .035 : .045; const hx = headPos.x + (putting() ? .012 : .045 * (kind === 'driver' ? 1 : .8)), hz = -C.ball * .9; const cy = Math.cos(yaw), sy = Math.sin(yaw); // golfer axes in the world: +X (toward ball) = right of aim, -Z = aim
-    const gx = pos.x - (cy * hx - sy * hz), gz = pos.z - (sy * hx + cy * hz); const H = api.ground || (() => pos.y - .0214); const by = pos.y - .0214; const f = (z) => H(gx - sy * z, gz + cy * z); const yL = f(-C.stance), yR = f(C.stance), gy = (yL + yR) / 2; feetDY = [cl(yL - gy, -.18, .18), cl(yR - gy, -.18, .18)];
+  function fitClub() { const sv = [fix.clone(), feetDY]; fix.set(0, 0, 0); feetDY = [0, 0]; let a = -.6, b = .9; for (let i = 0; i < 16; i++) { kB = (a + b) / 2; solve(addr(), {}); if (headPos.y > .004) a = kB; else b = kB; } fix.copy(sv[0]); feetDY = sv[1]; }
+  function address(pos, yaw, k, cl0, teeH = 0) { S.last = [{ x: pos.x, y: pos.y, z: pos.z }, yaw, k, cl0, teeH];
+    setClub(k || 'iron'); fitClub(); S.mode = 'address'; S.bt = S.btV = S.target = S.peak = 0; S.react = null; S.addressed = true; S.t = 0; aimYaw = yaw; feetDY = [0, 0]; fix.set(0, 0, 0); ballL.set(0, 0, 0); solve(addr(), {}); // where does the head fall for this club?
+    const behind = putting() ? .035 : .045; const hx = headPos.x + (putting() ? .012 : .045 * (kind === 'driver' ? 1 : .8)), hz = -C.ball * hs * .9; const cy = Math.cos(yaw), sy = Math.sin(yaw); // golfer axes in the world: +X (toward ball) = right of aim, -Z = aim
+    const gx = pos.x - (cy * hx - sy * hz), gz = pos.z - (sy * hx + cy * hz); const H = api.ground || (() => pos.y - .0214); const by = pos.y - .0214; const f = (z) => H(gx - sy * z, gz + cy * z); const yL = f(-C.stance * hs), yR = f(C.stance * hs), gy = (yL + yR) / 2; feetDY = [cl(yL - gy, -.18, .18), cl(yR - gy, -.18, .18)];
     group.position.set(gx, gy, gz); group.rotation.y = -yaw; const teeUp = Math.max(0, teeH - .016); ballL.set(hx - (putting() ? .012 : .045 * (kind === 'driver' ? 1 : .8)), by - gy + .004 + teeUp, hz + behind); snapFix(); show.set(putting() ? 0 : -.030, 0, putting() ? .02 : kind === 'driver' ? .050 : .030); S.teed = false; cur = { ...addr() }; pose(0);
   }
-  let wag = 0; function pose(dt) {
+  function pose(dt) {
     let p, x = { pull: 1 };
     S.breath += dt; const br = Math.sin(S.breath * 1.7) * .4;
     if (S.mode === 'address') { // follow the thumb with a light spring
@@ -143,16 +137,21 @@ export function createGolfer(scene) {
     else { p = { ...WATCH }; p.fb += br * .6; x.pull = 0; }
     // the club head is steered onto the ball near the bottom of the arc, and nowhere else
     if (x.pull) x.pull *= Math.exp(-Math.pow(p.ka / 62, 2)); if (S.react) react(p, x, dt);
-    if (S.blend > 0) { S.blend = Math.max(0, S.blend - dt * 3.2); mix(p, S.blendFrom, ss(0, 1, S.blend), p); } cur = p; solve(p, x);
+    if (S.blend > 0) { S.blend = Math.max(0, S.blend - dt * 3.2); mix(p, S.blendFrom, ss(0, 1, S.blend), p); } cur = p; solve(p, x); faceMove(dt);
   }
+  const face = { blink: 0, next: 2, smile: 0, frown: 0, brows: 0 }; function faceMove(dt) { if (!person) return; face.next -= dt; if (face.next < 0) { face.next = 2.2 + Math.random() * 3.6; face.blink = .16; } face.blink = Math.max(0, face.blink - dt); const R = S.react, good = R && /ace|eagle|birdie|good/.test(R.name), bad = R && !good && R.name !== 'par', k = 1 - Math.exp(-dt * 7); face.smile += ((good ? 1 : R || S.mode === 'thru' ? .15 : .1) - face.smile) * k; face.frown += ((bad ? .8 : S.mode === 'address' ? .18 : 0) - face.frown) * k; face.brows += ((S.mode === 'thru' && !putting() && S.t < 2.6 ? .5 : 0) - face.brows) * k; person.morph('blink', Math.sin(face.blink / .16 * Math.PI)); person.morph('smile', face.smile); person.morph('frown', face.frown); person.morph('brows', face.brows); }
+
   function react(p, x, dt) { const R = S.react; R.t += dt; const t = R.t, n = R.name, inn = ss(0, .35, t), out = 1 - ss(R.len - .5, R.len, t), w = inn * out; if (t >= R.len) { S.react = null; return; }
     mix(p, WATCH, w, p); x.pull = (x.pull || 0) * (1 - w); const good = { ace: 1, eagle: .95, birdie: .8, good: .4 }[n] || 0;
-    if (good) { const pump = n === 'good' ? 0 : Math.exp(-Math.pow((t % .95 - .42) / .13, 2)); const up = n === 'ace' || n === 'eagle' ? ss(.5, .85, t) * (1 - ss(2.3, 2.8, t)) : 0; const c = B.chest.position; x.free = w; x.hand = v(c.x + .30, c.y + lerp(.06, .16, good) + pump * .10 + up * .62, c.z + .24 - up * .06); if (n === 'good') x.hand.set(c.x + .22, c.y + .42, c.z + .20); x.handDir = v(.12, .3, -1).normalize(); x.handPole = v(-.2, -1, .55); p.py += pump * .018 * good + up * (Math.abs(Math.sin(t * 7)) * .02); p.fb -= 3 * up; p.hp -= 6 * good; p.ct += 14 * w; }
+    if (good) { const pump = n === 'good' ? 0 : Math.exp(-Math.pow((t % .95 - .42) / .13, 2)); const up = n === 'ace' || n === 'eagle' ? ss(.5, .85, t) * (1 - ss(2.3, 2.8, t)) : 0; const c = B.chest.position; x.free = w; x.hand = v(c.x + .30 * hs, c.y + (lerp(.06, .16, good) + pump * .10 + up * .62) * hs, c.z + (.24 - up * .06) * hs); if (n === 'good') x.hand.set(c.x + .22 * hs, c.y + .42 * hs, c.z + .20 * hs); x.handDir = v(.12, .3, -1).normalize(); x.handPole = v(-.2, -1, .55); p.py += pump * .018 * good + up * (Math.abs(Math.sin(t * 7)) * .02); p.fb -= 3 * up; p.hp -= 6 * good; p.ct += 14 * w; }
     else if (n === 'par') { x.nod = Math.sin(t * 6) * .10 * w; }
     else { const s = ss(.3, .9, t) * out; p.fb += 9 * s; p.hp += 34 * s; p.py -= .012 * s; x.look = -.5 * s + Math.sin(t * 4.2) * .16 * s; } }
   const begin = (r, len) => { S.react = { name: r, t: 0, len }; };
-  const api = {
-    group, ground: null, address, setOutfit(o) { if (o.shirt) pal[1].set(o.shirt); if (o.trim) pal[2].set(o.trim); if (o.trousers) pal[3].set(o.trousers); if (o.cap) pal[4].set(o.cap); if (o.skin) pal[0].set(o.skin); if (o.trim && o.trim === o.cap) pal[2].set(o.trim).lerp(new THREE.Color('#fff4e0'), .55); },
+  api = {
+    group, ground: null, address, setOutfit(o) { outfit = o; person?.setOutfit(o); },
+    /** Put another golfer on the course; keeps the pose. Resolves when they are standing there. */
+    async setGolfer(id) { wantId = id; if (person?.id === id) return; if (!cacheP.has(id)) cacheP.set(id, loadPerson(assets, id).then((H) => (H ? dressPerson(assets, H) : null)).catch((e) => { console.error('golfer', id, e); return null; })); const p = await cacheP.get(id); if (!p) { cacheP.delete(id); return; } if (wantId !== id || person === p) return; if (person) { for (const m of person.meshes) rig.remove(m); } person = p; p.id = id; setRig(p.H.joints, p.H.fist); p.onMesh = (m) => { m.bind(skel, new THREE.Matrix4()); rig.add(m); }; for (const m of p.meshes) p.onMesh(m); p.setOutfit(outfit || {}); if (S.last) api.address(...S.last); else { fitClub(); pose(0); } },
+    get person() { return person; }, gripWorld: (o = v()) => group.localToWorld(o.copy(grip)), dbg: {},
     setBackswing(t) { if (S.mode !== 'address') { if (!S.addressed) return; S.mode = 'address'; S.blend = 1; S.blendFrom = { ...cur }; } S.target = cl(t, 0, 1.1); }, setVisible(b) { group.visible = !!b; }, idle() { S.mode = S.addressed && S.mode === 'address' ? 'address' : 'idle'; S.target = 0; },
     strike({ power = 1, quality = 1 } = {}) { S.done?.(); if (S.mode !== 'address') S.mode = 'address'; const b = Math.max(S.bt, putting() ? .04 : .08); S.bt = b; S.top = b; S.peak = Math.max(b, S.peak || 0); S.from = backPose(b); S.power = power; S.t = 0; S.watch = 0; S.dur = putting() ? .08 + .2 * cl(b) : lerp(.075, .25, Math.sqrt(cl((b - .05) / .95))); S.mode = 'down'; return new Promise((r) => { S.done = r; }); },
     cancel() { S.target = 0; if (S.mode !== 'address') { S.mode = 'address'; S.blend = 1; S.blendFrom = { ...cur }; } }, finish() { if (S.mode === 'down') { S.mode = 'thru'; S.t = 0; S.impact = { ...DOWN[2][1] }; S.watch = 0; const d = S.done; S.done = null; d?.(); } },

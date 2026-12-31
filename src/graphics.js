@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { U, patch, makeNoise, GLSL_HEIGHT, rng } from './materials.js';
 import { THEMES } from './gfx_themes.js';
 import { makeSky, applyTheme } from './gfx_sky.js';
-import { SurfaceMaps, buildTerrain, buildFar, makeWaterMaterial, waterU } from './gfx_terrain.js';
+import { SurfaceMaps, buildTerrain, loadGround, buildFar, makeWaterMaterial, waterU } from './gfx_terrain.js';
 import { Forest } from './gfx_trees.js';
 import { makeGrass } from './gfx_grass.js';
 import { Pin, teeMarkers } from './gfx_pin.js';
@@ -12,6 +12,10 @@ import { Ball, Aim, FX } from './effects.js';
 import { createGolfer } from './golfer.js';
 import { CUP_R, BALL_R } from './engine/constants.js';
 import * as Prog from './engine/progress.js';
+import { ITEMS } from './packs/items.js';
+import { plainAssets } from './gfx_people.js';
+import { loadFlora, hasFlora, buildFlora, fillRough, makeTurf } from './gfx_flora.js';
+import { createObjects } from './gfx_models.js';
 import { buildLogo } from './ui_logo.js';
 
 const TIERS = {
@@ -26,15 +30,15 @@ function msaaWorks() {
     gl.enable(gl.SCISSOR_TEST); gl.scissor(4, 4, 8, 8); gl.clearColor(1, .5, .25, 1); gl.clear(gl.COLOR_BUFFER_BIT); const p = new Uint8Array(4); gl.readPixels(8, 8, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); const ok = p[0] > 200 && p[1] > 90 && gl.getError() === 0; gl.getExtension('WEBGL_lose_context')?.loseContext(); return ok; } catch { return false; }
 }
 
-export function createGraphics(canvas, { tier = 'medium', auto = true } = {}) {
+export function createGraphics(canvas, { tier = 'medium', auto = true, assets = plainAssets() } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: msaaWorks(), powerPreference: 'high-performance', stencil: false });
   renderer.toneMapping = THREE.CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false; renderer.setClearColor(0x9fc4dc, 1);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .12, 4200);
   U.uNoise.value = makeNoise();
   const sky = makeSky(), sun = new THREE.DirectionalLight(0xffffff, 4), hemi = new THREE.HemisphereLight(0xffffff, 0x666666, 2);
   sun.castShadow = true; sun.shadow.bias = -.0006; sun.shadow.normalBias = .012; sun.shadow.radius = 2; scene.add(sky, sun, sun.target, hemi);
-  let T = TIERS[tier], cssW = 1, cssH = 1, resScale = 1, theme = THEMES.links, hole = null, world = null, terrain = null, maps = null, forest = null, grass = null, buildId = 0, simple = 0;
-  const ball = new Ball(scene), aim = new Aim(scene), fx = new FX(scene, null), pin = new Pin(scene); let pinPos = new THREE.Vector3(), slopeT = 0, slope = 0; const golfer = createGolfer(scene);
+  const objects = createObjects({ assets }); let T = TIERS[tier], cssW = 1, cssH = 1, resScale = 1, theme = THEMES.links, hole = null, world = null, terrain = null, maps = null, forest = null, grass = null, flora = null, buildId = 0, simple = 0;
+  const ball = new Ball(scene), aim = new Aim(scene), fx = new FX(scene, null), pin = new Pin(scene); let pinPos = new THREE.Vector3(), slopeT = 0, slope = 0; const golfer = createGolfer(scene, assets);
   const heightAt = (x, z) => (hole ? hole.heightAt(x, z) : 0); ball.ground = heightAt; aim.h = heightAt; fx.heightAt = heightAt; golfer.ground = heightAt;
 
   // ---------- one-time sun bake: depth from the sun, then soft shadows laid onto the ground ----------
@@ -69,7 +73,7 @@ export function createGraphics(canvas, { tier = 'medium', auto = true } = {}) {
   // soft shade under crowns
   let occTex = null, hTex = null; function makeOcc() { const n = 256, m = Math.min(512, Math.round(n * maps.d / maps.w)); const a = new Uint8Array(n * m); const sx = n / maps.w, sz = m / maps.d; for (const t of hole.trees) { const R = t.r * 1.25 + .5, cx = (t.x - maps.b.x0) * sx, cz = (t.z - maps.b.z0) * sz, rx = R * sx, rz = R * sz; for (let j = Math.max(0, cz - rz | 0); j <= Math.min(m - 1, cz + rz); j++) for (let i = Math.max(0, cx - rx | 0); i <= Math.min(n - 1, cx + rx); i++) { const q = 1 - Math.hypot((i - cx) / rx, (j - cz) / rz); if (q > 0) a[j * n + i] = Math.min(190, a[j * n + i] + q * 170); } } occTex?.dispose(); occTex = new THREE.DataTexture(a, n, m, THREE.RedFormat); occTex.minFilter = occTex.magFilter = THREE.LinearFilter; occTex.needsUpdate = true; }
 
-  function clearWorld() { if (!world) return; scene.remove(world); terrain?.dispose(); forest?.dispose(); maps?.dispose(); if (grass) { grass.geometry.dispose(); grass.material.dispose(); } world.traverse((o) => { if (o.isMesh && !o.userData.shared && o.parent !== terrain?.group) o.geometry?.dispose(); }); hTex?.dispose(); world = terrain = forest = maps = grass = null; }
+  function clearWorld() { if (!world) return; scene.remove(world); terrain?.dispose(); forest?.dispose(); maps?.dispose(); if (grass) { grass.geometry.dispose(); grass.material.dispose(); } world.traverse((o) => { if (o.isMesh && !o.userData.shared && o.parent !== terrain?.group) o.geometry?.dispose(); }); hTex?.dispose(); world = terrain = forest = maps = grass = flora = null; }
   const watersM = [];
   async function buildHole(h, onProgress) {
     const id = ++buildId; let t0 = performance.now(); const budget = async () => { if (performance.now() - t0 > 14) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); if (id !== buildId) throw new Error('superseded'); } };
@@ -84,10 +88,10 @@ export function createGraphics(canvas, { tier = 'medium', auto = true } = {}) {
     // trees, plus a belt of woodland outside the course that is only scenery
     const trees = h.trees.slice(); if (th.farForest) { const r = rng(h.trees.length + 11), bx = tr.group.userData.box, n = tier === 'low' ? 90 : tier === 'medium' ? 190 : 300; for (let i = 0; i < n; i++) { const a = r() * 6.283, c = Math.cos(a), s = Math.sin(a), k = 1 / Math.max(Math.abs(c) / ((b.x1 - b.x0) / 2), Math.abs(s) / ((b.z1 - b.z0) / 2)), x = (b.x0 + b.x1) / 2 + c * (k + 4 + r() * 100), z = (b.z0 + b.z1) / 2 + s * (k + 4 + r() * 100); if (x < bx.x0 + 2 || x > bx.x1 - 2 || z < bx.z0 + 2 || z > bx.z1 - 2 || h.edge(x, z, 'water') < 3) continue; const kind = th.farForest[(r() * th.farForest.length) | 0], H = 10 + r() * 7; trees.push({ x, z, kind, h: H, r: H * (kind === 'pine' ? .22 : .34), seed: r() }); } }
     const fo = new Forest(trees, th, h.heightAt, tier); W.add(fo.group); await budget();
-    prepareProps(h, th); W.add(buildProps(h, th)); const at = h.activeTee ?? h.tees?.[0], tm = typeof at === 'number' ? h.tees[at] : typeof at === 'string' ? h.tees.find((t) => t.id === at) : at; if (tm) { const to = h.line?.find((q) => Math.hypot(q[0] - tm.x, q[1] - tm.z) > 90 && Math.hypot(q[0], q[1]) > Math.hypot(tm.x, tm.z)) || [h.pins?.[0]?.x ?? 0, h.pins?.[0]?.z ?? -100]; W.add(teeMarkers({ ...tm, yaw: Math.atan2(to[0] - tm.x, -(to[1] - tm.z)) }, h.heightAt)); }
-    const gr = makeGrass(th, mp, tier); if (gr) W.add(gr); await budget(); if (id !== buildId) return;
+    prepareProps(h, th); W.add(buildProps(h, th)); await objects.preload(); W.add(objects.build(h, th, tier === 'low' ? { low: true } : undefined)); await budget(); let fl = null; if (hasFlora() && h.scene) { fl = buildFlora(h.scene.flora, th, tier, h.heightAt); W.add(fl.group); await budget(); const fr = fillRough(h, th, tier, tr.group.userData.box); if (fr.length) { const a = fl, b = buildFlora(fr, th, tier, h.heightAt, true); a.group.add(b.group); fl = { group: a.group, update(c) { a.update(c); b.update(c); }, dispose() { a.dispose(); b.dispose(); } }; } await budget(); } const at = h.activeTee ?? h.tees?.[0], tm = typeof at === 'number' ? h.tees[at] : typeof at === 'string' ? h.tees.find((t) => t.id === at) : at; if (tm) { const to = h.line?.find((q) => Math.hypot(q[0] - tm.x, q[1] - tm.z) > 90 && Math.hypot(q[0], q[1]) > Math.hypot(tm.x, tm.z)) || [h.pins?.[0]?.x ?? 0, h.pins?.[0]?.z ?? -100]; W.add(teeMarkers({ ...tm, yaw: Math.atan2(to[0] - tm.x, -(to[1] - tm.z)) }, h.heightAt)); }
+    const gr = makeTurf(th, mp, tier) || (hasFlora() ? null : makeGrass(th, mp, tier)); if (gr) W.add(gr); await budget(); if (id !== buildId) return;
     // everything is ready: swap in one go, the old hole stays on screen until here
-    clearWorld(); hole = h; theme = th; maps = mp; terrain = tr; forest = fo; grass = gr; world = W; watersM.length = 0; watersM.push(...wm); applyTheme(tt, sky, sun, hemi); renderer.toneMappingExposure = th.exposure;
+    clearWorld(); hole = h; theme = th; maps = mp; terrain = tr; forest = fo; grass = gr; flora = fl; world = W; watersM.length = 0; watersM.push(...wm); applyTheme(tt, sky, sun, hemi); renderer.toneMappingExposure = th.exposure;
     hTex = new THREE.DataTexture(hd, hx, hz, THREE.RedFormat, THREE.FloatType); hTex.needsUpdate = true; U.uHeight.value = hTex; U.uHeightSize.value.set(hx, hz); U.uBounds.value.set(b.x0, b.z0, mp.w, mp.d);
     fx.pal.turf = [th.ground.fair, th.ground.rough, 0x6e5234]; fx.pal.sand = [th.ground.sand, th.ground.sand2]; fx.leafCols = th.foliage; fx.dust = new THREE.Color(th.ground.sand).multiply(new THREE.Color(th.sun.color)).multiplyScalar(.9); fx.pal.leaf = th.foliage.default;
     scene.add(world); makeOcc(); scene.updateMatrixWorld(true); bakeSun(); if (simple) shed(); const p = h.pins?.[0] || h.green; setPin(p.x, p.z); if (h.winds?.[0]) setWind(h.winds[0].speed, h.winds[0].dir); onProgress?.(1);
@@ -105,7 +109,7 @@ export function createGraphics(canvas, { tier = 'medium', auto = true } = {}) {
     const eye = new THREE.Vector3(e[12], 2 * y - e[13], e[14]), f = new THREE.Vector3(-e[8], e[9], -e[10]), up = new THREE.Vector3(-e[4], e[5], -e[6]).multiplyScalar(-1).multiply(new THREE.Vector3(-1, -1, -1)); up.set(e[4], -e[5], e[6]).negate(); mirror.position.copy(eye); mirror.up.copy(up); mirror.lookAt(eye.clone().add(f)); mirror.updateMatrixWorld();
     waterU.uReflM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse); waterU.uReflY.value = y;
     plane.set(new THREE.Vector3(0, 1, 0), -y + .02).applyMatrix4(mirror.matrixWorldInverse); v4.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = mirror.projectionMatrix, pe = P.elements; qv.set((Math.sign(v4.x) + pe[8]) / pe[0], (Math.sign(v4.y) + pe[9]) / pe[5], -1, (1 + pe[10]) / pe[14]); v4.multiplyScalar(2 / v4.dot(qv)); pe[2] = v4.x; pe[6] = v4.y; pe[10] = v4.z + 1; pe[14] = v4.w;
-    const off = [grass, aim.line, aim.ring, aim.dot, fx.mesh, ball.trail.mesh, ball.halo, ball.blob, pin.disc, pin.cup, ...watersM].filter((o) => o && o.visible); off.forEach((o) => { o.visible = false; }); const cp = U.uCam.value.clone(); U.uCam.value.copy(eye); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; waterU.uReflOn.value = 0;
+    const off = [grass, flora?.group, aim.line, aim.ring, aim.dot, fx.mesh, ball.trail.mesh, ball.halo, ball.blob, pin.disc, pin.cup, ...watersM].filter((o) => o && o.visible); off.forEach((o) => { o.visible = false; }); const cp = U.uCam.value.clone(); U.uCam.value.copy(eye); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; waterU.uReflOn.value = 0;
     renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, mirror); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = au; U.uCam.value.copy(cp); off.forEach((o) => { o.visible = true; }); waterU.uRefl.value = reflRT.texture; waterU.uReflOn.value = 1;
   }
   const foc = new THREE.Vector3();
@@ -115,7 +119,7 @@ export function createGraphics(canvas, { tier = 'medium', auto = true } = {}) {
   }
   function render(dt = 1 / 60) {
     dt = Math.min(dt, .1); clock += dt; U.uTime.value = clock; frameNo++; renderer.info.reset(); camera.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(camera.matrixWorld); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    slope += (slopeT - slope) * Math.min(1, dt * 6); if (terrain) terrain.uniforms.uGrid.value = slope; forest?.update(camera, fr.planes.slice(0, 2)); if (grass) grass.visible = camera.position.y - heightAt(camera.position.x, camera.position.z) < 9;
+    slope += (slopeT - slope) * Math.min(1, dt * 6); if (terrain) terrain.uniforms.uGrid.value = slope; forest?.update(camera, fr.planes.slice(0, 2)); flora?.update(camera); if (grass) grass.visible = camera.position.y - heightAt(camera.position.x, camera.position.z) < 9;
     golfer.update(dt, camera); inCup = Math.hypot(ball.p.x - pinPos.x, ball.p.z - pinPos.z) < CUP_R && ball.p.y < pinPos.y + BALL_R; ball.update(camera, cssH, inCup); aim.update(camera, cssH); ball.trail.m.uniforms.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / cssH; ball.trail.update(dt); pin.update(camera, dt, cssH); fx.update(dt); aimShadow();
     const w = simple ? null : wantRefl(); if (w) { if (tier === 'high' || frameNo % 2 || !reflRT) renderReflection(w); } else waterU.uReflOn.value = 0;
     renderer.render(scene, camera); if (frameNo < 40 && hole && (frameNo === 3 || frameNo === 20)) checkBlack(); adapt(dt);
@@ -133,11 +137,11 @@ export function createGraphics(canvas, { tier = 'medium', auto = true } = {}) {
   let logo = null; function setMenuLogo(vis, pos, yaw = 0) { if (vis && !logo) { logo = buildLogo(THREE); logo.traverse((o) => { if (o.isMesh) o.castShadow = true; }); scene.add(logo); } if (!logo) return; logo.visible = !!vis; if (vis && pos) { logo.position.set(pos.x, pos.y ?? heightAt(pos.x, pos.z), pos.z); logo.rotation.y = yaw; } return logo; }
 
   const addr0 = golfer.address; golfer.address = (p, yaw, kind, club) => { const on = hole && hole.surfaceAt(p.x, p.z) === 'tee' && kind !== 'putter'; const h = on ? (kind === 'driver' ? .042 : kind === 'wood' ? .02 : .010) : 0; ball.tee = on ? { x: p.x, y: p.y - BALL_R, z: p.z, h } : null; ball.lift = h; addr0(p, yaw, kind, club, h); };
-  const look = {}; function setLook(l) { Object.assign(look, l); const items = Prog.ITEMS || []; const it = (id) => items.find((i) => i.id === id); const b = it(l.ball), t = it(l.trail), o = it(l.outfit); if (b) { ball.mat.color.set(b.color); ball.mat.emissive.set(b.color); } if (t) { ball.trail.m.uniforms.c1.value.set(t.color); ball.trail.m.uniforms.c2.value.set(t.color2 || t.color); } if (o) golfer.setOutfit(o); }
-  setTier(tier, true); setLook(Prog.DEFAULT_LOOK || {}); applyTheme(theme, sky, sun, hemi);
+  const look = {}; function setLook(l) { Object.assign(look, l); const it = (id) => (id && typeof id === 'object' ? id : ITEMS.find((i) => i.id === id)); const b = it(l.ball), t = it(l.trail), o = it(l.outfit); if (b) { ball.mat.color.set(b.color); ball.mat.emissive.set(b.color); } if (t) { ball.trail.m.uniforms.c1.value.set(t.color); ball.trail.m.uniforms.c2.value.set(t.color2 || t.color); } if (o) golfer.setOutfit(o); if (l.golfer) return golfer.setGolfer(l.golfer.id || l.golfer); }
+  setTier(tier, true); applyTheme(theme, sky, sun, hemi);
   canvas.addEventListener('webglcontextlost', (e) => e.preventDefault()); canvas.addEventListener('webglcontextrestored', () => { reflRT = staticRT = bakeRT = null; if (hole) buildHole(hole).catch(() => {}); });
   const api = {
-    scene, camera, renderer, buildHole, setPin, setWind, setFlag: (s) => { pin.outT = s === 'out' ? 1 : 0; }, setLook, setMenuLogo, setTier, getTier: () => tier, resize, render,
+    scene, camera, renderer, buildHole, preloadLook: (l) => setLook(l), preload: () => Promise.all([loadGround(assets), loadFlora(assets), objects.preload()]), setPin, setWind, setFlag: (s) => { pin.outT = s === 'out' ? 1 : 0; }, setLook, setMenuLogo, setTier, getTier: () => tier, resize, render,
     setTimeOfDay(p) { if (!p) return; const s = typeof p === 'object' ? p : { dawn: { el: .2 }, morning: { el: .32 }, noon: { el: .9 }, evening: { el: .24 }, dusk: { el: .15 } }[p]; if (!s || !hole) return; applyTheme({ ...theme, sun: { ...theme.sun, ...s } }, sky, sun, hemi); bakeSun(); if (simple) shed(); }, setPreview() {},
     ball: { set: (p, v) => ball.set(p, v), trailStart: () => ball.trail.start(), trailPush: (p) => ball.trail.push(p), trailEnd: () => ball.trail.end(), trailClear: () => ball.trail.clear() }, golfer,
     fx: Object.fromEntries(['divot', 'sand', 'splash', 'bounce', 'leafHit', 'cupDrop', 'confetti'].map((k) => [k, (...a) => fx[k](...a)])),

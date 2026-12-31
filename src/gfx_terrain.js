@@ -57,7 +57,13 @@ const TERRAIN_PARS = /* glsl */`
 uniform sampler2D uA, uB; uniform vec3 cFair, cFair2, cRough, cRough2, cGreen, cSand, cSand2, cTee, cPath, cWaste, cWaste2, cDry, cRock, cUnder;
 uniform vec4 uMow; uniform float uGrid, uDry, uHalo; uniform vec3 uCup; uniform float uFarTint, uWood, uDesert; uniform vec3 cW1, cW2, cW3;
 vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c*p.x - s*p.y, s*p.x + c*p.y); }
-float gSandN; float gSand; float gGrassy; float gSheen;
+float gSandN; float gSand; float gGrassy; float gSheen; vec2 gNrm; float gRockN;
+#ifdef GROUND_TEX
+precision highp sampler2DArray; uniform highp sampler2DArray tD, tN;
+// layers: 0 rough 1 fescue 2 fairway 3 green 4 sand 5 rock 6 gravel 7 litter
+vec4 gd(vec2 p, vec2 dx, vec2 dy, float l, float s, inout vec2 nn){ vec2 u = p / s; vec4 c = textureGrad(tD, vec3(u, l), dx / s, dy / s); vec3 n = textureGrad(tN, vec3(u, l), dx / s, dy / s).xyz; nn = n.xy * 2. - 1.; return vec4(c.rgb * 2.5, n.z); }
+vec4 gd2(vec2 p, vec2 dx, vec2 dy, float l, float s, float k, inout vec2 nn){ vec2 n1, n2; vec4 a = gd(p, dx, dy, l, s, n1); mat2 r = mat2(.36, .933, -.933, .36); vec4 b = gd(r * p + 3.7, r * dx, r * dy, l, s * 1.43, n2); n2 = n2 * r; float m = smoothstep(.25, .75, k + (b.a - a.a) * .8); nn = mix(n1, n2, m); return mix(a, b, m); }
+#endif
 `;
 const TERRAIN_COLOR = /* glsl */`
 {
@@ -149,6 +155,7 @@ const TERRAIN_COLOR = /* glsl */`
   vec3 sand = mix(cSand, cSand2, n2.g * .6 + n1.r * .3) * (.95 + .10 * (n4.b - .5) + gSandN * .035);
   sand *= mix(.62, 1., smoothstep(0., .55, bd));
   col = mix(col, sand, sd); grassy *= 1. - sd; sheen *= 1. - sd; gSand = sd;
+  { float mg = smoothstep(4., 14., dist) * (1. - smoothstep(60., 160., dist)) * grassy; vec4 k = texture2D(uNoise, P * .41), k2 = texture2D(uNoise, rot2(P, .7) * 1.13); col *= 1. + mg * ((k.g - .5) * .30 + (k2.g - .5) * .34) * (gr0 > .5 ? .45 : 1.); }
 
   // ---- wet ground at the water's edge
   float wet = smoothstep(-1.4, .3, B.z + jag * 2.); col = mix(col, col * vec3(.52, .50, .46), wet * .85); grassy *= 1. - wet;
@@ -167,6 +174,92 @@ const TERRAIN_COLOR = /* glsl */`
   diffuseColor.rgb = col; gGrassy = grassy; gSheen = sheen;
 }
 `;
+const TERRAIN_COLOR2 = /* glsl */`
+{
+  vec2 P = vWP.xz; vec2 uvS = (P - uBounds.xy) / uBounds.zw; vec2 dPx = dFdx(P), dPy = dFdy(P);
+  float outside = max(max(uBounds.x - P.x, P.x - uBounds.x - uBounds.z), max(uBounds.y - P.y, P.y - uBounds.y - uBounds.w));
+  vec4 A = texture2D(uA, uvS), B = texture2D(uB, uvS); if (outside > 0.) { A -= outside; B.xz -= outside; }
+  float dist = length(vWP - uCam), px = max(length(dPx) + length(dPy), .004);
+  vec4 n1 = texture2D(uNoise, P * .0043), n2 = texture2D(uNoise, P * .031), n3 = texture2D(uNoise, P * .23);
+  n1 = mix(n1, texture2D(uNoise, rot2(P, 1.1) * .00113), .30 + .45 * smoothstep(150., 700., dist)); n2 = mix(n2, vec4(.5), smoothstep(90., 420., dist) * .8); n3 = mix(n3, vec4(.5,.5,.5,.42), smoothstep(60., 200., dist));
+  float aa = px * .6 + .010, nearD = 1. - smoothstep(25., 90., dist); gNrm = vec2(0.); gRockN = 0.; vec2 nn = vec2(0.), nt = vec2(0.);
+  #define COV(d) smoothstep(-aa, aa, (d))
+  float far0 = max(A.x, max(A.y, A.w)), steep = 1. - vWN.y, deep = smoothstep(-5., -20., far0), tk = n2.g * .5 + n3.r * .5;
+  // ---- how much of each kind of cover
+  float wood = smoothstep(2., 26., outside) * uWood, dout = smoothstep(-4., 14., outside) * uDesert;
+  float wsD = max(B.y + (n3.g - .5) * .9 + (n2.g - .5) * .9, dout * 9. - 8.);
+  float dryK = clamp(uDry * (n1.g * .8 + n2.r * .75 + deep * .30 - .42) * 1.9, 0., 1.);
+  float lit = smoothstep(-20., -40., far0) * uFarTint * smoothstep(.3, .6, n1.g + .25) * (1. - uDesert);
+  // ---- uncut grass, wispy fescue, woodland floor
+  vec4 t; vec3 col; float grassy = 1., sheen = .8, H = .5;
+  float mown = max(max(A.x, A.y), A.w); wsD = min(wsD, -(mown + .9 + (n3.b - .5) * .5)); float hard = max(A.z, max(B.x, wsD));
+  { vec4 r = gd2(P, dPx, dPy, 0., 2.4, n3.g, nn); vec3 rc = mix(cRough, cRough2, clamp(n1.r * 1.5 - .35 + (n2.g - .5) * .7, 0., 1.)); vec3 c0 = rc * r.rgb; H = r.a; gNrm = nn;
+    if (dryK > .01) { vec4 f = gd2(P + 7., dPx, dPy, 1., 2.4, n3.r, nt); float m = smoothstep(-.12, .12, dryK - .5 + (f.a - r.a) * .5 + (n3.b - .5) * .3); c0 = mix(c0, mix(cDry, cRough2, .12 + .3 * n2.b) * f.rgb, m); gNrm = mix(gNrm, nt, m); H = mix(H, f.a, m); }
+    if (lit > .01) { vec4 f = gd2(P + 3., dPx, dPy, 7., 2.4, n3.b, nt); float m = smoothstep(-.15, .15, lit - .5 + (n2.r - .5) * .8 + (f.a - H) * .3); c0 = mix(c0, cUnder * (.7 + .5 * n2.r) * f.rgb, m); gNrm = mix(gNrm, nt, m); grassy *= 1. - m; H = mix(H, f.a, m); }
+    float mf = smoothstep(18., 70., dist) * (1. - smoothstep(350., 900., dist)); vec4 m1 = texture2D(uNoise, P * .19), m2 = texture2D(uNoise, rot2(P, .5) * .073); float tuftN = m1.g * .55 + m2.b * .25 + m2.g * .35; c0 *= mix(1., .62 + .68 * tuftN, mf * .95); c0 = mix(c0, rc * .82, mf * dryK * smoothstep(.52, .74, m2.g * .6 + m1.b * .45) * .55);
+    c0 *= (.86 + .28 * n2.b) * (1. - deep * .06); col = c0; }
+  // ---- distant woodland: crowns seen from above, lit from the sun side
+  if (wood > .001) {
+    vec2 cp = P / 120.; vec4 c0 = texture2D(uNoise, cp), c1 = texture2D(uNoise, rot2(P, .9) / 330.); vec2 so = normalize(uSunDir.xz) * .012; float c2 = texture2D(uNoise, cp + so).g; vec4 c3 = texture2D(uNoise, P / 26.);
+    float hue = c1.b * .55 + c1.g * .45 + (c3.r - .5) * .35; vec3 cc = mix(cW1, cW2, smoothstep(.52, .60, hue)); cc = mix(cc, cW3, smoothstep(.63, .69, hue)); cc = mix(cc, cW1 * .8, smoothstep(.64, .68, c1.r));
+    float li = clamp(.66 + (c0.g - c2) * 2.6 + (c3.g - .5) * .5, .3, 1.1); float fr = smoothstep(180., 800., dist); li = mix(li, .70 + (n1.g - .5) * .35, fr); cc = mix(cc, mix(cW1, cW2, .22 + .25 * smoothstep(.4, .7, c1.r)), fr * .9); col = mix(col, cc * li, wood); grassy *= 1. - wood; sheen *= 1. - wood; }
+  // ---- mown grass: first cut, fairway lanes, tee, collar and green
+  float jag = (H - .5) * .22 + (n3.b - .5) * .10; float gr0 = step(0., A.y);
+  float cut1 = COV(max(A.x + 1.7, max(A.w + 1.1, A.y + 1.25)) + jag * 1.6), fw = COV(A.x + jag * .5), te = COV(A.w + jag * .3), fr = COV(A.y + 1.15 + jag * .4), gr = COV(A.y + jag * .12);
+  if (cut1 > .001) {
+    vec4 f = gd2(P, dPx, dPy, 2., 1.1, n3.g, nn); float w1 = uMow.x, cr = B.w / w1, fl = max(fwidth(cr), .02);
+    float lane = smoothstep(-fl, fl, abs(fract(cr * .5) - .5) - .25) * 2. - 1.; vec2 q = rot2(P, uMow.z); float cq = q.x / w1, fq = max(fwidth(cq), .02), lane2 = smoothstep(-fq, fq, abs(fract(cq * .5) - .5) - .25) * 2. - 1.;
+    float pat = mix(lane, (lane + lane2) * .5, uMow.y) * (1. - smoothstep(.25, .6, fl)); vec2 along = normalize(vec2(uSunDir.x, uSunDir.z) + 1e-4);
+    vec3 fair = mix(cFair, cFair2, clamp(n1.r * .8 + n2.g * .5 - .15, 0., 1.)); fair = mix(fair, cDry, uDry * .42 * smoothstep(.46, .85, n1.g * .5 + n2.r * .35 + n3.r * .25)); fair *= .93 + .14 * n2.b;
+    vec3 semi = mix(mix(cRough, cRough2, n2.r), cFair, .55) * mix(f.rgb, vec3(1.), .1) * (.80 + .35 * f.a); col = mix(col, semi, cut1); gNrm = mix(gNrm, nn * 1.2, cut1); grassy = mix(grassy, 1., cut1);
+    col = mix(col, fair * f.rgb * (1. + pat * uMow.w), fw); gNrm = mix(gNrm, nn, fw); sheen = mix(sheen, .55, fw);
+    if (fw > .5) gNrm += along * pat * .07;
+    float tl = vWP.x / 1.3 + .5, tf = max(fwidth(tl), .02); col = mix(col, cTee * (1. + (smoothstep(-tf, tf, abs(fract(tl * .5) - .5) - .25) * 2. - 1.) * .06) * mix(vec3(1.), f.rgb, .92), te); gNrm = mix(gNrm, nn * .9, te);
+    col = mix(col, mix(cFair, cGreen, .35) * f.rgb, fr); gNrm = mix(gNrm, nn, fr);
+    if (gr > .001) { vec4 e = gd2(P, dPx, dPy, 3., .7, n3.r, nt); vec2 g1 = rot2(P, uMow.z + .5) / 1.25, gw = max(fwidth(g1), vec2(.02)); float ga = smoothstep(-gw.x, gw.x, abs(fract(g1.x * .5) - .5) - .25) * 2. - 1., gb = smoothstep(-gw.y, gw.y, abs(fract(g1.y * .5) - .5) - .25) * 2. - 1., gfade = 1. - smoothstep(.3, .8, max(gw.x, gw.y));
+      vec3 green = cGreen * (1. + (ga * .038 + gb * .024) * gfade) * (.94 + .07 * n2.r + .06 * n3.g) * mix(vec3(1.), e.rgb, .9); col = mix(col, green, gr); gNrm = mix(gNrm, nt * .6, gr); }
+    sheen = mix(sheen, .35, max(gr, te));
+  }
+  gNrm *= .9 * nearD;
+  // ---- stone, desert floor and paths
+  float rk = smoothstep(.24, .38, steep + (n2.g - .5) * .14 + (n3.g - .5) * .08) * step(A.z, -.6);
+  float ws = COV(wsD), pt = COV(B.x + jag * .6 + (n3.g - .5) * .2);
+  if (max(ws, pt) > .001) { vec4 f = gd2(P, dPx, dPy, 6., 2.2, n3.r, nn); vec3 waste = mix(cWaste, cWaste2, smoothstep(.3, .75, n1.r * .6 + n2.r * .5)); col = mix(col, waste * f.rgb * (.88 + .24 * n2.g), ws); vec2 g2 = nn; vec3 pc = cPath * mix(vec3(1.), f.rgb, .75) * (.9 + .2 * n3.g); float worn = smoothstep(.55, 0., abs(B.x - .75)); pc *= .94 + .10 * worn; col = mix(col, pc, pt); gNrm = mix(gNrm, g2 * nearD, max(ws, pt)); grassy *= 1. - max(ws, pt); }
+  rk = max(rk, ws * max(smoothstep(.10, .22, steep), dout * smoothstep(9., 34., vWP.y)));
+  if (rk > .001) { vec3 an = abs(vWN); float side = step(an.x, an.z); vec2 q = side > .5 ? vec2(P.x, vWP.y) : vec2(P.y, vWP.y); float y0 = smoothstep(.35, .6, vWN.y); vec2 qx = dFdx(vWP.xz * 1.) , qy = dFdy(vWP.xz); vec2 gx = vec2(side > .5 ? qx.x : qx.y, dFdx(vWP.y)), gy = vec2(side > .5 ? qy.x : qy.y, dFdy(vWP.y)); q.y += (n2.r - .5) * 3.; vec4 f = gd(q, gx, gy, 5., 6., nn); vec2 m2; vec4 f2 = gd(q.yx * vec2(1., .37) + 9., gx, gy, 5., 27., m2); vec4 ft = gd(P, dPx, dPy, 5., 7., nt); f = mix(f, ft, y0); nn = mix(nn, nt, y0);
+    float band = texture2D(uNoise, vec2(vWP.y * mix(.11, .021, smoothstep(60., 300., outside)) + n2.r * .10, P.x * .0004 + P.y * .0003)).r; vec3 rock = cRock * (.70 + .5 * smoothstep(.25, .75, band)) * f.rgb * mix(vec3(1.), f2.rgb, .5) * (.9 + .2 * n3.g);
+    float m = smoothstep(-.1, .1, rk - .5 + (f.a - H) * .4); col = mix(col, rock, m); gNrm = mix(gNrm, nn * 1.3 * nearD, m); grassy *= 1. - m; }
+  // ---- bunker: grass lip, shaded rim, rake lines that follow the edge
+  float bd = A.z + jag * .5 + (n3.g - .5) * .10; float lip = smoothstep(-.45, -.02, bd) * (1. - COV(bd)); col *= 1. - lip * .40;
+  float sd = COV(bd);
+  if (sd > .001) { vec4 f = gd2(P, dPx, dPy, 4., 1.4, n3.r, nn); float rk1 = bd / .15 + n2.r * 2. + n3.g * .6, rf = 1. - smoothstep(.25, .7, fwidth(rk1)); gSandN = cos(rk1 * 6.283) * rf * smoothstep(.3, .8, bd) * (.6 + .4 * n3.r); vec3 sand = mix(cSand, cSand2, n2.g * .6 + n1.r * .3) * f.rgb * (.95 + .10 * n3.b + gSandN * .05); float damp = smoothstep(.9, 0., bd); sand *= mix(vec3(1.), vec3(.62, .57, .50), damp * .8);
+    col = mix(col, sand, sd); gNrm = mix(gNrm, nn * .8 * nearD, sd); grassy *= 1. - sd; sheen *= 1. - sd; }
+  gSand = sd;
+  // ---- wet ground at the water's edge
+  float wet = smoothstep(-1.4, .3, B.z + jag * 2.); col = mix(col, col * vec3(.52, .50, .46), wet * .85); grassy *= 1. - wet;
+  // slope reader on the green
+  if (uGrid > .001 && A.y > -1.) {
+    vec2 sl = vWN.xz / vWN.y; float m = length(sl);
+    vec2 c1 = P - uCup.xz; vec2 gl = abs(fract(c1 + .5) - .5); vec2 gp = max(fwidth(c1), vec2(.004));
+    vec2 ln = 1. - smoothstep(gp * .6, gp * 1.7 + .006, gl);
+    vec3 heat = mix(vec3(.93,1.,.97), mix(vec3(1.,.82,.35), vec3(1.,.36,.12), smoothstep(.035,.065,m)), smoothstep(.008,.032,m));
+    vec2 ph = fract(c1 - uTime * .55 * sign(sl) + .5) - .5;
+    vec2 pl = smoothstep(.17, .05, abs(ph)) * smoothstep(.004, .02, abs(sl));
+    float li = max(ln.x * (.22 + pl.y * .9), ln.y * (.22 + pl.x * .9));
+    col = mix(col, heat, li * uGrid * COV(A.y) * smoothstep(60., 25., dist));
+  }
+  diffuseColor.rgb = col; gGrassy = grassy; gSheen = sheen;
+}
+`;
+const TERRAIN_NORMAL2 = /* glsl */`{ vec2 dd = vec2(dFdx(gSandN), dFdy(gSandN)) * gSand; normal = normalize(normal + (viewMatrix * vec4(gNrm.x, 0., gNrm.y, 0.)).xyz * .8 - vec3(dd * .22, 0.)); }`;
+/** Joins the baked close-ups into two texture arrays (colour, relief), whatever compressed format the phone uses. */
+let arrays = null;
+export async function loadGround(assets) {
+  if (arrays) return arrays; const L = ['rough', 'fescue', 'fairway', 'green', 'sand', 'rock', 'gravel', 'litter']; const all = await Promise.all(['_d', '_n'].map((s) => Promise.all(L.map((n) => assets.texture('gfx/ground/' + n + s + '.ktx2', { srgb: false, repeat: true })))));
+  if (all.flat().some((t) => !t?.mipmaps?.length)) return null;
+  const join = (ts) => { const n = Math.min(...ts.map((t) => t.mipmaps.length)), m = []; for (let k = 0; k < n; k++) { const a = ts.map((t) => t.mipmaps[t.mipmaps.length - n + k]), d = new Uint8Array(a.reduce((s, x) => s + x.data.byteLength, 0)); let o = 0; for (const x of a) { d.set(new Uint8Array(x.data.buffer, x.data.byteOffset, x.data.byteLength), o); o += x.data.byteLength; } m.push({ data: d, width: a[0].width, height: a[0].height }); } const t = new THREE.CompressedArrayTexture(m, m[0].width, m[0].height, ts.length, ts[0].format, ts[0].type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 6; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
+  return (arrays = { d: join(all[0]), n: join(all[1]) });
+}
 const TERRAIN_NORMAL = /* glsl */`
 { vec2 dd = vec2(dFdx(gSandN), dFdy(gSandN)) * gSand; normal = normalize(normal - vec3(dd * .22, 0.)); }
 `;
@@ -188,10 +281,12 @@ export function makeTerrainMaterial(theme, maps, withCup) {
     uA: { value: maps.A }, uB: { value: maps.B },
     cFair: C(p.fair), cFair2: C(p.fair2), cRough: C(p.rough), cRough2: C(p.rough2), cGreen: C(p.green), cSand: C(p.sand), cSand2: C(p.sand2), cTee: C(p.tee), cPath: C(p.path), cWaste: C(p.waste), cWaste2: C(p.waste2), cDry: C(p.dry), cRock: C(p.rock), cUnder: C(p.under),
     uMow: { value: new THREE.Vector4(p.mowWidth, p.mowCross, p.mowAngle, p.mowContrast) }, uGrid: { value: 0 }, uDry: { value: p.dryness }, uCup: { value: new THREE.Vector3() }, uFarTint: { value: p.farTint }, uHalo: { value: 0 }, uWood: { value: p.wood ? 1 : 0 }, uDesert: { value: p.desert ? 1 : 0 }, cW1: C(p.wood?.[0] || 0), cW2: C(p.wood?.[1] || 0), cW3: C(p.wood?.[2] || 0),
+    tD: { value: arrays?.d || null }, tN: { value: arrays?.n || null },
   });
+  const V2 = !!arrays;
   return patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {
-    key: 'terrain' + (withCup ? 'cup' : ''), baked: true, uniforms, fPars: TERRAIN_PARS,
-    fColor: (withCup ? 'if (distance(vWP.xz, uCup.xz) < uCup.y) discard;' : '') + TERRAIN_COLOR, fNormal: TERRAIN_NORMAL, sun: TERRAIN_SUN,
+    key: 'terrain' + (V2 ? 2 : '') + (withCup ? 'cup' : ''), baked: true, uniforms, fPars: (V2 ? '#define GROUND_TEX\n' : '') + TERRAIN_PARS,
+    fColor: (withCup ? 'if (distance(vWP.xz, uCup.xz) < uCup.y) discard;' : '') + (V2 ? TERRAIN_COLOR2 : TERRAIN_COLOR), fNormal: V2 ? TERRAIN_NORMAL2 : TERRAIN_NORMAL, sun: TERRAIN_SUN,
   });
 }
 
