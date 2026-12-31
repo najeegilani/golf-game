@@ -1,0 +1,60 @@
+--------- beginning of main
+12-31 12:40:32.122 W/chromium( 1495): [1231/124032.122204:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 12:40:32.122 W/chromium( 1495): 
+12-31 12:40:45.378 I/chromium( 2667): [1231/124045.349087:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 12:40:45.393 I/chromium( 2667): [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 12:40:47.805 W/chromium( 2667): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 12:40:48.553 W/chromium( 2732): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-31 12:40:48.554 W/chromium( 2732): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-31 12:40:49.137 I/chromium( 2732): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-31 12:40:49.566 I/chromium( 2732): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:40:52.390 I/chromium( 2732): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:40:58.800 W/chromium( 2769): [1231/124058.800046:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 12:40:58.800 W/chromium( 2769): 
+12-31 12:40:59.600 I/chromium( 2732): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:40:59.876 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:40:59.878 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:40:59.878 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:40:59.878 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:40:59.878 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:40:59.878 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:40:59.878 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:40:59.930 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(12248)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command
+12-31 12:41:00.792 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:00.792 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:00.792 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:00.792 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:00.793 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:00.793 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:00.793 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:00.793 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 12:41:00.793 I/LongShadow( 2667): started in 12371 ms
+12-31 12:41:00.866 I/chromium( 2732): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:41:05.458 I/LongShadow( 2667): page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+12-31 12:41:47.566 E/chromium( 2667): [ERROR:buffer_manager.cc(489)] [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command
+12-31 12:41:51.623 W/chromium( 2769): [1231/124151.623581:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 12:41:51.623 W/chromium( 2769): 
+12-31 12:42:08.305 I/LongShadow( 2667): page: [.WebGL-0x239c00503f00]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 12:43:03.348 I/chromium( 2732): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-31 12:43:03.501 I/chromium( 2732): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:43:04.596 I/chromium( 2732): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 12:43:09.311 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:43:09.311 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:43:09.311 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:43:09.311 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:43:09.311 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:43:09.311 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:43:09.313 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 12:43:09.396 E/chromium( 2667): [ERROR:gles2_cmd_decoder.cc(12248)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command
+12-31 12:43:09.516 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:43:09.516 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:43:09.533 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:43:09.534 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:43:09.534 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:43:09.534 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:43:09.534 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:43:09.534 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:43:13.224 I/LongShadow( 2667): page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+12-31 12:43:45.739 E/chromium( 2667): [ERROR:buffer_manager.cc(489)] [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command
+12-31 12:44:09.928 I/LongShadow( 2667): page: [.WebGL-0x239c01d41b00]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html?tier=medium:0
+12-31 12:44:57.457 I/chromium( 2732): [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 4360
