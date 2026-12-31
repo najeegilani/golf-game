@@ -138,7 +138,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:1.7rem;hei
 /* results */
 .res>:first-child:not(.foot),.res>.foot+*{margin-top:auto!important}.sheet.res{overflow-y:auto;touch-action:pan-y}
 .res{text-align:center;pointer-events:auto}.res>*{position:relative}.res .foot{position:absolute;height:78%}
-.res .huge{font-size:min(19vw,5.4rem);animation:stand .55s var(--out) both;transform-origin:50% 100%;padding:0 .1em;white-space:nowrap}
+.res .huge{align-self:stretch;font-size:min(19vw,5.4rem);animation:stand .55s var(--out) both;transform-origin:50% 100%;padding:0 .1em;white-space:nowrap}
 .res .huge.num{font-size:min(27vw,7.6rem)}
 .res .huge.mid{font-size:min(13.4vw,4.2rem)}
 @keyframes stand{from{transform:perspective(500px) rotateX(82deg);opacity:0}60%{opacity:1}}
