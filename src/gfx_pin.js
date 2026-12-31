@@ -6,7 +6,7 @@ export class Pin {
   constructor(scene) {
     this.g = new THREE.Group(); scene.add(this.g); this.stick = new THREE.Group(); this.g.add(this.stick);
     const poleG = new THREE.CylinderGeometry(.011, .013, FLAG_H + .12, 8, 1).translate(0, FLAG_H / 2 - .06, 0);
-    this.pole = new THREE.Mesh(poleG, patch(new THREE.MeshLambertMaterial({ color: 0xfff6e6, emissive: 0x3a3630 }), { key: 'pole' })); this.pole.castShadow = true; this.stick.add(this.pole);
+    this.pole = new THREE.Mesh(poleG, patch(new THREE.MeshLambertMaterial({ color: 0xfff6e6, emissive: 0x8a8274 }), { key: 'pole' })); this.pole.castShadow = true; this.stick.add(this.pole);
     const w = .62, h = .42, cg = new THREE.PlaneGeometry(w, h, 14, 5).translate(w / 2 + .012, FLAG_H - h / 2 - .02, 0);
     this.clothM = patch(new THREE.MeshLambertMaterial({ color: 0xf2561d, side: THREE.DoubleSide, emissive: 0x5a1604 }), { key: 'cloth', uniforms: { uFw: this.fw = { value: .5 } }, vPars: 'uniform float uFw;',
       vMain: `float fx = position.x / .62; float droop = (1. - uFw) * .9; transformed.y -= fx * fx * droop * .30 + fx * .03; transformed.x *= 1. - droop * .28 * fx; transformed.z += (sin(fx * 7. - uTime * (5. + uFw * 6.)) * .055 + sin(fx * 3.4 - uTime * 3.7 + position.y * 5.) * .04) * fx * (.4 + uFw);`,

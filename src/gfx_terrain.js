@@ -91,7 +91,7 @@ const TERRAIN_COLOR = /* glsl */`
   if (wood > .001) {
     vec2 cp = P / 120.; vec4 c0 = texture2D(uNoise, cp), c1 = texture2D(uNoise, rot2(P, .9) / 330.); vec2 so = normalize(uSunDir.xz) * .012; float c2 = texture2D(uNoise, cp + so).g; vec4 c3 = texture2D(uNoise, P / 26.);
     float hue = c1.b * .55 + c1.g * .45 + (c3.r - .5) * .35; vec3 cc = mix(cW1, cW2, smoothstep(.52, .60, hue)); cc = mix(cc, cW3, smoothstep(.63, .69, hue)); cc = mix(cc, cW1 * .8, smoothstep(.64, .68, c1.r));
-    float li = clamp(.66 + (c0.g - c2) * 2.6 + (c3.g - .5) * .5, .3, 1.1); float fr = smoothstep(350., 1500., dist); li = mix(li, .70 + (n1.g - .5) * .35, fr); cc = mix(cc, mix(cW1, cW2, .22 + .25 * smoothstep(.4, .7, c1.r)), fr * .9); col = mix(col, cc * li, wood); grassy *= 1. - wood; sheen *= 1. - wood; }
+    float li = clamp(.66 + (c0.g - c2) * 2.6 + (c3.g - .5) * .5, .3, 1.1); float fr = smoothstep(180., 800., dist); li = mix(li, .70 + (n1.g - .5) * .35, fr); cc = mix(cc, mix(cW1, cW2, .22 + .25 * smoothstep(.4, .7, c1.r)), fr * .9); col = mix(col, cc * li, wood); grassy *= 1. - wood; sheen *= 1. - wood; }
 
   // ---- bare rock and cliffs on steep faces
   float steep = 1. - vWN.y;
@@ -126,7 +126,7 @@ const TERRAIN_COLOR = /* glsl */`
   col = mix(col, fair, fw); sheen = mix(sheen, .55, fw);
 
   // ---- tee
-  float te = COV(A.w + jag * .4); float tl = B.w / 1.1; float tf = max(fwidth(tl), .02);
+  float te = COV(A.w + jag * .4); float tl = vWP.x / 1.3 + .5; float tf = max(fwidth(tl), .02);
   vec3 teeC = cTee * (1. + (smoothstep(-tf, tf, abs(fract(tl * .5) - .5) - .25) * 2. - 1.) * .05) * mix(1., .90 + .22 * fb, midF);
   float teC = COV(A.w + 1.1 + jag); col = mix(col, semi, teC * (1. - fw)); col = mix(col, teeC, te);
 
@@ -183,7 +183,7 @@ const TERRAIN_SUN = /* glsl */`{
 
 export function makeTerrainMaterial(theme, maps, withCup) {
   const C = (h) => ({ value: new THREE.Color(h) }), p = theme.ground;
-  const uniforms = makeTerrainMaterial.shared ||= {};
+  const uniforms = withCup ? makeTerrainMaterial.shared : (makeTerrainMaterial.shared = {});
   if (!withCup) Object.assign(uniforms, {
     uA: { value: maps.A }, uB: { value: maps.B },
     cFair: C(p.fair), cFair2: C(p.fair2), cRough: C(p.rough), cRough2: C(p.rough2), cGreen: C(p.green), cSand: C(p.sand), cSand2: C(p.sand2), cTee: C(p.tee), cPath: C(p.path), cWaste: C(p.waste), cWaste2: C(p.waste2), cDry: C(p.dry), cRock: C(p.rock), cUnder: C(p.under),
@@ -207,7 +207,7 @@ function gridIndex(n) { // n cells + skirt ring
 export async function buildTerrain(hole, maps, theme, tier, budget) {
   const b = maps.b, H = hole.heightAt, CH = 48, pad = 3;
   const group = new THREE.Group(); group.name = 'terrain';
-  const mat = makeTerrainMaterial(theme, maps, false), matCup = makeTerrainMaterial(theme, maps, true);
+  const mat = makeTerrainMaterial(theme, maps, false), matCup = makeTerrainMaterial(theme, maps, true), shared = makeTerrainMaterial.shared;
   const x0 = Math.floor(b.x0 / CH) - pad, x1 = Math.ceil(b.x1 / CH) + pad, z0 = Math.floor(b.z0 / CH) - pad, z1 = Math.ceil(b.z1 / CH) + pad;
   const chunks = new Map(); const fine = tier === 'low' ? 48 : 64, mid = tier === 'low' ? 24 : 32;
   for (let cz = z0; cz < z1; cz++) for (let cx = x0; cx < x1; cx++) {
@@ -235,8 +235,8 @@ export async function buildTerrain(hole, maps, theme, tier, budget) {
     await budget();
   }
   group.userData.box = { x0: x0 * CH, x1: x1 * CH, z0: z0 * CH, z1: z1 * CH };
-  return { group, mat, matCup, setCup(x, y, z, r) { makeTerrainMaterial.shared.uCup.value.set(x, r, z); for (const c of chunks.values()) c.material = mat; for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = chunks.get(Math.floor((x + dx * .2) / CH) + ',' + Math.floor((z + dz * .2) / CH)); if (c) c.material = matCup; } },
-    uniforms: makeTerrainMaterial.shared, dispose() { chunks.forEach((c) => c.geometry.dispose()); mat.dispose(); matCup.dispose(); } };
+  return { group, mat, matCup, setCup(x, y, z, r) { shared.uCup.value.set(x, r, z); for (const c of chunks.values()) c.material = mat; for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = chunks.get(Math.floor((x + dx * .2) / CH) + ',' + Math.floor((z + dz * .2) / CH)); if (c) c.material = matCup; } },
+    uniforms: shared, dispose() { chunks.forEach((c) => c.geometry.dispose()); mat.dispose(); matCup.dispose(); } };
 }
 
 /** Ring of far country that meets the playable box exactly and rolls into the theme's horizon. */

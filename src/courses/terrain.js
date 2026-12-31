@@ -161,8 +161,11 @@ export function compileHole(spec, themeId) {
     for (const want of i % 2 ? [14, -14] : [-15, 15]) { const x = T0[0] + fwd * s + want * c, d = T0[1] + fwd * c - want * s; if (waters.every(w => w.sd(x, -d) > 13) && chasms.every(w => w.sd(x, -d) > 13)) return [x, d, ...t.slice(2)]; }
     return t;
   });
+  // Tee boxes square up to the shot: the green on a par 3, otherwise the route 200 m on.
+  let aim = line[line.length - 1];
+  if (spec.par > 3) for (let i = 1, run = 0; i < line.length; i++) { run += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); if (run >= 200) { aim = line[i]; break; } }
   const tees = teeSpots.map((t, i) => {
-    const x = t[0], z = -t[1], yaw = t[2] != null ? t[2] * Math.PI / 180 : Math.atan2(line[Math.min(6, line.length - 1)][0] - x, -(line[Math.min(6, line.length - 1)][1] - z));
+    const x = t[0], z = -t[1], yaw = t[2] != null ? t[2] * Math.PI / 180 : Math.atan2(aim[0] - x, -(aim[1] - z));
     const hw = 3.6, hl = 5.2, c = Math.cos(yaw), s = Math.sin(yaw);
     const cor = [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(([u, v]) => [x + u * c + v * s, z + u * s - v * c]);
     const o = finish({ poly: cor }); o.x = x; o.z = z; o.yaw = yaw; o.fall = t[4] || 11; o.reach = 14; o.spec = { lift: t[3] ?? [2.2, 1.2, 0.4][i] ?? 0.4 };

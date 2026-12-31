@@ -72,7 +72,8 @@ courses() -> [{id,name,tagline,theme,holes,par,length,unlocked,need,stars,maxSta
 settings.get() / settings.set({units,sound,ambience,music,vibration,quality,assist:'easy'|'normal'|'pro',leftHanded,flyover,fastPlay}), lesson:{active, step} , ui(kind) (menu sound and tick), hasSave(), resumeRound(), project(pos)
 Everything about saves, records and unlocks stays in the engine; ux only shows it.
 ### Touch split
-The canvas gets: a drag starting in the **lower 45 %** = swing (back down, then forward up); a drag in the upper part = turn the aim; in the top view = drag the target. Keep the lower middle free of buttons during aim and swing. Side strips of 84 px at the lower left and right are yours.
+The canvas gets: a drag starting in the **lower 45 %** = swing (back down, then forward up); a drag in the upper part = turn the aim; in the top view = drag the target. Holding a finger on the course while a full shot flies fast-forwards it; a tap after the ball stops goes straight to the next shot.
+Keep the lower middle free of buttons during aim and swing. Side strips of 84 px at the lower left and right are yours.
 First lesson: the first round starts with assist 'easy' and a forgiving first shot; listen to aimMoved, swingBack, strike.
 
 ## Audio and haptics: `src/audio.js`, `src/haptics.js`

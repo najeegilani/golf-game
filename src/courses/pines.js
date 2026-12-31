@@ -69,7 +69,7 @@ export default {
       pins: [[-7, -5], [7, -5], [0, 8], [-9, 5]], winds: [[1.5, 0], [3, 180], [4, 270]],
       bunkers: [sand(-36, 206, 4.5, 10), sand(8, 226, 4.5, 9), sand(-15, 380, 4.5, 8), sand(23, 374, 4.5, 8)],
       hills: [[-66, 170, 9, 22, 60], [50, 190, 9, 22, 60], [4, 424, 10, 50, 20]],
-      props: [['waterfall', -64, 300, 90, 1, { drop: 18 }], ['bridge', 44, 297, 0, 1.6, { span: 40, y: 13 }]] },
+      props: [['waterfall', -30, 311, 90, 1, { drop: 22 }], ['bridge', 44, 297, 0, 1.6, { span: 40, y: 13 }]] },
 
     { id: 'pines-7', name: 'Boathouse', si: 6, par: 3, tip: 'An island and nothing else. Middle of the green is always a good shot here.',
       line: [[0, 0], [0, 132]], elev: [[0, 8], [40, 4], [170, 4]], corridor: 72,

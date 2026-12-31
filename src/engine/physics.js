@@ -71,7 +71,7 @@ export class Ball {
     const f = 1 - dt * 0.045; w.x *= f; w.y *= f; w.z *= f;
     p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt; if (p.y > this.apex) this.apex = p.y;
     if (this.obstacles) this.trees(dt);
-    const b = hole.bounds; if (p.x < b.minX || p.x > b.maxX || p.z < b.minZ || p.z > b.maxZ) { this.emit('ob'); return this.end('ob'); }
+    const b = hole.bounds; if (p.x < b.minX || p.x > b.maxX || p.z < b.minZ || p.z > b.maxZ) { if (!this.carryPos) this.carryPos = { ...p }; this.emit('ob'); return this.end('ob'); }
     if (this.flagIn && this.pin) this.pole();
     const wl = hole.waterLevelAt(p.x, p.z), h = hole.heightAt(p.x, p.z);
     if (wl != null && h < wl) { if (p.y <= wl + R) return this.water(wl); } else if (hole.surfaceAt(p.x, p.z) !== 'hazard') { this.lastDry.x = p.x; this.lastDry.y = h; this.lastDry.z = p.z; }
