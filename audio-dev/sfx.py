@@ -22,6 +22,13 @@ ANV, BRK, COW, CLV, WB, SLAP, CAJ, TRI, LOG, SHK, RIM, BD, HAND = (H + s for s i
 SLAPC = H + 'Cajon/*hit3_f*'; FD = M + 'Frame Drum/HDrumL_HitMuted_v3*'; GL = H + 'Glockenspiel/glock_loud_C6*'; BELL = H + 'Bell Tree/**/BellTree_Hit_E5*'; WINE = H + 'Triangles/Triangle1_Hit_v2*'
 # what each club does: pitch of the ring, how long, weight below, crack, turf taken
 CLUB = dict(driver=(1.0, 1.25, .75, 1.0, 0), wood=(.86, 1.0, .85, .85, .25), iron=(.92, .55, 1.0, .8, .8), wedge=(.78, .42, .8, .62, 1.0), putter=(.6, .5, .2, .35, 0))
+# the real golf shots under every set: how loud, how much of the made-up body is left, how far the pitch moves
+CORE = dict(steel=(1.0, .3, .97), titanium=(1.05, .35, 1.04), carbon=(.9, .5, .86), wood=(.62, .75, .8), copper=(.62, .75, .9), thunder=(.75, .8, .82), crystal=(.55, .8, 1.06))
+SHOT = dict(driver=['driver-1', 'driver-2', 'driver-3', 'driver-4'], wood=['wood-1', 'wood-2', 'driver-4'], iron=['iron-1', 'iron-2', 'iron-3', 'iron-4'], wedge=['wedge-2', 'wedge-3', 'wedge-1'], putter=[f'putter-{i}' for i in range(1, 9)])
+HOLD = dict(driver=.11, wood=.1, iron=.075, wedge=.06, putter=.05)
+def core(kind, club, k):  # the recording, its hiss dying with the hit instead of ending with the tape
+    names = SHOT[club]; o = list(CORE).index(kind); x = real('strike/' + names[(k + o) % len(names)], 'hit'); x = hp(shift(x, CORE[kind][2] * (.93 if names[(k + o) % len(names)] == 'driver-4' and club == 'wood' else 1)), 70); t = np.arange(len(x)) / SR; h = HOLD[club]
+    x = x * np.where(t < .012, 1, np.exp(-(t - .012) / h))[:, None]; a = lp(x, 3500, 1); w = np.exp(-t / (h * .8))[:, None]; return (x * w + a * (1 - w)).astype('float32')
 def strike(kind, club, k):
     p, ln, body, crack, turf = CLUB[club]; s = hash_(kind + club) + k; r = R(s); j = r.uniform(.985, 1.015); p *= j; putt = club == 'putter'; q = .45 if putt else {'iron': 1.35, 'wedge': 1.5}.get(club, 1); L = []
     slap = hp(cut(smp(SLAP, k), .006, 1.05), 1200); low = lp(cut(smp(CAJ, k), .05, .9), 900); L += [(slap, .55 * crack, 0), (puff(1800, 15000, .0002, .0013, s), .8 * crack, 0)]
@@ -34,7 +41,8 @@ def strike(kind, club, k):
       'carbon': lambda: ([(cut(smp(RIM, k), .018 * ln, 1.15 * p), .55 * q, 0), (cut(smp(SLAPC, k), .02 * ln, 1.2 * p), .55 * q, 0), (modes([(980 * p, .6, .013 * ln), (1610 * p, .4, .01 * ln)], seed=s), .45 * q, 0)], 1.7),
       'crystal': lambda: ([(cut(smp(GL, k), .16 * ln, 2.0 * p / j), .2 * q, 0), (cut(smp(WINE, k), .12 * ln, 1.1 * p), .1 * q, 0), (cut(smp(BELL, k), .14 * ln, 1.5 * p / j), .14 * q, .001), (cut(smp(CLV, k), .012, 1.1 * p), .4 * q, 0)], 1.15),
       'thunder': lambda: ([(cut(smp(BD, k), .16, 1.25), .8 * q * (0 if putt else 1), 0), (cut(smp(ANV, k + 1), .04 * ln, .7 * p), .3 * q, 0), (lp(cut(smp(SLAP, k + 1), .03, .7), 7000), .6 * crack, 0), (cut(lp(clip_('5-156999-C', .25 + .4 * k), 2600), .35, .9, 1.6), (0 if putt else .42 if club in ('driver', 'wood') else .13), .02)], 1.6)}[kind]()
-    x = mixdown(1.4, *L, *a); x = hp(x, 45); return tidy(crush(x, t, .92 if not putt else .8))
+    g, rest, _ = CORE[kind]; L = [(y, v * rest * (1 if i < 2 else 1.3), at) for i, (y, v, at) in enumerate(L)]; a = [(y, v * rest, at) for y, v, at in a]
+    x = mixdown(1.4, (core(kind, club, k), g, 0), *L, *a); x = hp(x, 45); t = 1 + (t - 1) * (.35 if g >= .9 else .6); return tidy(crush(x, t, .92 if not putt else .8))
 def hash_(s): import zlib; return zlib.crc32(s.encode()) % 100000
 def clip_(i, at=0, n=2.): x = clip(i); s = int(at * SR); x = x[s:s + int(n * SR)]; return x / np.abs(x).max()
 def onset(i, k, n=.35, lo=150, pre=.004, gap=.18):  # the k-th step or drop in a clip
@@ -43,6 +51,10 @@ def onset(i, k, n=.35, lo=150, pre=.004, gap=.18):  # the k-th step or drop in a
         if all(abs(j - q) * b / SR > gap for q in o): o.append(j)
         if len(o) > 7: break
     o = [q for q in o if (q * b + n * SR) < len(x)] or [0]; s = max(0, o[k % len(o)] * b - int(pre * SR)); y = x[s:s + int(n * SR)]; return fade(y / np.abs(y).max(), .002, n * .4)
+def onset_(x, k, n=.16):  # the k-th loudest knock of a recording
+    m = np.abs(hp(x, 200)).max(1); o = []; m = m.copy()
+    for _ in range(k + 1): i = int(np.argmax(m)); o.append(i); m[max(0, i - int(.05 * SR)):i + int(.05 * SR)] = 0
+    i = max(0, o[k] - int(.002 * SR)); y = x[i:i + int(n * SR)]; t = np.arange(len(y)) / SR; return fade(y / np.abs(y).max() * np.exp(-t / .045)[:, None], .0005, .05).astype('float32')
 def world():
     S = {}
     def put(n, f, c=3):
@@ -63,10 +75,10 @@ def world():
     put('plop', lambda k, s: crush(onset(['3-156907-A', '4-168155-A'][k], k, .5, 90), 1.1), 2)
     put('dig-sand', lambda k, s: crush(mixdown(1., (puff(700, 6500, .012, .085, s, .55), .9, 0), (onset(SN, k, .5), .6, .004), (puff(2200, 9000, .1, .13, s + 1, .9), .3, .09), (thump(130, 62, .05), .6, 0), (cut(smp(SHK, k), .1, .7), .15, .1)), 1.3))
     put('dig-rough', lambda k, s: crush(mixdown(.7, (onset(LG, k + 2, .5), .9, 0), (onset(G, k + 1, .4), .6, .01), (puff(1100, 6500, .02, .06, s, .85), .5, 0), (puff(300, 1700, .02, .05, s + 1, .6), .4, .03)), 1.2))
-    def cup(k, s):
-        r = R(s); L = []; t, gap, a = 0, .108, 1.
-        for i in range(9): j = 1 + r.uniform(-.05, .05); L += [(cut(smp(CAJ, i), .025, 2.3 * j), .4 * a, t), (cut(smp(WB, i), .02, .62 * j), .35 * a, t), (modes([(472 * j, .62, .042), (958 * j, .55, .034), (1610 * j, .36, .021), (2740 * j, .2, .013)], .4, s + i), .75 * a, t), (puff(700, 6000, .0003, .0016, s + i), .6 * a, t)]; t += gap; gap *= .7; a *= .64
-        return crush(mixdown(1.1, *L, (thump(190, 116, .05), .5, 0)), 1.2)
+    def cup(k, s):  # the knocks of a real ball in a real cup, set to the rhythm of one drop
+        r = R(s); L = []; t, gap, a = 0, .118, 1.; B = [onset_(real(f'cup/drop-{n}'), i) for n in (1, 2, 3) for i in range(4)]; o = r.permutation(len(B))
+        for i in range(8): j = 1 + r.uniform(-.04, .04); L += [(shift(B[o[i]], j), a, t), (modes([(472 * j, .62, .042), (958 * j, .55, .034), (1610 * j, .36, .021)], .4, s + i), .16 * a, t)]; t += gap; gap *= .73; a *= .68
+        return crush(mixdown(1.1, *L, (thump(190, 116, .05), .3, 0)), 1.1)
     put('cup', cup)
     put('lip', lambda k, s: crush(mixdown(.4, *[(mixdown(.2, (modes([(1010, .5, .017), (1760, .46, .014), (2890, .24, .01)], .15, s + i), .8, 0), (cut(smp(CLV, k), .01, .6), .5, 0)), a, t) for i, (t, a) in enumerate(((0, 1), (.038, .55), (.066, .3)))]), 1.2, .8))
     put('pin', lambda k, s: crush(mixdown(1.2, (cut(smp(BRK, k), .09, .75), .5, 0), (modes([(612, .4, .1), (1390, .46, .085), (2475, .34, .06), (3960, .2, .036)], .8, s), .6, 0), (cut(smp(TRI, k), .06, .5), .2, 0), *[(modes([(1390, .3, .02), (2475, .2, .015)], .1, s + i), .8 * np.exp(-i / 2.4), .03 * i + .003) for i in range(1, 8)]), 1.2))
@@ -95,17 +107,21 @@ def crowd(name, sec, ids, seed, env, l, extra=(), pre=lambda x: hp(x, 180)):
     r = R(seed); d = np.zeros((int(sec * SR), 2), 'float32')
     for i, (c, g, at, p, rate) in enumerate(ids): x = shift(norm(pre(clip(c)), -20), rate); x = x[:len(d)]; add(d, wet(pan(fade(x, .15, .6), p), NEAR) * .35 + pan(fade(x, .15, .6), p), at, g, False) if False else (add(d, pan(fade(x, .1, .7), p), at, g), add(d, wet(pan(fade(x, .1, .7), p), NEAR), at, g * .4))
     t = np.arange(len(d)) / SR; d *= np.interp(t, *env)[:, None].astype('float32'); save('crowd/' + name, limit(norm(d, l), .85), q=5)
-def aww():
-    r = R(5); sec = 2.6; n = int(sec * SR); d = np.zeros((n, 2), 'float32'); t = np.arange(n) / SR
-    for v in range(46):
-        f = r.uniform(105, 190) if r.random() < .6 else r.uniform(190, 330); off = r.uniform(0, .32); u = np.clip(t - off, 0, None); b = 1 + .12 * np.exp(-u / .12) - r.uniform(.16, .34) * np.minimum(1, u / 1.3); jit = np.interp(t, np.linspace(0, sec, 30), r.normal(0, .012, 30)); ph = np.cumsum(f * b * (1 + jit + .008 * np.sin(TAU * r.uniform(4, 6) * t)) / SR); saw = 2 * (ph % 1) - 1; y = lp((saw + .25 * r.standard_normal(n))[:, None], 1500, 1)[:, 0]
-        k = r.uniform(.92, 1.12) * (1.08 if f > 190 else 1); y = sum(g * filt(y[:, None], 'bandpass', [fc * k * .88, fc * k * 1.12], 1)[:, 0] for fc, g in ((610, 1), (960, .7), (2500, .16), (3300, .08))); e = np.minimum(1, u / .1) * np.clip(1 - u / r.uniform(1.2, 2.1), 0, 1) ** 1.4; p = r.uniform(-.9, .9); d += (y * e * r.uniform(.3, 1))[:, None] * np.array([1 - p, 1 + p], 'float32') * .5
-    x = np.zeros((int((sec + 1) * SR), 2), 'float32'); add(x, d, 0, .6); add(x, wet(d, FAR), 0, .5); used.clear(); save('crowd/aww', limit(norm(lp(x, 5200, 1), -23), .8), q=5)
-JOBS = {**{'s-' + k: (lambda k=k: strikes(k)) for k in 'steel titanium wood copper carbon crystal thunder'.split()}, 'world': world, 'aww': aww,
- 'clap': lambda: crowd('clap', 4.2, [('5-209989-A', .6, 0, -.5, 1), ('1-115921-A', .9, .1, .4, 1), ('3-149465-A', .5, .15, -.1, .97), ('1-104089-B', .35, .2, .7, 1.03)], 1, ([0, .25, 1.6, 4.1], [0, 1, .9, 0]), -22),
- 'clap2': lambda: crowd('clap2', 4.6, [('4-205738-A', .5, 0, .4, 1), ('4-189836-A', .8, .1, -.4, 1), ('3-149465-A', .5, .1, .2, 1.03), ('5-221950-A', .4, .1, -.7, 1)], 2, ([0, .3, 2, 4.5], [0, 1, .85, 0]), -21),
- 'cheer': lambda: crowd('cheer', 6, [('5-221567-A', 1, 0, -.35, 1), ('5-221568-A', .9, .15, .4, 1), ('4-189833-A', .7, .5, 0, 1), ('4-189832-B', .6, .9, .3, .97)], 3, ([0, .18, 2.6, 5.9], [.2, 1, .85, 0]), -19),
- 'roar': lambda: crowd('roar', 9, [('5-221568-A', 1, 0, .4, .95), ('5-221567-A', 1, .1, -.45, 1.02), ('4-189830-A', .7, .3, .1, 1), ('5-249937-A', .8, .5, -.2, 1), ('5-262957-A', .7, 1.2, .3, 1), ('4-189832-A', .8, 3.2, -.3, 1), ('4-189833-A', .8, 3.8, .3, .98), ('5-221567-A', .6, 2.6, .5, .93)], 4, ([0, .15, 5, 8.9], [.3, 1, .8, 0]), -17)}
+def people(name, sec, parts, env, l, far=.3):  # (recording, gain, start in the mix, pan, pitch, start in the recording)
+    d = np.zeros((int(sec * SR), 2), 'float32')
+    for n, g, at, p, rate, frm in parts:
+        x = real('crowd/' + n)[int(frm * SR):]; x = fade(shift(hp(norm(x, -20), 120), rate)[:max(1, int((sec - at) * SR))], .015, .3); add(d, pan(x, p), at, g); add(d, wet(pan(x, p * .6), NEAR), at, g * far)
+    t = np.arange(len(d)) / SR; d *= np.interp(t, *env)[:, None].astype('float32'); save('crowd/' + name, limit(norm(d, l), .85), q=5)
+JOBS = {**{'s-' + k: (lambda k=k: strikes(k)) for k in 'steel titanium wood copper carbon crystal thunder'.split()}, 'world': world,
+ 'clap': lambda: people('clap', 4.6, [('applause-2', 1, 0, -.25, 1, .55), ('applause-small-1', .5, .1, .5, 1, 0)], ([0, .3, 2, 4.5], [0, 1, .9, 0]), -22),
+ 'clap2': lambda: people('clap2', 4.2, [('applause-small-3', 1, 0, -.4, 1, 0), ('applause-small-5', .8, .15, .45, 1.02, 0), ('applause-small-2', .5, .3, 0, .97, 0)], ([0, .2, 1.8, 4.1], [0, 1, .85, 0]), -22),
+ 'cheer': lambda: people('cheer', 6.5, [('cheer-1', 1, 0, -.1, 1, .4), ('applause-1', .8, .2, .3, 1, .5), ('applause-3', .4, .5, -.5, 1, 1)], ([0, .2, 2.8, 6.4], [.1, 1, .85, 0]), -19),
+ 'roar': lambda: people('roar', 9.5, [('cheer-2', 1, 0, .1, 1, .5), ('cheer-1', .8, .15, -.4, .97, 1), ('applause-1', .6, .6, .45, 1, 0), ('applause-2', .6, 1.2, -.5, 1, .5)], ([0, .15, 5, 9.4], [.2, 1, .8, 0]), -17),
+ 'aww': lambda: people('aww', 2.9, [('aww-1', 1, 0, -.2, 1, 0), ('aww-2', .6, .06, .4, .97, 0)], ([0, .05, 1.4, 2.8], [.6, 1, .9, 0]), -22, .4),
+ 'aww2': lambda: people('aww2', 2.7, [('aww-3', 1, 0, .2, 1, 0), ('aww-1', .5, .1, -.5, 1.05, 0)], ([0, .05, 1.4, 2.6], [.6, 1, .9, 0]), -22, .4),
+ 'ooh': lambda: people('ooh', 3.2, [('ooh-1', 1, 0, -.1, 1, .1)], ([0, .08, 2, 3.1], [.3, 1, .9, 0]), -22),
+ 'ooh2': lambda: people('ooh2', 3.2, [('ooh-2', 1, 0, .1, 1, .05)], ([0, .08, 2, 3.1], [.3, 1, .9, 0]), -22),
+ 'gasp': lambda: people('gasp', 1.6, [('gasp-1', 1, 0, -.1, 1, 0), ('gasp-4', .4, .03, .5, 1, 0)], ([0, .02, 1, 1.5], [1, 1, .8, 0]), -23)}
 def run(k): JOBS[k]()
 if __name__ == '__main__':
     with Pool(4) as p: p.map(run, sys.argv[1:] or list(JOBS), chunksize=1)

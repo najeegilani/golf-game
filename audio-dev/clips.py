@@ -1,15 +1,21 @@
 """Field recordings from Freesound (the CC0 and CC-BY clips collected in ESC-50). Remembers which file used which clip, for the credits."""
 from lib import *; import csv, json
+FS = os.environ.get('GOLF_RECORDINGS', '/mnt/project-files/golf-game/assets-src/audio')  # golf strikes, cup and crowd, collected from Freesound
 _src = {}
 def _table():
     if _src: return _src
     for l in open(E + '/../LICENSE', encoding='utf8'):
         m = re.match(r'- \[(.+?)\.ogg\]: clip derived from (.+?) \((http\S+)\) by (.+?) \[(.+?)\]\s*$', l)
         if m: _src[m[1]] = dict(title=m[2], url=m[3].replace('http://www.', 'https://'), author=m[4], licence=m[5])
+    for r in json.load(open(FS + '/credits.json')): _src['fs/' + r['files'].rsplit('.', 1)[0]] = dict(title=r['title'], url=r['url'], author=r['author'], licence=r['licence'], direct=True)
     return _src
 used = set()
 def clip(i):  # e.g. '3-155583-A'
     s = _table()[i]; assert s['licence'] in ('CC0', 'CC-BY'), (i, s); used.add(i); x = load(glob.glob(f'{E}/{i}-*.wav')[0]); m = np.abs(x).max(1) > 1e-4; k = np.where(m)[0]; return x[k[0]:k[-1] + 1]
+def real(n, k=None, lead=.0006):  # one of the golf recordings, cut to start right at the hit
+    s = _table()['fs/' + n]; assert s['licence'].startswith(('CC0', 'CC-BY-3', 'CC-BY-4')), (n, s); used.add('fs/' + n); x = load(f'{FS}/{n}.wav'); m = np.abs(x).max(1)
+    if k == 'hit': i = int(np.argmax(m > .4 * m.max())); x = fade(x[max(0, i - int(lead * SR)):], .0003, .02)
+    return x / np.abs(x).max()
 def save(name, x, **k):
     write(name, x, **k); d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'used'); os.makedirs(d, exist_ok=True); json.dump(sorted(used), open(os.path.join(d, name.replace('/', '~') + '.json'), 'w')); used.clear()
 def clean(x, lo=300, amount=1.0, floor=.06, pct=25):

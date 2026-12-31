@@ -23,7 +23,7 @@ start() { adb logcat -c; adb shell am start -W -n $app/.MainActivity; until_log 
 timeout 180 adb install out/t1.apk || { sleep 20; timeout 180 adb install -r out/t1.apk; }
 adb shell am start -W -n $app/.MainActivity; sleep 1; shot 0-splash; until_log "started in"; sleep 20; lit 1-menu
 log > smoke/app-1.log
-timeout 420 node android/emulator-play.mjs "$app"; lit 4-play
+timeout 1100 node android/emulator-play.mjs "$app"; lit 4-play
 adb shell input keyevent HOME; sleep 4; adb shell am start -W -n $app/.MainActivity; sleep 8; lit 6-returned
 adb shell dumpsys meminfo $app | grep -E "TOTAL PSS|Graphics:|Native Heap:" || true; adb shell ps -A -o RSS,NAME | grep -iE "webview|sandboxed" || true; log > smoke/app-2.log; adb shell am force-stop $app
 adb install -r out/t2.apk; start; sleep 10; node android/emulator-play.mjs "$app" saves; lit 8-after-update; adb shell dumpsys package $app | grep versionName
