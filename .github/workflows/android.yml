@@ -9,14 +9,14 @@ jobs:
   android:
     runs-on: ubuntu-latest
     strategy: { fail-fast: false, matrix: { part: [update, hole, medium, low] } }
-    timeout-minutes: 45
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: npm ci && node tools/build.mjs
       - run: '{ yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null'
-      - run: PART=${{ matrix.part }} bash android/emulator-test.sh dist
+      - run: export PART=${{ matrix.part }}; bash android/emulator-test.sh dist || { [ -f smoke/emulator-died ] && pkill -f qemu-system; sleep 5; [ -f smoke/emulator-died ] && bash android/emulator-test.sh dist; }
       - name: Keep the pictures
         if: always()
         run: |
