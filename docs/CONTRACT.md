@@ -103,12 +103,12 @@ Areas and owners: `gfx/` graphics, `courses/` courses, `ui/` menus, `audio/` rel
 ### Loader: `src/engine/assets.js`, passed to you as `assets`
 `createGraphics(canvas, {tier, assets})`, `createAudio({assets})`, `createUX({root, api, assets})`. Paths are relative to `assets/`.
 ```
-await assets.texture('gfx/ground/fairway_n.ktx2', {srgb:false, repeat:true, aniso:4, max?})  THREE.Texture (also .webp/.png/.jpg), shared: do not dispose
+await assets.texture('gfx/ground/fairway_n.ktx2', {srgb:false, repeat:true, aniso:4, max?, array?})  THREE.Texture (also .webp/.png/.jpg), shared: do not dispose
 await assets.model('gfx/golfer/wren.glb')   {scene, animations, ...} shared: clone it (SkeletonUtils.clone for skinned)
 await assets.data(path) ArrayBuffer   await assets.json(path)   assets.url(path) for <img> and CSS   assets.has(path)   assets.list(prefix)
 assets.scope('course') same functions; assets.free('course') disposes what only that scope used
 ```
-A missing or broken file gives **null and one console error, never a throw**: keep the game playable. Same path twice = one download. Everything loaded between `begin()` and the end of a load counts in the progress bar by bytes, so start your loads early and together (`Promise.all`), not one after another.
+Pass `array: true` for every KTX2 texture that you join into a texture array: Android's web view refuses ASTC arrays, so those are unpacked to ETC2 there. A missing or broken file gives **null and one console error, never a throw**: keep the game playable. Same path twice = one download. Everything loaded between `begin()` and the end of a load counts in the progress bar by bytes, so start your loads early and together (`Promise.all`), not one after another.
 Optional hooks I call if they exist: `gfx.preload() -> Promise` (what every hole needs), `gfx.buildHole(hole, onProgress 0..1)`, `gfx.preloadLook(look)`, `audio.preload()`.
 Addons vendored for you: GLTFLoader, KTX2Loader, MeshoptDecoder, SkeletonUtils, BufferGeometryUtils.
 

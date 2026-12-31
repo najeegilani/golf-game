@@ -28,7 +28,7 @@ adb shell am start -W -n $app/.MainActivity; sleep 1; shot 0-splash; until_log "
 log > smoke/app-1.log
 timeout 1100 node android/emulator-play.mjs "$app"; lit 4-play
 adb shell input keyevent HOME; sleep 4; adb shell am start -W -n $app/.MainActivity; sleep 8; lit 6-returned
-adb shell dumpsys meminfo $app | grep -E "TOTAL PSS|Graphics:|Native Heap:" || true; adb shell ps -A -o RSS,NAME | grep -iE "webview|sandboxed" || true; log > smoke/app-2.log; adb shell am force-stop $app
+adb shell dumpsys meminfo $app | grep -E "TOTAL PSS|Graphics:|Native Heap:" || true; adb shell ps -A -o RSS,NAME | grep -iE "webview|sandboxed" || true; node android/emulator-play.mjs "$app" courses; log > smoke/app-2.log; adb shell am force-stop $app
 adb install -r out/t2.apk; start; sleep 10; node android/emulator-play.mjs "$app" saves; lit 8-after-update; adb shell dumpsys package $app | grep versionName
 log > smoke/app-3.log
 log > smoke/app.log; n=$(cat smoke/app*.log | grep -c 'GL ERROR' || true); echo "graphics errors in the log: $n"; [ "$n" -lt 20 ] || { echo 'textures were refused'; exit 1; }

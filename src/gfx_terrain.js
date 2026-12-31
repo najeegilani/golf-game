@@ -169,7 +169,7 @@ const TERRAIN_COLOR = /* glsl */`
     vec2 ph = fract(c1 - uTime * .55 * sign(sl) + .5) - .5;
     vec2 pl = smoothstep(.17, .05, abs(ph)) * smoothstep(.004, .02, abs(sl));
     float li = max(ln.x * (.22 + pl.y * .9), ln.y * (.22 + pl.x * .9));
-    col = mix(col, heat, li * uGrid * COV(A.y) * smoothstep(60., 25., dist));
+    col = mix(col, heat, li * uGrid * .5 * COV(A.y) * smoothstep(60., 25., dist));
   }
   diffuseColor.rgb = col; gGrassy = grassy; gSheen = sheen;
 }
@@ -238,11 +238,11 @@ const TERRAIN_COLOR2 = /* glsl */`
   // ---- play leaves marks: grain and clippings at every scale, thin spots, divots filled with sand and seed, a worn tee
   { float cutK = max(max(fw, te), cut1 * .8) * (1. - max(gr, sd)), nd = 1. - smoothstep(30., 80., dist);
     vec4 k1 = texture2D(uNoise, P * .41), k2 = texture2D(uNoise, rot2(P, .7) * 1.13), k3 = texture2D(uNoise, rot2(P, 1.9) * 3.7);
-    float mott = (k1.g - .5) * .55 + (k2.g - .5) * .5 * (1. - smoothstep(25., 70., dist)) + (k3.r - .5) * .42 * (1. - smoothstep(7., 22., dist)); col *= 1. + mott * (cutK * .85 + gr * .30) * (1. - smoothstep(120., 260., dist));
-    float thin = smoothstep(.60, .78, k1.b * .5 + k2.b * .3 + n2.r * .3) * cutK * nd; col = mix(col, col * vec3(1.22, 1.08, .72), thin * .55);
+    float mott = (k1.g - .5) * .55 + (k2.g - .5) * .5 * (1. - smoothstep(25., 70., dist)) + (k3.r - .5) * .42 * (1. - smoothstep(7., 22., dist)); col *= 1. + mott * (cutK * .60 + gr * .30) * (1. - smoothstep(120., 260., dist));
+    float thin = smoothstep(.60, .78, k1.b * .5 + k2.b * .3 + n2.r * .3) * cutK * nd; col = mix(col, col * vec3(1.18, 1.06, .76), thin * .38);
     float clip = smoothstep(.70, .80, k3.g * .6 + k2.r * .4) * cutK * (1. - smoothstep(6., 16., dist)); col = mix(col, vec3(dot(col, vec3(.4))) * vec3(1.5, 1.45, .75), clip * .5);
-    if (cutK > .3 && nd > .01) { float cs = mix(3.4, 1.15, te); vec2 cq = P / cs, id = floor(cq), hq = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5); float hz = fract(hq.x * 7.31 + hq.y * 3.7); if (hz < mix(.34, .30, te)) { vec2 o = (fract(cq) - (.3 + .4 * hq)) * cs; float a = uMow.z * 0. + (hq.x - .5) * .7; o = vec2(cos(a) * o.x - sin(a) * o.y, sin(a) * o.x + cos(a) * o.y); float L = .10 + .09 * hq.y; float e = length(o / vec2(.042 + .02 * hq.x, L)) + (k3.g - .5) * .7 + (H - .5) * .3; float dv = (1. - smoothstep(.75, 1.05, e)) * nd * cutK; vec3 soil = mix(vec3(.105, .070, .042), cSand * .75, step(.5, hq.y) * .7) * (.7 + .7 * k3.b); col = mix(col, soil, dv * .92); float rim = smoothstep(1.6, 1.1, e) * (1. - dv) * nd * cutK; col = mix(col, col * vec3(1.18, 1.05, .70), rim * .5); gNrm += o * -6. * dv; grassy *= 1. - dv; } }
-    float worn2 = te * smoothstep(.52, .72, n3.g * .45 + k1.r * .55) * nd; col = mix(col, col * vec3(1.18, .98, .66), worn2 * .7);
+    if (cutK > .3 && nd > .01) { float cs = mix(3.4, 1.15, te); vec2 cq = P / cs, id = floor(cq), hq = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5); float hz = fract(hq.x * 7.31 + hq.y * 3.7); if (hz < mix(.20, .17, te)) { vec2 o = (fract(cq) - (.3 + .4 * hq)) * cs; float a = uMow.z * 0. + (hq.x - .5) * .7; o = vec2(cos(a) * o.x - sin(a) * o.y, sin(a) * o.x + cos(a) * o.y); float L = .075 + .06 * hq.y; float e = length(o / vec2(.042 + .02 * hq.x, L)) + (k3.g - .5) * .7 + (H - .5) * .3; float dv = (1. - smoothstep(.75, 1.05, e)) * nd * cutK; vec3 soil = mix(vec3(.105, .070, .042), cSand * .75, step(.5, hq.y) * .7) * (.7 + .7 * k3.b); col = mix(col, soil, dv * .92); float rim = smoothstep(1.6, 1.1, e) * (1. - dv) * nd * cutK; col = mix(col, col * vec3(1.18, 1.05, .70), rim * .5); gNrm += o * -6. * dv; grassy *= 1. - dv; } }
+    float worn2 = te * smoothstep(.52, .72, n3.g * .45 + k1.r * .55) * nd; col = mix(col, col * vec3(1.18, .98, .66), worn2 * .45);
   }
   // ---- wet ground at the water's edge
   float wet = smoothstep(-1.4, .3, B.z + jag * 2.); col = mix(col, col * vec3(.52, .50, .46), wet * .85); grassy *= 1. - wet;
@@ -255,7 +255,7 @@ const TERRAIN_COLOR2 = /* glsl */`
     vec2 ph = fract(c1 - uTime * .55 * sign(sl) + .5) - .5;
     vec2 pl = smoothstep(.17, .05, abs(ph)) * smoothstep(.004, .02, abs(sl));
     float li = max(ln.x * (.22 + pl.y * .9), ln.y * (.22 + pl.x * .9));
-    col = mix(col, heat, li * uGrid * COV(A.y) * smoothstep(60., 25., dist));
+    col = mix(col, heat, li * uGrid * .5 * COV(A.y) * smoothstep(60., 25., dist));
   }
   diffuseColor.rgb = col; gGrassy = grassy; gSheen = sheen;
 }

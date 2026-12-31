@@ -58,7 +58,7 @@ export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
   const drop = v => { if (!v) return; if (v.isTexture) { if (v.image && v.image.close) v.image.close(); v.dispose(); } else if (v.scene) v.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); for (const m of [].concat(o.material || [])) { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); m.dispose(); } }); };
 
   const scope = name => ({
-    texture: (p, o = {}) => get(name, 't:' + p + (o.srgb ? ':s' : '') + (o.repeat === false ? ':c' : '') + (o.max || ''), () => makeTexture(p, o)),
+    texture: (p, o = {}) => get(name, 't:' + p + (o.srgb ? ':s' : '') + (o.repeat === false ? ':c' : '') + (o.array ? ':a' : '') + (o.max || ''), () => makeTexture(p, o)),
     model: p => get(name, 'm:' + p, () => makeModel(p)),
     data: p => bytes(p).catch(e => { console.error('asset', p, e && e.message || e); return null; }),
     json: p => get(name, 'j:' + p, () => bytes(p).then(b => JSON.parse(new TextDecoder().decode(b)))),

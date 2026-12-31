@@ -1,6 +1,6 @@
 # Assets
 
-151 files, 104.11 MB. Written by tools/assets.mjs from the credits.json files.
+441 files, 199.41 MB. Written by tools/assets.mjs from the credits.json files.
 
 | Files | What | Author | Licence | Source | Size |
 |---|---|---|---|---|---|
@@ -50,6 +50,58 @@
 | gfx/golfer/* (43) | Golfers: bodies, faces, skin, hair and base clothes | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman); community pack items by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski | CC0 | http://www.makehumancommunity.org (data taken from https://www.npmjs.com/package/ara3d-data 1.4.0, assets/LICENSE.txt). Six people shaped, cut, dressed, posed around a grip and packed by gfx-dev/v2/golfers.mjs and tex.mjs; hats, skirts, weave and shoe colours are own work | 38.45 MB |
 | gfx/ground/* (16) | Ground close-ups: turf, green, rough, fescue, sand, rock, gravel, woodland floor | Najee and Claude | Own work | Painted blade by blade by gfx-dev/v2/ground.mjs | 19.62 MB |
 | gfx/plants/* (2) | Plant pictures | Najee and Claude | Own work | Modelled in 3D and photographed by gfx-dev/v2/plants.html | 1.57 MB |
+| gfx/trees/fir0.bin (1) | Tree: Fir Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fir_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.05 MB |
+| gfx/trees/fir0_* (11) | Tree: Fir Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fir_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 4.13 MB |
+| gfx/trees/fir1.bin (1) | Tree: Fir Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fir_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.05 MB |
+| gfx/trees/fir1_* (11) | Tree: Fir Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fir_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 4.07 MB |
+| gfx/trees/fsap.bin (1) | Tree: Fir Sapling Medium | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fir_sapling_medium. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.05 MB |
+| gfx/trees/fsap_* (11) | Tree: Fir Sapling Medium | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fir_sapling_medium. Photographed from eight sides and packed by gfx-dev/v2/trees | 3.93 MB |
+| gfx/trees/pina.bin (1) | Tree: Pine Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/pine_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.05 MB |
+| gfx/trees/pina_* (11) | Tree: Pine Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/pine_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 4.11 MB |
+| gfx/trees/pinc.bin (1) | Tree: Pine Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/pine_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.05 MB |
+| gfx/trees/pinc_* (11) | Tree: Pine Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/pine_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 4.05 MB |
+| gfx/trees/small.bin (1) | Tree: Tree Small 02 | Rico Cilliers | CC0 | https://polyhaven.com/a/tree_small_02. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.06 MB |
+| gfx/trees/small_* (11) | Tree: Tree Small 02 | Rico Cilliers | CC0 | https://polyhaven.com/a/tree_small_02. Photographed from eight sides and packed by gfx-dev/v2/trees | 3.57 MB |
+| gfx/trees/jac.bin (1) | Tree: Jacaranda Tree | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/jacaranda_tree. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.02 MB |
+| gfx/trees/jac_* (11) | Tree: Jacaranda Tree | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/jacaranda_tree. Photographed from eight sides and packed by gfx-dev/v2/trees | 4.45 MB |
+| gfx/trees/isl.bin (1) | Tree: Island Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/island_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.06 MB |
+| gfx/trees/isl_* (11) | Tree: Island Tree 01 | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/island_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 4.34 MB |
+| gfx/trees/quiv.bin (1) | Tree: Quiver Tree 01 | James Ray Cock, Dario Barresi, Rico Cilliers | CC0 | https://polyhaven.com/a/quiver_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 0.05 MB |
+| gfx/trees/quiv_* (11) | Tree: Quiver Tree 01 | James Ray Cock, Dario Barresi, Rico Cilliers | CC0 | https://polyhaven.com/a/quiver_tree_01. Photographed from eight sides and packed by gfx-dev/v2/trees | 2.18 MB |
+| gfx/trees/oak1.bin (1) | Tree: oak | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.04 MB |
+| gfx/trees/oak1_* (11) | Tree: oak | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 3.86 MB |
+| gfx/trees/oak2.bin (1) | Tree: oak | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.02 MB |
+| gfx/trees/oak2_* (11) | Tree: oak | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 4.03 MB |
+| gfx/trees/maple1.bin (1) | Tree: maple | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.04 MB |
+| gfx/trees/maple1_* (11) | Tree: maple | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 4.20 MB |
+| gfx/trees/maple2.bin (1) | Tree: maple | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.04 MB |
+| gfx/trees/maple2_* (11) | Tree: maple | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 4.12 MB |
+| gfx/trees/birch1.bin (1) | Tree: birch | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.06 MB |
+| gfx/trees/birch1_* (11) | Tree: birch | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 3.93 MB |
+| gfx/trees/birch2.bin (1) | Tree: birch | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.05 MB |
+| gfx/trees/birch2_* (11) | Tree: birch | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 3.87 MB |
+| gfx/trees/cherry1.bin (1) | Tree: cherry | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.04 MB |
+| gfx/trees/cherry1_* (11) | Tree: cherry | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 3.85 MB |
+| gfx/trees/cherry2.bin (1) | Tree: cherry | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.04 MB |
+| gfx/trees/cherry2_* (11) | Tree: cherry | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 4.08 MB |
+| gfx/trees/willow1.bin (1) | Tree: willow | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 0.05 MB |
+| gfx/trees/willow1_* (11) | Tree: willow | Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude | MIT | https://github.com/dgreenheck/ez-tree. Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0 | 4.64 MB |
+| gfx/trees/palm1.bin (1) | Tree: palm | Najee and Claude | Own work | Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0 | 0.02 MB |
+| gfx/trees/palm1_* (11) | Tree: palm | Najee and Claude | Own work | Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0 | 2.70 MB |
+| gfx/trees/palm2.bin (1) | Tree: palm | Najee and Claude | Own work | Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0 | 0.02 MB |
+| gfx/trees/palm2_* (11) | Tree: palm | Najee and Claude | Own work | Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0 | 2.88 MB |
+| gfx/trees/palm3.bin (1) | Tree: palm | Najee and Claude | Own work | Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0 | 0.02 MB |
+| gfx/trees/palm3_* (11) | Tree: palm | Najee and Claude | Own work | Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0 | 2.54 MB |
+| gfx/trees/bamboo1.bin (1) | Tree: bamboo | Najee and Claude | Own work | Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0 | 0.05 MB |
+| gfx/trees/bamboo1_* (11) | Tree: bamboo | Najee and Claude | Own work | Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0 | 3.58 MB |
+| gfx/trees/trees.json (1) | Tree list | Najee and Claude | Own work | Written by gfx-dev/v2/trees | 0.20 MB |
+| gfx/sky/links_* (4) | Sky: Kloppenheim 06 (Pure Sky) | Greg Zaal, Jarod Guest | CC0 | https://polyhaven.com/a/kloppenheim_06_puresky. Turned, toned and packed by gfx-dev/v2/sky.py | 2.02 MB |
+| gfx/sky/pines_* (4) | Sky: Evening Road 01 (Pure Sky) | Jarod Guest, Sergej Majboroda | CC0 | https://polyhaven.com/a/evening_road_01_puresky. Turned, toned and packed by gfx-dev/v2/sky.py | 2.17 MB |
+| gfx/sky/mesa_* (4) | Sky: Lonely Road Afternoon (Pure Sky) | Dimitrios Savva, Jarod Guest | CC0 | https://polyhaven.com/a/lonely_road_afternoon_puresky. Turned, toned and packed by gfx-dev/v2/sky.py | 1.57 MB |
+| gfx/sky/tropic_* (4) | Sky: Wasteland Clouds (Pure Sky) | Jarod Guest, Sergej Majboroda | CC0 | https://polyhaven.com/a/wasteland_clouds_puresky. Turned, toned and packed by gfx-dev/v2/sky.py | 1.86 MB |
+| gfx/sky/alpine_* (4) | Sky: Table Mountain 2 (Pure Sky) | Greg Zaal, Jarod Guest | CC0 | https://polyhaven.com/a/table_mountain_2_puresky. Turned, toned and packed by gfx-dev/v2/sky.py | 2.04 MB |
+| gfx/sky/garden_* (4) | Sky: Qwantani Dusk 2 (Pure Sky) | Greg Zaal, Jarod Guest | CC0 | https://polyhaven.com/a/qwantani_dusk_2_puresky. Turned, toned and packed by gfx-dev/v2/sky.py | 1.40 MB |
+| gfx/sky/sky.json (1) | Sky colours | Najee and Claude | Own work | Measured by gfx-dev/v2/sky.py | 0.00 MB |
 | lib/basis/* (3) | Basis Universal texture transcoder | Binomial LLC | Apache-2.0 | https://github.com/BinomialLLC/basis_universal | 0.55 MB |
 | ui/coast.webp (1) | Map of the coast | Najee and Claude | Own work | Rendered from a generated height field by ui-dev/coast.py | 1.07 MB |
 | ui/road* (7) | Road of levels | Najee and Claude | Own work | Rendered from a generated height field by ui-dev/road.py | 4.23 MB |

@@ -4,7 +4,7 @@ import { U, GLSL_ATMO } from './materials.js';
 /** Photographed sky of a landscape: four joined tiles, the sun in the middle. Null when the files are missing. */
 let kept = null;
 export async function loadSky(assets, id) {
-  if (kept?.id === id) return kept; if (!assets.has?.(`gfx/sky/${id}_0.ktx2`)) return null; const A = assets.scope ? assets.scope('sky-' + id) : assets; const ts = await Promise.all([0, 1, 2, 3].map((i) => A.texture(`gfx/sky/${id}_${i}.ktx2`, { srgb: false, repeat: false }))); if (ts.some((t) => !t?.mipmaps?.length)) return null;
+  if (kept?.id === id) return kept; if (!assets.has?.(`gfx/sky/${id}_0.ktx2`)) return null; const A = assets.scope ? assets.scope('sky-' + id) : assets; const ts = await Promise.all([0, 1, 2, 3].map((i) => A.texture(`gfx/sky/${id}_${i}.ktx2`, { srgb: false, repeat: false, array: true }))); if (ts.some((t) => !t?.mipmaps?.length)) return null;
   const m0 = ts.map((t) => t.mipmaps[0]), d = new Uint8Array(m0.reduce((s, x) => s + x.data.byteLength, 0)); let o = 0; for (const x of m0) { d.set(new Uint8Array(x.data.buffer, x.data.byteOffset, x.data.byteLength), o); o += x.data.byteLength; }
   const t = new THREE.CompressedArrayTexture([{ data: d, width: m0[0].width, height: m0[0].height }], m0[0].width, m0[0].height, 4, ts[0].format, ts[0].type); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true; assets.free?.('sky-' + id); return { id, t };
 }

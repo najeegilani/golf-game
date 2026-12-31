@@ -18,7 +18,7 @@ export function stage(g, hole, { width, height, t = 0 } = {}) {
     m.set = 1; const logo = g.setMenuLogo(true, { x: m.x, y: m.y, z: m.z }, -m.yaw), golf = logo && logo.getObjectByName('Golf');
     // Golf stands nearer the viewer, on its own patch of ground, made smaller so it keeps its size on the picture
     if (golf) { const d = Math.min(D - 7.5, h / Math.tan(ang(golfAt))), z = D - d, q = d / (D - 7.5), x = 5.15 * d / D - 3.45 * q; golf.userData.k = golf.userData.k || golf.scale.x; golf.scale.setScalar(golf.userData.k * q); golf.position.set(x, 0, z); golf.position.y = Math.max(...[.4, 1.8, 3.2].map(k => hole.heightAt(m.x + rx * (x + k * q) - fx * z, m.z + rz * (x + k * q) - fz * z))) - m.y - .02; }
-    g.setTimeOfDay({ az: m.yaw + .82, el: .29 }); }
+    g.setTimeOfDay({ az: m.yaw - .5, el: .36 }); }
   const cx = m.x - fx * D + rx * sway, cz = m.z - fz * D + rz * sway, gd = D - near, gl = -.29 * tv * asp * near, G = { x: m.x - fx * gd + rx * gl, z: m.z - fz * gd + rz * gl };
   const cy = Math.max(hole.heightAt(G.x, G.z) + h, hole.heightAt(cx, cz) + .9);
   cam.position.set(cx, cy, cz); if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }

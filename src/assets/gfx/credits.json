@@ -1,5 +1,430 @@
 [
- {"files":"golfer/*","title":"Golfers: bodies, faces, skin, hair and base clothes","author":"Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman); community pack items by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski","licence":"CC0","url":"http://www.makehumancommunity.org (data taken from https://www.npmjs.com/package/ara3d-data 1.4.0, assets/LICENSE.txt)","how":"Six people shaped, cut, dressed, posed around a grip and packed by gfx-dev/v2/golfers.mjs and tex.mjs; hats, skirts, weave and shoe colours are own work"},
- {"files":"ground/*","title":"Ground close-ups: turf, green, rough, fescue, sand, rock, gravel, woodland floor","author":"Najee and Claude","licence":"Own work","how":"Painted blade by blade by gfx-dev/v2/ground.mjs"},
- {"files":"plants/*","title":"Plant pictures","author":"Najee and Claude","licence":"Own work","how":"Modelled in 3D and photographed by gfx-dev/v2/plants.html"}
+ {
+  "files": "golfer/*",
+  "title": "Golfers: bodies, faces, skin, hair and base clothes",
+  "author": "Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman); community pack items by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski",
+  "licence": "CC0",
+  "url": "http://www.makehumancommunity.org (data taken from https://www.npmjs.com/package/ara3d-data 1.4.0, assets/LICENSE.txt)",
+  "how": "Six people shaped, cut, dressed, posed around a grip and packed by gfx-dev/v2/golfers.mjs and tex.mjs; hats, skirts, weave and shoe colours are own work"
+ },
+ {
+  "files": "ground/*",
+  "title": "Ground close-ups: turf, green, rough, fescue, sand, rock, gravel, woodland floor",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Painted blade by blade by gfx-dev/v2/ground.mjs"
+ },
+ {
+  "files": "plants/*",
+  "title": "Plant pictures",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Modelled in 3D and photographed by gfx-dev/v2/plants.html"
+ },
+ {
+  "files": "trees/fir0.bin",
+  "title": "Tree: Fir Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/fir_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/fir0_*",
+  "title": "Tree: Fir Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/fir_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/fir1.bin",
+  "title": "Tree: Fir Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/fir_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/fir1_*",
+  "title": "Tree: Fir Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/fir_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/fsap.bin",
+  "title": "Tree: Fir Sapling Medium",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/fir_sapling_medium",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/fsap_*",
+  "title": "Tree: Fir Sapling Medium",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/fir_sapling_medium",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/pina.bin",
+  "title": "Tree: Pine Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/pine_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/pina_*",
+  "title": "Tree: Pine Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/pine_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/pinc.bin",
+  "title": "Tree: Pine Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/pine_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/pinc_*",
+  "title": "Tree: Pine Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/pine_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/small.bin",
+  "title": "Tree: Tree Small 02",
+  "author": "Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/tree_small_02",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/small_*",
+  "title": "Tree: Tree Small 02",
+  "author": "Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/tree_small_02",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/jac.bin",
+  "title": "Tree: Jacaranda Tree",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/jacaranda_tree",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/jac_*",
+  "title": "Tree: Jacaranda Tree",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/jacaranda_tree",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/isl.bin",
+  "title": "Tree: Island Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/island_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/isl_*",
+  "title": "Tree: Island Tree 01",
+  "author": "Rob Tuytel, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/island_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/quiv.bin",
+  "title": "Tree: Quiver Tree 01",
+  "author": "James Ray Cock, Dario Barresi, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/quiver_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/quiv_*",
+  "title": "Tree: Quiver Tree 01",
+  "author": "James Ray Cock, Dario Barresi, Rico Cilliers",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/quiver_tree_01",
+  "how": "Photographed from eight sides and packed by gfx-dev/v2/trees"
+ },
+ {
+  "files": "trees/oak1.bin",
+  "title": "Tree: oak",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/oak1_*",
+  "title": "Tree: oak",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/oak2.bin",
+  "title": "Tree: oak",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/oak2_*",
+  "title": "Tree: oak",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/maple1.bin",
+  "title": "Tree: maple",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/maple1_*",
+  "title": "Tree: maple",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/maple2.bin",
+  "title": "Tree: maple",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/maple2_*",
+  "title": "Tree: maple",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/birch1.bin",
+  "title": "Tree: birch",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/birch1_*",
+  "title": "Tree: birch",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/birch2.bin",
+  "title": "Tree: birch",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/birch2_*",
+  "title": "Tree: birch",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/cherry1.bin",
+  "title": "Tree: cherry",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/cherry1_*",
+  "title": "Tree: cherry",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/cherry2.bin",
+  "title": "Tree: cherry",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/cherry2_*",
+  "title": "Tree: cherry",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/willow1.bin",
+  "title": "Tree: willow",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/willow1_*",
+  "title": "Tree: willow",
+  "author": "Daniel Greenheck (EZ-Tree growth and leaf pictures); Poly Haven (bark); Najee and Claude",
+  "licence": "MIT",
+  "url": "https://github.com/dgreenheck/ez-tree",
+  "how": "Grown, coloured and packed by gfx-dev/v2/trees; bark pictures from polyhaven.com are CC0"
+ },
+ {
+  "files": "trees/palm1.bin",
+  "title": "Tree: palm",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0"
+ },
+ {
+  "files": "trees/palm1_*",
+  "title": "Tree: palm",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0"
+ },
+ {
+  "files": "trees/palm2.bin",
+  "title": "Tree: palm",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0"
+ },
+ {
+  "files": "trees/palm2_*",
+  "title": "Tree: palm",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0"
+ },
+ {
+  "files": "trees/palm3.bin",
+  "title": "Tree: palm",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0"
+ },
+ {
+  "files": "trees/palm3_*",
+  "title": "Tree: palm",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0"
+ },
+ {
+  "files": "trees/bamboo1.bin",
+  "title": "Tree: bamboo",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0"
+ },
+ {
+  "files": "trees/bamboo1_*",
+  "title": "Tree: bamboo",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Grown by gfx-dev/v2/trees; palm bark picture from polyhaven.com is CC0"
+ },
+ {
+  "files": "trees/trees.json",
+  "title": "Tree list",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Written by gfx-dev/v2/trees"
+ },
+ {
+  "files": "sky/links_*",
+  "title": "Sky: Kloppenheim 06 (Pure Sky)",
+  "author": "Greg Zaal, Jarod Guest",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/kloppenheim_06_puresky",
+  "how": "Turned, toned and packed by gfx-dev/v2/sky.py"
+ },
+ {
+  "files": "sky/pines_*",
+  "title": "Sky: Evening Road 01 (Pure Sky)",
+  "author": "Jarod Guest, Sergej Majboroda",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/evening_road_01_puresky",
+  "how": "Turned, toned and packed by gfx-dev/v2/sky.py"
+ },
+ {
+  "files": "sky/mesa_*",
+  "title": "Sky: Lonely Road Afternoon (Pure Sky)",
+  "author": "Dimitrios Savva, Jarod Guest",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/lonely_road_afternoon_puresky",
+  "how": "Turned, toned and packed by gfx-dev/v2/sky.py"
+ },
+ {
+  "files": "sky/tropic_*",
+  "title": "Sky: Wasteland Clouds (Pure Sky)",
+  "author": "Jarod Guest, Sergej Majboroda",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/wasteland_clouds_puresky",
+  "how": "Turned, toned and packed by gfx-dev/v2/sky.py"
+ },
+ {
+  "files": "sky/alpine_*",
+  "title": "Sky: Table Mountain 2 (Pure Sky)",
+  "author": "Greg Zaal, Jarod Guest",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/table_mountain_2_puresky",
+  "how": "Turned, toned and packed by gfx-dev/v2/sky.py"
+ },
+ {
+  "files": "sky/garden_*",
+  "title": "Sky: Qwantani Dusk 2 (Pure Sky)",
+  "author": "Greg Zaal, Jarod Guest",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/qwantani_dusk_2_puresky",
+  "how": "Turned, toned and packed by gfx-dev/v2/sky.py"
+ },
+ {
+  "files": "sky/sky.json",
+  "title": "Sky colours",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Measured by gfx-dev/v2/sky.py"
+ }
 ]

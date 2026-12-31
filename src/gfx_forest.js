@@ -13,12 +13,14 @@ const KIND = {
 };
 let info = null; const loaded = new Map();
 /** Loads the sheets for these kinds. Resolves to false when any part is missing, then the old drawn trees are used. */
-export async function loadTrees(assets, kinds, tier) {
+let turn = Promise.resolve(); // one landscape at a time: two calls at once would free each other's sheets
+export function loadTrees(assets, kinds, tier) { const p = turn.then(() => loadNow(assets, kinds, tier)); turn = p.catch(() => 0); return p; }
+async function loadNow(assets, kinds, tier) {
   if (!assets.has?.('gfx/trees/trees.json')) return false; info ||= await assets.json('gfx/trees/trees.json'); if (!info) return false;
   const ids = [...new Set(kinds.flatMap((k) => (KIND[k] || []).map((v) => v.id)))].filter((i) => info[i] && assets.has(`gfx/trees/${i}_f_n.ktx2`)), P = 'gfx/trees/', near = tier !== 'low'; for (const k of [...loaded.keys()]) if (!ids.includes(k)) { assets.free?.('tree-' + k); loaded.delete(k); }
-  await Promise.all(ids.map(async (id) => { if (loaded.has(id) && (!near || loaded.get(id).near)) return; const A = assets.scope ? assets.scope('tree-' + id) : assets, tx = (n, o = {}) => A.texture(P + id + n + '.ktx2', { srgb: false, repeat: false, ...o }); const [f, fn, c, cn, b, t] = await Promise.all([Promise.all([0, 1, 2, 3].map((i) => tx('_f' + i + '_d'))), tx('_f_n'), near ? Promise.all([0, 1, 2, 3].map((i) => tx('_c' + i + '_d'))) : null, near ? tx('_c_n') : null, near ? tx('_b_d', { repeat: true }) : null, near ? A.data(P + id + '.bin') : null]);
+  await Promise.all(ids.map(async (id) => { if (loaded.has(id) && (!near || loaded.get(id).near)) return; const A = assets.scope ? assets.scope('tree-' + id) : assets, tx = (n, o = {}) => A.texture(P + id + n + '.ktx2', { srgb: false, repeat: false, ...o }); const [f, fn, c, cn, b, t] = await Promise.all([Promise.all([0, 1, 2, 3].map((i) => tx('_f' + i + '_d', { array: true }))), tx('_f_n', { array: true }), near ? Promise.all([0, 1, 2, 3].map((i) => tx('_c' + i + '_d', { array: true }))) : null, near ? tx('_c_n') : null, near ? tx('_b_d', { repeat: true }) : null, near ? A.data(P + id + '.bin') : null]);
     if (f.some((x) => !x?.mipmaps || x.format !== f[0].format) || !fn?.mipmaps) return; loaded.set(id, { f, fn, near: near && c.every((x) => x?.mipmaps) && cn && b && t ? { c: joinTex(c), n: cn, b, t } : null }); }));
-  return ids.length > 0 && ids.every((i) => loaded.has(i));
+  const miss = ids.filter((i) => !loaded.has(i)); if (miss.length) console.warn('trees missing', miss.join()); return ids.length > miss.length;
 }
 function joinTex(ts) { const n = Math.min(...ts.map((t) => t.mipmaps.length)), m = []; for (let k = 0; k < n; k++) { const a = ts.map((t) => t.mipmaps[t.mipmaps.length - n + k]), d = new Uint8Array(a.reduce((s, x) => s + x.data.byteLength, 0)); let o = 0; for (const x of a) { d.set(new Uint8Array(x.data.buffer, x.data.byteOffset, x.data.byteLength), o); o += x.data.byteLength; } m.push({ data: d, width: a[0].width, height: a[0].height }); } const t = new THREE.CompressedArrayTexture(m, m[0].width, m[0].height, ts.length, ts[0].format, ts[0].type); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; }
 

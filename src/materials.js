@@ -216,9 +216,3 @@ export function makeLeafAtlas(S = 512) {
   const t = new THREE.DataTexture(mips[0].data, S, S); t.mipmaps = mips; t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2; t.flipY = false; t.needsUpdate = true;
   return t;
 }
-
-/** Some Android drivers refuse a whole stack of compressed pictures in one go ("size is not correct for dimensions"), so every layer goes up by itself. */
-export function layerwise(gl) {
-  const f = gl.compressedTexSubImage3D; if (!f || gl.__layerwise) return; gl.__layerwise = true;
-  gl.compressedTexSubImage3D = function (t, lv, x, y, z, w, h, d, fmt, data, ...r) { if (d < 2 || !data?.byteLength || data.byteLength % d) return f.call(this, t, lv, x, y, z, w, h, d, fmt, data, ...r); const n = data.byteLength / d; for (let i = 0; i < d; i++) f.call(this, t, lv, x, y, z + i, w, h, 1, fmt, new Uint8Array(data.buffer, data.byteOffset + i * n, n)); };
-}
