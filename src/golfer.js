@@ -41,6 +41,16 @@ const THRU = [ // seconds after contact
 const PUTT0 = P(-1, 0, 11, 0, .93, 0, 0, 2, 40, -.10, 0, -.012, 0, 52, 0, 0);
 const WATCH = P(-14, -8, 10, 18, .84, -58, -62, 0, 6, -.02, -.07, .012, 40, 4, .35, 0);
 
+// ---- standing about between shots and in the menus. Body axes: f forward, u up from the chest, l to the golfer's left
+const STANDS = {
+  watch: { g: [.13, -.37, .275], d: [.50, -.85, .12], pl: [-.8, -.3, .5], h: [.075, -.405, -.295], hd: [.93, -.32, .10], hp: [-.9, -.25, -.4] },
+  shoulder: { g: [.265, .015, .125], d: [-.255, .305, .035], pl: [-.15, -1, .42], h: [.06, -.405, -.29], hd: [.93, -.32, .10], hp: [-.9, -.25, -.4] },
+  hip: { g: [.265, .015, .125], d: [-.255, .305, .035], pl: [-.15, -1, .42], h: [.045, -.245, -.205], hd: [.62, -.50, .55], hp: [-.45, -.05, -1] },
+  cane: { head: [.17, .37], top: [.13, .30], pl: [-.75, -.4, .6], h: [.045, -.245, -.205], hd: [.62, -.50, .55], hp: [-.45, -.05, -1] },
+  lean: { head: [.17, .37], top: [.13, .30], pl: [-.75, -.4, .6], h: [.06, -.405, -.29], hd: [.93, -.32, .10], hp: [-.9, -.25, -.4] },
+  both: { head: [.36, 0], top: [.275, .0], pl: [-.2, -.7, .9], both: true },
+};
+const PRESENT = P(0, 0, 0, 0, 1, 0, 0, 0, 1.5, -.012, 0, .030, 0, 2, 0, 0);
 const mix = (a, b, t, o = {}) => { for (const k of K) o[k] = a[k] + (b[k] - a[k]) * t; return o; };
 function track(keys, t) { // monotone-ish Catmull-Rom through keyed poses
   const n = keys.length; if (t <= keys[0][0]) return { ...keys[0][1] }; if (t >= keys[n - 1][0]) return { ...keys[n - 1][1] }; let i = 0; while (t > keys[i + 1][0]) i++;
@@ -95,15 +105,15 @@ export function createGolfer(scene, assets) {
     // arm lever and club lever, each in its own leaned plane
     const th = p.th * D, ka = p.ka * D, al = p.al * D, back = v(0, 0, 1); const uA = v(Math.sin(al), -Math.cos(al), 0); const ac = (90 - C.lie + p.ac) * D, uC = v(Math.sin(ac), -Math.cos(ac), 0); const reach = (UA + FA + .046 * hs) * p.r;
     const hub = shL.clone().lerp(shR, x.hub ?? .16); grip.copy(hub).addScaledVector(uA, Math.cos(th) * reach).addScaledVector(back, Math.sin(th) * reach); grip.x += p.ox * hs; cd.copy(uC).multiplyScalar(Math.cos(ka)).addScaledVector(back, Math.sin(ka)).normalize();
-    if (x.gripAt) { grip.lerp(x.gripAt, x.gw); cd.lerp(x.gripDir, x.gw).normalize(); }
+    if (x.gripAt) { const w = x.gw, m = 4 * w * (1 - w); grip.lerp(x.gripAt, w).addScaledVector(x.fwd, .17 * hs * m); cd.multiplyScalar((1 - w) ** 2).addScaledVector(x.gripDir, w * w).addScaledVector(x.fwd, .45 * m); cd.y += .30 * m; cd.normalize(); }
     if (x.pull) { grip.addScaledVector(fix, x.pull); if (x.show) grip.addScaledVector(show, x.show * x.pull); }
     const butt = grip.clone().addScaledVector(cd, -.055 * hs); headPos.copy(butt).addScaledVector(cd, C.L * hs);
     // club: face square at the ball, opening and closing with the lever
     const side2 = v().crossVectors(cd, back); if (side2.lengthSq() < .01) side2.set(1, 0, 0); side2.normalize(); X.copy(side2).negate(); Y.copy(cd).negate(); Z.crossVectors(X, Y); mA.makeBasis(X, Y, Z); club.quaternion.setFromRotationMatrix(mA); club.position.copy(butt); club.scale.setScalar(hs);
     // hands on the grip, then the arms reach for them
-    for (const k of ['L', 'R']) { const s = k === 'L' ? shL : shR; let g = k === 'L' ? grip : grip.clone().addScaledVector(cd, .072 * hs), gd = cd; const free = k === 'R' && x.free > 0; if (free) { g = g.clone().lerp(x.hand, x.free); gd = cd.clone().lerp(x.handDir, x.free).normalize(); }
+    for (const k of ['L', 'R']) { const s = k === 'L' ? shL : shR; let g = k === 'L' ? grip : grip.clone().addScaledVector(cd, .072 * hs), gd = cd; const free = k === 'R' && x.free > 0; if (free) { g = g.clone().lerp(x.hand, x.free); if (x.fwd) g.addScaledVector(x.fwd, .8 * hs * x.free * (1 - x.free)); gd = cd.clone().lerp(x.handDir, x.free).normalize(); }
       const toArm = s.clone().sub(g); const along = toArm.dot(gd); toArm.addScaledVector(gd, -along); if (toArm.lengthSq() < .0025) toArm.add(v(-.2, .1, 0)); toArm.normalize(); const mixA = toArm.clone().addScaledVector(gd, -.28).normalize(); // wrists sit slightly behind the grip
-      const w = g.clone().addScaledVector(mixA, F[k].d); const over = s.distanceTo(w) - (UA + FA) * .992; if (over > 0) s.addScaledVector(w.clone().sub(s).normalize(), Math.min(over, .065 * hs)); /* the shoulder blade slides forward */ if (api) api.dbg[k] = [s.distanceTo(w).toFixed(3), (UA + FA).toFixed(3)]; const pole = k === 'L' ? v(.05, -.75, -.55).lerp(v(-.10, -1, .15), ss(60, 130, -p.th)) : v(-.45, -.85, .25).lerp(v(.2, -.9, .5), ss(0, 90, -p.th)); if (free) pole.lerp(x.handPole || v(0, -1, .4), x.free); pole.applyQuaternion(Q.identity().slerp(qC, .35)); const mid = v(), wr = ik(s, w, UA, FA, pole, mid);
+      const w = g.clone().addScaledVector(mixA, F[k].d); const over = s.distanceTo(w) - (UA + FA) * .992; if (over > 0) s.addScaledVector(w.clone().sub(s).normalize(), Math.min(over, .065 * hs)); /* the shoulder blade slides forward */ if (api) api.dbg[k] = [s.distanceTo(w).toFixed(3), (UA + FA).toFixed(3)]; const pole = k === 'L' ? v(.05, -.75, -.55).lerp(v(-.10, -1, .15), ss(60, 130, -p.th)) : v(-.45, -.85, .25).lerp(v(.2, -.9, .5), ss(0, 90, -p.th)); if (free && !x.poleAbs) pole.lerp(x.handPole || v(0, -1, .4), x.free); pole.applyQuaternion(Q.identity().slerp(qC, .35)); if (x.gripAt) { if (k === 'L') pole.lerp(x.poleL, x.gw); else if (free && x.poleAbs) pole.lerp(x.handPole, x.free); } const mid = v(), wr = ik(s, w, UA, FA, pole, mid);
       const aU = mid.clone().sub(s), aF = wr.clone().sub(mid); const hinge = v().crossVectors(aU, aF); let ref = pole.clone().negate(); orient('ua' + k, aU, ref, s); // elbow point faces the pole
       const ref2 = ref.clone().addScaledVector(gd, k === 'L' ? 0 : 0); orient('fa' + k, aF, ref2, mid); orient('ha' + k, gd, wr.clone().sub(g), wr); }
     // legs: feet stay planted, the right heel comes up on the follow-through
@@ -133,27 +143,42 @@ export function createGolfer(scene, assets) {
       p = track(keys, e); x.show = 1 - ss(0, .8, u); if (S.t >= S.dur) { S.mode = 'thru'; S.t -= S.dur; S.impact = keys[keys.length - 1][1]; const d = S.done; S.done = null; d?.(); } }
     else if (S.mode === 'thru') { S.t += dt; if (putting()) { const a = Math.max(5, S.peak * 24), u = cl(S.t / .42), e = 1 - Math.pow(1 - u, 2.4); p = { ...PUTT0 }; p.th = lerp(-2, -a, e); p.ka = lerp(0, -a * .98, e); p.ct = -a * .5 * e; const hold = ss(1.0, 1.8, S.t); p.hy = lerp(0, 74, hold); p.hp = lerp(52, 20, hold); p.fb = lerp(40, 26, hold); if (S.t > 2.4) S.watch = Math.min(1, S.watch + dt * 1.4); }
       else { const m = ss(.12, .8, Math.max(S.peak, S.power * .9)); const keys = [[0, S.impact]]; for (const [t, q] of THRU) { const r = { ...q }; const f = .24 + .76 * m; if (f < .999) { const lim = ss(0, .24, t); for (const g of K) r[g] = lerp(S.impact[g], q[g], lerp(1, f, lim)); r.th = lerp(q.th, Math.max(q.th, -52 - 98 * m), lim); r.ka = lerp(q.ka, Math.max(q.ka, -62 - 200 * m * m), lim); r.r = lerp(.96, q.r, m); r.hy = q.hy; r.hp = lerp(18, q.hp, m); } keys.push([t, r]); } p = track(keys, S.t); if (S.t > .9) p.ct += br * .5; if (S.t > 1.7) S.watch = Math.min(1, S.watch + dt * .9); }
-      if (S.watch > 0) { const w = ss(0, 1, S.watch); p = mix(p, WATCH, w); p.fb += br * .6 * w; x.pull = 1 - w; } }
-    else { p = { ...WATCH }; p.fb += br * .6; x.pull = 0; }
+      if (S.watch > 0) { const w = ss(0, 1, S.watch); p = mix(p, WATCH, w); p.fb += br * .6 * w; x.pull = 1 - w; stand(p, x, w); } }
+    else if (S.mode === 'present') { const e = S.ease ||= ease(), t = S.breath + e.sd, slow = Math.sin(t * 6.283 / e.T / 2), sh = Math.sin(t * 6.283 / e.T / 2 + .5 * Math.sin(t * .31)); p = { ...PRESENT }; p.pz = sh * .020; p.pt = -sh * 4; p.ct = sh * 3; p.sb = sh * 1.6; p.fb += br * .5 + (1 - Math.abs(sh)) * .4; p.py -= .003 * Math.abs(sh); x.pull = 0; x.stance = .145 / C.stance;
+      const c = (t / e.T) % 3, gl = ss(.95, 1.08, c) * (1 - ss(1.42, 1.55, c)) - ss(2.05, 2.18, c) * (1 - ss(2.4, 2.52, c)) * .7; p.hy = gl * 24 + slow * 3; p.hp = 2 + Math.sin(t * .9) * 1.2 - Math.abs(gl) * 3; stand(p, x, 1, e.name); }
+    else { p = { ...WATCH }; p.fb += br * .6; x.pull = 0; stand(p, x, 1); }
+    if (S.blend > 0 && S.mode === 'address' && !x.gripAt) stand({ ct: WATCH.ct }, x, ss(0, 1, S.blend));
     // the club head is steered onto the ball near the bottom of the arc, and nowhere else
     if (x.pull) x.pull *= Math.exp(-Math.pow(p.ka / 62, 2)); if (S.react) react(p, x, dt);
     if (S.blend > 0) { S.blend = Math.max(0, S.blend - dt * 3.2); mix(p, S.blendFrom, ss(0, 1, S.blend), p); } cur = p; solve(p, x); faceMove(dt);
   }
   const face = { blink: 0, next: 2, smile: 0, frown: 0, brows: 0 }; function faceMove(dt) { if (!person) return; face.next -= dt; if (face.next < 0) { face.next = 2.2 + Math.random() * 3.6; face.blink = .16; } face.blink = Math.max(0, face.blink - dt); const R = S.react, good = R && /ace|eagle|birdie|good/.test(R.name), bad = R && !good && R.name !== 'par', k = 1 - Math.exp(-dt * 7); face.smile += ((good ? 1 : R || S.mode === 'thru' ? .15 : .1) - face.smile) * k; face.frown += ((bad ? .8 : S.mode === 'address' ? .18 : 0) - face.frown) * k; face.brows += ((S.mode === 'thru' && !putting() && S.t < 2.6 ? .5 : 0) - face.brows) * k; person.morph('blink', Math.sin(face.blink / .16 * Math.PI)); person.morph('smile', face.smile); person.morph('frown', face.frown); person.morph('brows', face.brows); }
 
+  const yq = new THREE.Quaternion(), UP = v(0, 1, 0), bodyV = (f, u, l) => v(f, u, -l).applyQuaternion(yq);
+  /** Hands and club of somebody standing at ease, blended in by w. */
+  function stand(p, x, w, name = 'watch') { if (w <= 0) return; const s = STANDS[name], c = B.chest.position, at = (a) => bodyV(...a).multiplyScalar(hs).add(c); yq.setFromAxisAngle(UP, -p.ct * D); x.fwd = bodyV(1, 0, 0); x.gw = w; x.poleL = bodyV(...s.pl); x.poleAbs = true;
+    if (s.head) { const o = v(c.x, 0, c.z), hd = bodyV(s.head[0], 0, s.head[1]).multiplyScalar(hs).add(o), tp = bodyV(s.top[0], 0, s.top[1]).multiplyScalar(hs).add(o), L = (C.L - .055) * hs, dx = tp.distanceTo(hd); hd.y = .012; x.gripDir = v(hd.x - tp.x, -Math.sqrt(Math.max(.01, L * L - dx * dx)), hd.z - tp.z).normalize(); x.gripAt = hd.addScaledVector(x.gripDir, -L); }
+    else { x.gripAt = at(s.g); const d = bodyV(...s.d).normalize(); const lim = (x.gripAt.y - .03 * hs) / ((C.L - .055) * hs); if (d.y < 0 && -d.y > lim) { d.y = 0; d.normalize().multiplyScalar(Math.sqrt(Math.max(0, 1 - lim * lim))); d.y = -lim; } x.gripDir = d; }
+    if (!s.both) { x.free = w; x.hand = at(s.h); x.handDir = bodyV(...s.hd).normalize(); x.handPole = bodyV(...s.hp); } }
+  /** At ease for the menus: every golfer has their own way of standing, looking about and shifting their weight. */
+  const EASE = { wren: ['shoulder', 5.6], ingrid: ['cane', 7.3] }, order = ['shoulder', 'both', 'cane', 'hip', 'lean', 'shoulder'];
+  const ease = () => { const id = person?.id || ''; let n = 0; for (const c of id) n = n * 31 + c.charCodeAt(0) >>> 0; const e = EASE[id]; return { name: e?.[0] || order[n % 6], T: e?.[1] || 5 + n % 7 * .5, sd: n % 100 * .13 }; };
+
   function react(p, x, dt) { const R = S.react; R.t += dt; const t = R.t, n = R.name, inn = ss(0, .35, t), out = 1 - ss(R.len - .5, R.len, t), w = inn * out; if (t >= R.len) { S.react = null; return; }
-    mix(p, WATCH, w, p); x.pull = (x.pull || 0) * (1 - w); const good = { ace: 1, eagle: .95, birdie: .8, good: .4 }[n] || 0;
-    if (good) { const pump = n === 'good' ? 0 : Math.exp(-Math.pow((t % .95 - .42) / .13, 2)); const up = n === 'ace' || n === 'eagle' ? ss(.5, .85, t) * (1 - ss(2.3, 2.8, t)) : 0; const c = B.chest.position; x.free = w; x.hand = v(c.x + .30 * hs, c.y + (lerp(.06, .16, good) + pump * .10 + up * .62) * hs, c.z + (.24 - up * .06) * hs); if (n === 'good') x.hand.set(c.x + .22 * hs, c.y + .42 * hs, c.z + .20 * hs); x.handDir = v(.12, .3, -1).normalize(); x.handPole = v(-.2, -1, .55); p.py += pump * .018 * good + up * (Math.abs(Math.sin(t * 7)) * .02); p.fb -= 3 * up; p.hp -= 6 * good; p.ct += 14 * w; }
+    if (S.mode === 'present') { x.pull = 0; } else { mix(p, WATCH, w, p); x.pull = (x.pull || 0) * (1 - w); stand(p, x, Math.max(w, x.gw || 0)); } const h0 = x.hand?.clone(); const good = { ace: 1, eagle: .95, birdie: .8, good: .4 }[n] || 0;
+    if (good) { const pump = n === 'good' ? 0 : Math.exp(-Math.pow((t % .95 - .42) / .13, 2)); const up = n === 'ace' || n === 'eagle' ? ss(.5, .85, t) * (1 - ss(2.3, 2.8, t)) : 0; const c = B.chest.position; x.free = w; const hb = n === 'good' ? [.24, .40, -.20] : [.27 - up * .14 + pump * .05, lerp(.06, .14, good) + pump * .11 + up * .56, -.23 - up * .03]; yq.setFromAxisAngle(UP, -(p.ct + 14 * w) * D); x.hand = bodyV(...hb).multiplyScalar(hs).add(c); x.handDir.lerp(bodyV(.10, .25, -1), w).normalize(); x.handPole.lerp(bodyV(-.35, -1, -.45), w); if (h0) x.hand.lerp(h0, 1 - w), x.free = Math.max(w, x.gw || 0); p.py += pump * .018 * good + up * (Math.abs(Math.sin(t * 7)) * .02); p.fb -= 3 * up; p.hp -= 6 * good; p.ct += 14 * w; }
     else if (n === 'par') { x.nod = Math.sin(t * 6) * .10 * w; }
     else { const s = ss(.3, .9, t) * out; p.fb += 9 * s; p.hp += 34 * s; p.py -= .012 * s; x.look = -.5 * s + Math.sin(t * 4.2) * .16 * s; } }
   const begin = (r, len) => { S.react = { name: r, t: 0, len }; };
   api = {
     group, ground: null, address, setOutfit(o) { outfit = o; person?.setOutfit(o); },
     /** Put another golfer on the course; keeps the pose. Resolves when they are standing there. */
-    async setGolfer(id) { wantId = id; if (person?.id === id) return; if (!cacheP.has(id)) cacheP.set(id, loadPerson(assets, id).then((H) => (H ? dressPerson(assets, H) : null)).catch((e) => { console.error('golfer', id, e); return null; })); const p = await cacheP.get(id); if (!p) { cacheP.delete(id); return; } if (wantId !== id || person === p) return; if (person) { for (const m of person.meshes) rig.remove(m); } person = p; p.id = id; setRig(p.H.joints, p.H.fist); p.onMesh = (m) => { m.bind(skel, new THREE.Matrix4()); rig.add(m); }; for (const m of p.meshes) p.onMesh(m); p.setOutfit(outfit || {}); if (S.last) api.address(...S.last); else { fitClub(); pose(0); } },
+    async setGolfer(id) { S.ease = null; wantId = id; if (person?.id === id) return; if (!cacheP.has(id)) cacheP.set(id, loadPerson(assets, id).then((H) => (H ? dressPerson(assets, H) : null)).catch((e) => { console.error('golfer', id, e); return null; })); const p = await cacheP.get(id); if (!p) { cacheP.delete(id); return; } if (wantId !== id || person === p) return; if (person) { for (const m of person.meshes) rig.remove(m); } person = p; p.id = id; setRig(p.H.joints, p.H.fist); p.onMesh = (m) => { m.bind(skel, new THREE.Matrix4()); rig.add(m); }; for (const m of p.meshes) p.onMesh(m); p.setOutfit(outfit || {}); if (S.last) { const pr = S.mode === 'present'; api.address(...S.last); if (pr) api.present(); } else { fitClub(); pose(0); } },
     get person() { return person; }, gripWorld: (o = v()) => group.localToWorld(o.copy(grip)), dbg: {},
     setBackswing(t) { if (S.mode !== 'address') { if (!S.addressed) return; S.mode = 'address'; S.blend = 1; S.blendFrom = { ...cur }; } S.target = cl(t, 0, 1.1); }, setVisible(b) { group.visible = !!b; }, idle() { S.mode = S.addressed && S.mode === 'address' ? 'address' : 'idle'; S.target = 0; },
     strike({ power = 1, quality = 1 } = {}) { S.done?.(); if (S.mode !== 'address') S.mode = 'address'; const b = Math.max(S.bt, putting() ? .04 : .08); S.bt = b; S.top = b; S.peak = Math.max(b, S.peak || 0); S.from = backPose(b); S.power = power; S.t = 0; S.watch = 0; S.dur = putting() ? .08 + .2 * cl(b) : lerp(.075, .25, Math.sqrt(cl((b - .05) / .95))); S.mode = 'down'; return new Promise((r) => { S.done = r; }); },
+    /** At ease on the spot of the last address(): upright, facing the camera side. Ends with the next address(). */
+    present() { if (S.mode === 'present') return; S.mode = 'present'; S.react = null; S.blend = 0; S.done?.(); S.done = null; S.ease = null; for (let i = 0; i < 3; i++) pose(0); },
     cancel() { S.target = 0; if (S.mode !== 'address') { S.mode = 'address'; S.blend = 1; S.blendFrom = { ...cur }; } }, finish() { if (S.mode === 'down') { S.mode = 'thru'; S.t = 0; S.impact = { ...DOWN[2][1] }; S.watch = 0; const d = S.done; S.done = null; d?.(); } },
     react(n) { begin(n, { ace: 3.6, eagle: 3.2, birdie: 2.3, good: 1.7, par: 1.5 }[n] || 2.6); }, setTier() {}, update(dt) { if (!group.visible && S.mode !== 'down') return; pose(Math.min(dt, .05)); },
     get state() { return S; }, headWorld: (o = v()) => group.localToWorld(o.copy(headPos)),

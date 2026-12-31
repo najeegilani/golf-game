@@ -62,6 +62,7 @@ float gSandN; float gSand; float gGrassy; float gSheen; vec2 gNrm; float gRockN;
 precision highp sampler2DArray; uniform highp sampler2DArray tD, tN;
 // layers: 0 rough 1 fescue 2 fairway 3 green 4 sand 5 rock 6 gravel 7 litter
 vec4 gd(vec2 p, vec2 dx, vec2 dy, float l, float s, inout vec2 nn){ vec2 u = p / s; vec4 c = textureGrad(tD, vec3(u, l), dx / s, dy / s); vec3 n = textureGrad(tN, vec3(u, l), dx / s, dy / s).xyz; nn = n.xy * 2. - 1.; return vec4(c.rgb * 2.5, n.z); }
+float covr(float d, float aa){ float w = min(aa, fwidth(d) * .75 + .008); return smoothstep(-w, w, d); }
 vec4 gd2(vec2 p, vec2 dx, vec2 dy, float l, float s, float k, inout vec2 nn){ vec2 n1, n2; vec4 a = gd(p, dx, dy, l, s, n1); mat2 r = mat2(.36, .933, -.933, .36); vec4 b = gd(r * p + 3.7, r * dx, r * dy, l, s * 1.43, n2); n2 = n2 * r; float m = smoothstep(.25, .75, k + (b.a - a.a) * .8); nn = mix(n1, n2, m); return mix(a, b, m); }
 #endif
 `;
@@ -155,7 +156,6 @@ const TERRAIN_COLOR = /* glsl */`
   vec3 sand = mix(cSand, cSand2, n2.g * .6 + n1.r * .3) * (.95 + .10 * (n4.b - .5) + gSandN * .035);
   sand *= mix(.62, 1., smoothstep(0., .55, bd));
   col = mix(col, sand, sd); grassy *= 1. - sd; sheen *= 1. - sd; gSand = sd;
-  { float mg = smoothstep(4., 14., dist) * (1. - smoothstep(60., 160., dist)) * grassy; vec4 k = texture2D(uNoise, P * .41), k2 = texture2D(uNoise, rot2(P, .7) * 1.13); col *= 1. + mg * ((k.g - .5) * .30 + (k2.g - .5) * .34) * (gr0 > .5 ? .45 : 1.); }
 
   // ---- wet ground at the water's edge
   float wet = smoothstep(-1.4, .3, B.z + jag * 2.); col = mix(col, col * vec3(.52, .50, .46), wet * .85); grassy *= 1. - wet;
@@ -183,7 +183,7 @@ const TERRAIN_COLOR2 = /* glsl */`
   vec4 n1 = texture2D(uNoise, P * .0043), n2 = texture2D(uNoise, P * .031), n3 = texture2D(uNoise, P * .23);
   n1 = mix(n1, texture2D(uNoise, rot2(P, 1.1) * .00113), .30 + .45 * smoothstep(150., 700., dist)); n2 = mix(n2, vec4(.5), smoothstep(90., 420., dist) * .8); n3 = mix(n3, vec4(.5,.5,.5,.42), smoothstep(60., 200., dist));
   float aa = px * .6 + .010, nearD = 1. - smoothstep(25., 90., dist); gNrm = vec2(0.); gRockN = 0.; vec2 nn = vec2(0.), nt = vec2(0.);
-  #define COV(d) smoothstep(-aa, aa, (d))
+  #define COV(d) covr(d, aa)
   float far0 = max(A.x, max(A.y, A.w)), steep = 1. - vWN.y, deep = smoothstep(-5., -20., far0), tk = n2.g * .5 + n3.r * .5;
   // ---- how much of each kind of cover
   float wood = smoothstep(2., 26., outside) * uWood, dout = smoothstep(-4., 14., outside) * uDesert;
@@ -235,6 +235,15 @@ const TERRAIN_COLOR2 = /* glsl */`
   if (sd > .001) { vec4 f = gd2(P, dPx, dPy, 4., 1.4, n3.r, nn); float rk1 = bd / .15 + n2.r * 2. + n3.g * .6, rf = 1. - smoothstep(.25, .7, fwidth(rk1)); gSandN = cos(rk1 * 6.283) * rf * smoothstep(.3, .8, bd) * (.6 + .4 * n3.r); vec3 sand = mix(cSand, cSand2, n2.g * .6 + n1.r * .3) * f.rgb * (.95 + .10 * n3.b + gSandN * .05); float damp = smoothstep(.9, 0., bd); sand *= mix(vec3(1.), vec3(.62, .57, .50), damp * .8);
     col = mix(col, sand, sd); gNrm = mix(gNrm, nn * .8 * nearD, sd); grassy *= 1. - sd; sheen *= 1. - sd; }
   gSand = sd;
+  // ---- play leaves marks: grain and clippings at every scale, thin spots, divots filled with sand and seed, a worn tee
+  { float cutK = max(max(fw, te), cut1 * .8) * (1. - max(gr, sd)), nd = 1. - smoothstep(30., 80., dist);
+    vec4 k1 = texture2D(uNoise, P * .41), k2 = texture2D(uNoise, rot2(P, .7) * 1.13), k3 = texture2D(uNoise, rot2(P, 1.9) * 3.7);
+    float mott = (k1.g - .5) * .55 + (k2.g - .5) * .5 * (1. - smoothstep(25., 70., dist)) + (k3.r - .5) * .42 * (1. - smoothstep(7., 22., dist)); col *= 1. + mott * (cutK * .85 + gr * .30) * (1. - smoothstep(120., 260., dist));
+    float thin = smoothstep(.60, .78, k1.b * .5 + k2.b * .3 + n2.r * .3) * cutK * nd; col = mix(col, col * vec3(1.22, 1.08, .72), thin * .55);
+    float clip = smoothstep(.70, .80, k3.g * .6 + k2.r * .4) * cutK * (1. - smoothstep(6., 16., dist)); col = mix(col, vec3(dot(col, vec3(.4))) * vec3(1.5, 1.45, .75), clip * .5);
+    if (cutK > .3 && nd > .01) { float cs = mix(3.4, 1.15, te); vec2 cq = P / cs, id = floor(cq), hq = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5); float hz = fract(hq.x * 7.31 + hq.y * 3.7); if (hz < mix(.34, .30, te)) { vec2 o = (fract(cq) - (.3 + .4 * hq)) * cs; float a = uMow.z * 0. + (hq.x - .5) * .7; o = vec2(cos(a) * o.x - sin(a) * o.y, sin(a) * o.x + cos(a) * o.y); float L = .10 + .09 * hq.y; float e = length(o / vec2(.042 + .02 * hq.x, L)) + (k3.g - .5) * .7 + (H - .5) * .3; float dv = (1. - smoothstep(.75, 1.05, e)) * nd * cutK; vec3 soil = mix(vec3(.105, .070, .042), cSand * .75, step(.5, hq.y) * .7) * (.7 + .7 * k3.b); col = mix(col, soil, dv * .92); float rim = smoothstep(1.6, 1.1, e) * (1. - dv) * nd * cutK; col = mix(col, col * vec3(1.18, 1.05, .70), rim * .5); gNrm += o * -6. * dv; grassy *= 1. - dv; } }
+    float worn2 = te * smoothstep(.52, .72, n3.g * .45 + k1.r * .55) * nd; col = mix(col, col * vec3(1.18, .98, .66), worn2 * .7);
+  }
   // ---- wet ground at the water's edge
   float wet = smoothstep(-1.4, .3, B.z + jag * 2.); col = mix(col, col * vec3(.52, .50, .46), wet * .85); grassy *= 1. - wet;
   // slope reader on the green
@@ -345,6 +354,9 @@ export function buildFar(hole, theme, box, mat) {
   if (g.attributes.normal.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; } g.setIndex(idx); g.computeVertexNormals(); }
   const m = new THREE.Mesh(g, mat); m.name = 'far'; m.frustumCulled = false; return m;
 }
+
+/** Height of the land outside the modelled box, the same rule buildFar uses. */
+export function farHeightAt(hole, theme, box) { const cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2, hw = (box.x1 - box.x0) / 2 - .5, hd = (box.z1 - box.z0) / 2 - .5; return (x, z) => { const dx = x - cx, dz = z - cz, rad = Math.hypot(dx, dz) || 1, c = dx / rad, s = dz / rad, k = 1 / Math.max(Math.abs(c) / hw, Math.abs(s) / hd), e = Math.max(0, rad - k), t = Math.min(1, e / 170), u = t * t * (3 - 2 * t); let a = Math.atan2(s, c); if (a < 0) a += Math.PI * 2; const base = hole.heightAt(cx + c * k, cz + s * k); return base * (1 - u) + theme.farHeight(dx, dz, e, a, base) * u; }; }
 
 // ---------- water ----------
 export const waterU = { uRefl: { value: null }, uReflOn: { value: 0 }, uReflM: { value: new THREE.Matrix4() }, uReflY: { value: 0 } };

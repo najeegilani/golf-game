@@ -1,10 +1,11 @@
 // Renderer, light, quality tiers and the public drawing API (see CONTRACT.md).
 import * as THREE from 'three';
-import { U, patch, makeNoise, GLSL_HEIGHT, rng } from './materials.js';
+import { U, patch, makeNoise, GLSL_HEIGHT, rng , layerwise } from './materials.js';
 import { THEMES } from './gfx_themes.js';
-import { makeSky, applyTheme } from './gfx_sky.js';
-import { SurfaceMaps, buildTerrain, loadGround, buildFar, makeWaterMaterial, waterU } from './gfx_terrain.js';
+import { makeSky, applyTheme, loadSky, setSky } from './gfx_sky.js';
+import { SurfaceMaps, buildTerrain, loadGround, buildFar, farHeightAt, makeWaterMaterial, waterU } from './gfx_terrain.js';
 import { Forest } from './gfx_trees.js';
+import { RealForest, loadTrees, farTrees, isTree } from './gfx_forest.js';
 import { makeGrass } from './gfx_grass.js';
 import { Pin, teeMarkers } from './gfx_pin.js';
 import { buildProps, prepareProps } from './gfx_props.js';
@@ -14,7 +15,7 @@ import { CUP_R, BALL_R } from './engine/constants.js';
 import * as Prog from './engine/progress.js';
 import { ITEMS } from './packs/items.js';
 import { plainAssets } from './gfx_people.js';
-import { loadFlora, hasFlora, buildFlora, fillRough, makeTurf } from './gfx_flora.js';
+import { loadFlora, hasFlora, buildFlora, fillRough, makeTurf, makeMown } from './gfx_flora.js';
 import { createObjects } from './gfx_models.js';
 import { buildLogo } from './ui_logo.js';
 
@@ -32,12 +33,13 @@ function msaaWorks() {
 
 export function createGraphics(canvas, { tier = 'medium', auto = true, assets = plainAssets() } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: msaaWorks(), powerPreference: 'high-performance', stencil: false });
+  layerwise(renderer.getContext());
   renderer.toneMapping = THREE.CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false; renderer.setClearColor(0x9fc4dc, 1);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .12, 4200);
   U.uNoise.value = makeNoise();
   const sky = makeSky(), sun = new THREE.DirectionalLight(0xffffff, 4), hemi = new THREE.HemisphereLight(0xffffff, 0x666666, 2);
   sun.castShadow = true; sun.shadow.bias = -.0006; sun.shadow.normalBias = .012; sun.shadow.radius = 2; scene.add(sky, sun, sun.target, hemi);
-  const objects = createObjects({ assets }); let T = TIERS[tier], cssW = 1, cssH = 1, resScale = 1, theme = THEMES.links, hole = null, world = null, terrain = null, maps = null, forest = null, grass = null, flora = null, buildId = 0, simple = 0;
+  const objects = createObjects({ assets }); let T = TIERS[tier], cssW = 1, cssH = 1, resScale = 1, theme = THEMES.links, hole = null, world = null, terrain = null, maps = null, forest = null, grass = null, mown = null, flora = null, buildId = 0, simple = 0;
   const ball = new Ball(scene), aim = new Aim(scene), fx = new FX(scene, null), pin = new Pin(scene); let pinPos = new THREE.Vector3(), slopeT = 0, slope = 0; const golfer = createGolfer(scene, assets);
   const heightAt = (x, z) => (hole ? hole.heightAt(x, z) : 0); ball.ground = heightAt; aim.h = heightAt; fx.heightAt = heightAt; golfer.ground = heightAt;
 
@@ -73,7 +75,7 @@ export function createGraphics(canvas, { tier = 'medium', auto = true, assets = 
   // soft shade under crowns
   let occTex = null, hTex = null; function makeOcc() { const n = 256, m = Math.min(512, Math.round(n * maps.d / maps.w)); const a = new Uint8Array(n * m); const sx = n / maps.w, sz = m / maps.d; for (const t of hole.trees) { const R = t.r * 1.25 + .5, cx = (t.x - maps.b.x0) * sx, cz = (t.z - maps.b.z0) * sz, rx = R * sx, rz = R * sz; for (let j = Math.max(0, cz - rz | 0); j <= Math.min(m - 1, cz + rz); j++) for (let i = Math.max(0, cx - rx | 0); i <= Math.min(n - 1, cx + rx); i++) { const q = 1 - Math.hypot((i - cx) / rx, (j - cz) / rz); if (q > 0) a[j * n + i] = Math.min(190, a[j * n + i] + q * 170); } } occTex?.dispose(); occTex = new THREE.DataTexture(a, n, m, THREE.RedFormat); occTex.minFilter = occTex.magFilter = THREE.LinearFilter; occTex.needsUpdate = true; }
 
-  function clearWorld() { if (!world) return; scene.remove(world); terrain?.dispose(); forest?.dispose(); maps?.dispose(); if (grass) { grass.geometry.dispose(); grass.material.dispose(); } world.traverse((o) => { if (o.isMesh && !o.userData.shared && o.parent !== terrain?.group) o.geometry?.dispose(); }); hTex?.dispose(); world = terrain = forest = maps = grass = flora = null; }
+  function clearWorld() { if (!world) return; scene.remove(world); terrain?.dispose(); forest?.dispose(); maps?.dispose(); if (grass) { grass.geometry.dispose(); grass.material.dispose(); } world.traverse((o) => { if (o.isMesh && !o.userData.shared && o.parent !== terrain?.group) o.geometry?.dispose(); }); hTex?.dispose(); world = terrain = forest = maps = grass = mown = flora = null; }
   const watersM = [];
   async function buildHole(h, onProgress) {
     const id = ++buildId; let t0 = performance.now(); const budget = async () => { if (performance.now() - t0 > 14) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); if (id !== buildId) throw new Error('superseded'); } };
@@ -86,12 +88,14 @@ export function createGraphics(canvas, { tier = 'medium', auto = true, assets = 
     const wm = []; for (const w of h.waters || []) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const p of w.poly) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } const isSea = !!w.sea || w.kind === 'sea'; if (isSea) { x0 -= 3000; x1 += 3000; z0 -= 3000; z1 += 3000; } const m = 3, geo = isSea ? new THREE.PlaneGeometry(x1 - x0, z1 - z0) : new THREE.ShapeGeometry(new THREE.Shape(w.poly.map((p) => { const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, l = Math.hypot(p[0] - cx, p[1] - cz) || 1; return new THREE.Vector2(p[0] - cx + (p[0] - cx) / l * m, -(p[1] - cz + (p[1] - cz) / l * m)); }))); geo.rotateX(-Math.PI / 2); const me = new THREE.Mesh(geo, makeWaterMaterial(th, isSea)); me.position.set((x0 + x1) / 2, w.level, (z0 + z1) / 2); me.renderOrder = 4; me.userData.sea = isSea; me.name = 'water'; W.add(me); wm.push(me); }
     if (th.sea && !(h.waters || []).some((w) => w.sea || w.kind === 'sea')) { const box = tr.group.userData.box, me = new THREE.Mesh(new THREE.PlaneGeometry(9000, 9000).rotateX(-Math.PI / 2), makeWaterMaterial(th, true)); me.position.set((box.x0 + box.x1) / 2, h.seaLevel ?? -3, (box.z0 + box.z1) / 2); me.renderOrder = 4; me.userData.sea = true; W.add(me); wm.push(me); }
     // trees, plus a belt of woodland outside the course that is only scenery
-    const trees = h.trees.slice(); if (th.farForest) { const r = rng(h.trees.length + 11), bx = tr.group.userData.box, n = tier === 'low' ? 90 : tier === 'medium' ? 190 : 300; for (let i = 0; i < n; i++) { const a = r() * 6.283, c = Math.cos(a), s = Math.sin(a), k = 1 / Math.max(Math.abs(c) / ((b.x1 - b.x0) / 2), Math.abs(s) / ((b.z1 - b.z0) / 2)), x = (b.x0 + b.x1) / 2 + c * (k + 4 + r() * 100), z = (b.z0 + b.z1) / 2 + s * (k + 4 + r() * 100); if (x < bx.x0 + 2 || x > bx.x1 - 2 || z < bx.z0 + 2 || z > bx.z1 - 2 || h.edge(x, z, 'water') < 3) continue; const kind = th.farForest[(r() * th.farForest.length) | 0], H = 10 + r() * 7; trees.push({ x, z, kind, h: H, r: H * (kind === 'pine' ? .22 : .34), seed: r() }); } }
-    const fo = new Forest(trees, th, h.heightAt, tier); W.add(fo.group); await budget();
-    prepareProps(h, th); W.add(buildProps(h, th)); await objects.preload(); W.add(objects.build(h, th, tier === 'low' ? { low: true } : undefined)); await budget(); let fl = null; if (hasFlora() && h.scene) { fl = buildFlora(h.scene.flora, th, tier, h.heightAt); W.add(fl.group); await budget(); const fr = fillRough(h, th, tier, tr.group.userData.box); if (fr.length) { const a = fl, b = buildFlora(fr, th, tier, h.heightAt, true); a.group.add(b.group); fl = { group: a.group, update(c) { a.update(c); b.update(c); }, dispose() { a.dispose(); b.dispose(); } }; } await budget(); } const at = h.activeTee ?? h.tees?.[0], tm = typeof at === 'number' ? h.tees[at] : typeof at === 'string' ? h.tees.find((t) => t.id === at) : at; if (tm) { const to = h.line?.find((q) => Math.hypot(q[0] - tm.x, q[1] - tm.z) > 90 && Math.hypot(q[0], q[1]) > Math.hypot(tm.x, tm.z)) || [h.pins?.[0]?.x ?? 0, h.pins?.[0]?.z ?? -100]; W.add(teeMarkers({ ...tm, yaw: Math.atan2(to[0] - tm.x, -(to[1] - tm.z)) }, h.heightAt)); }
-    const gr = makeTurf(th, mp, tier) || (hasFlora() ? null : makeGrass(th, mp, tier)); if (gr) W.add(gr); await budget(); if (id !== buildId) return;
+    const box = tr.group.userData.box, kinds = [...new Set([...h.trees.map((t) => t.kind), ...(h.scene?.far || []).map((f) => f.kind), ...(th.farForest || [])])].filter(isTree); const real = kinds.length && await loadTrees(assets, kinds, tier).catch(() => false); if (id !== buildId) return;
+    let trees = h.trees.slice(), bushes = []; if (real) { if (hasFlora()) { bushes = trees.filter((t) => t.kind === 'gorse' || t.kind === 'shrub'); trees = trees.filter((t) => !bushes.includes(t)); } trees.push(...farTrees(h, th, tier, box, farHeightAt(h, th, box))); }
+    else if (th.farForest) { const r = rng(h.trees.length + 11), bx = tr.group.userData.box, n = tier === 'low' ? 90 : tier === 'medium' ? 190 : 300; for (let i = 0; i < n; i++) { const a = r() * 6.283, c = Math.cos(a), s = Math.sin(a), k = 1 / Math.max(Math.abs(c) / ((b.x1 - b.x0) / 2), Math.abs(s) / ((b.z1 - b.z0) / 2)), x = (b.x0 + b.x1) / 2 + c * (k + 4 + r() * 100), z = (b.z0 + b.z1) / 2 + s * (k + 4 + r() * 100); if (x < bx.x0 + 2 || x > bx.x1 - 2 || z < bx.z0 + 2 || z > bx.z1 - 2 || h.edge(x, z, 'water') < 3) continue; const kind = th.farForest[(r() * th.farForest.length) | 0], H = 10 + r() * 7; trees.push({ x, z, kind, h: H, r: H * (kind === 'pine' ? .22 : .34), seed: r() }); } }
+    const fo = new (real ? RealForest : Forest)(trees, th, h.heightAt, tier); W.add(fo.group); await budget();
+    prepareProps(h, th); W.add(buildProps(h, th)); await objects.preload(); W.add(objects.build(h, th, tier === 'low' ? { low: true } : undefined)); await budget(); let fl = null; if (hasFlora() && h.scene) { fl = buildFlora(h.scene.flora, th, tier, h.heightAt); W.add(fl.group); await budget(); const fr = fillRough(h, th, tier, box); for (const k of ['gorse', 'shrub']) { const l = bushes.filter((t) => t.kind === k); if (l.length) fr.push({ kind: k, data: l.flatMap((t, i) => [t.x, h.heightAt(t.x, t.z), t.z, Math.max(t.h, t.r * 1.5) / 1.15, i * 2.4, (i * .618) % 1]) }); } if (fr.length) { const a = fl, b = buildFlora(fr, th, tier, h.heightAt, true); a.group.add(b.group); fl = { group: a.group, update(c) { a.update(c); b.update(c); }, dispose() { a.dispose(); b.dispose(); } }; } await budget(); } const at = h.activeTee ?? h.tees?.[0], tm = typeof at === 'number' ? h.tees[at] : typeof at === 'string' ? h.tees.find((t) => t.id === at) : at; if (tm) { const to = h.line?.find((q) => Math.hypot(q[0] - tm.x, q[1] - tm.z) > 90 && Math.hypot(q[0], q[1]) > Math.hypot(tm.x, tm.z)) || [h.pins?.[0]?.x ?? 0, h.pins?.[0]?.z ?? -100]; W.add(teeMarkers({ ...tm, yaw: Math.atan2(to[0] - tm.x, -(to[1] - tm.z)) }, h.heightAt)); }
+    const gr = makeTurf(th, mp, tier) || (hasFlora() ? null : makeGrass(th, mp, tier)); const skyPic = await loadSky(assets, th.skyId || h.theme).catch(() => null); if (gr) W.add(gr); const mw = makeMown(th, mp, tier); if (mw) W.add(mw); await budget(); if (id !== buildId) return;
     // everything is ready: swap in one go, the old hole stays on screen until here
-    clearWorld(); hole = h; theme = th; maps = mp; terrain = tr; forest = fo; grass = gr; flora = fl; world = W; watersM.length = 0; watersM.push(...wm); applyTheme(tt, sky, sun, hemi); renderer.toneMappingExposure = th.exposure;
+    clearWorld(); hole = h; theme = th; maps = mp; terrain = tr; forest = fo; grass = gr; mown = mw; flora = fl; world = W; watersM.length = 0; watersM.push(...wm); setSky(sky, skyPic); applyTheme(tt, sky, sun, hemi); renderer.toneMappingExposure = th.exposure;
     hTex = new THREE.DataTexture(hd, hx, hz, THREE.RedFormat, THREE.FloatType); hTex.needsUpdate = true; U.uHeight.value = hTex; U.uHeightSize.value.set(hx, hz); U.uBounds.value.set(b.x0, b.z0, mp.w, mp.d);
     fx.pal.turf = [th.ground.fair, th.ground.rough, 0x6e5234]; fx.pal.sand = [th.ground.sand, th.ground.sand2]; fx.leafCols = th.foliage; fx.dust = new THREE.Color(th.ground.sand).multiply(new THREE.Color(th.sun.color)).multiplyScalar(.9); fx.pal.leaf = th.foliage.default;
     scene.add(world); makeOcc(); scene.updateMatrixWorld(true); bakeSun(); if (simple) shed(); const p = h.pins?.[0] || h.green; setPin(p.x, p.z); if (h.winds?.[0]) setWind(h.winds[0].speed, h.winds[0].dir); onProgress?.(1);
@@ -109,7 +113,7 @@ export function createGraphics(canvas, { tier = 'medium', auto = true, assets = 
     const eye = new THREE.Vector3(e[12], 2 * y - e[13], e[14]), f = new THREE.Vector3(-e[8], e[9], -e[10]), up = new THREE.Vector3(-e[4], e[5], -e[6]).multiplyScalar(-1).multiply(new THREE.Vector3(-1, -1, -1)); up.set(e[4], -e[5], e[6]).negate(); mirror.position.copy(eye); mirror.up.copy(up); mirror.lookAt(eye.clone().add(f)); mirror.updateMatrixWorld();
     waterU.uReflM.value.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(mirror.projectionMatrix).multiply(mirror.matrixWorldInverse); waterU.uReflY.value = y;
     plane.set(new THREE.Vector3(0, 1, 0), -y + .02).applyMatrix4(mirror.matrixWorldInverse); v4.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = mirror.projectionMatrix, pe = P.elements; qv.set((Math.sign(v4.x) + pe[8]) / pe[0], (Math.sign(v4.y) + pe[9]) / pe[5], -1, (1 + pe[10]) / pe[14]); v4.multiplyScalar(2 / v4.dot(qv)); pe[2] = v4.x; pe[6] = v4.y; pe[10] = v4.z + 1; pe[14] = v4.w;
-    const off = [grass, flora?.group, aim.line, aim.ring, aim.dot, fx.mesh, ball.trail.mesh, ball.halo, ball.blob, pin.disc, pin.cup, ...watersM].filter((o) => o && o.visible); off.forEach((o) => { o.visible = false; }); const cp = U.uCam.value.clone(); U.uCam.value.copy(eye); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; waterU.uReflOn.value = 0;
+    const off = [grass, mown, flora?.group, aim.line, aim.ring, aim.dot, fx.mesh, ball.trail.mesh, ball.halo, ball.blob, pin.disc, pin.cup, ...watersM].filter((o) => o && o.visible); off.forEach((o) => { o.visible = false; }); const cp = U.uCam.value.clone(); U.uCam.value.copy(eye); const au = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; waterU.uReflOn.value = 0;
     renderer.setRenderTarget(reflRT); renderer.clear(); renderer.render(scene, mirror); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate = au; U.uCam.value.copy(cp); off.forEach((o) => { o.visible = true; }); waterU.uRefl.value = reflRT.texture; waterU.uReflOn.value = 1;
   }
   const foc = new THREE.Vector3();
@@ -119,7 +123,7 @@ export function createGraphics(canvas, { tier = 'medium', auto = true, assets = 
   }
   function render(dt = 1 / 60) {
     dt = Math.min(dt, .1); clock += dt; U.uTime.value = clock; frameNo++; renderer.info.reset(); camera.updateMatrixWorld(); U.uCam.value.setFromMatrixPosition(camera.matrixWorld); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    slope += (slopeT - slope) * Math.min(1, dt * 6); if (terrain) terrain.uniforms.uGrid.value = slope; forest?.update(camera, fr.planes.slice(0, 2)); flora?.update(camera); if (grass) grass.visible = camera.position.y - heightAt(camera.position.x, camera.position.z) < 9;
+    slope += (slopeT - slope) * Math.min(1, dt * 6); if (terrain) terrain.uniforms.uGrid.value = slope; forest?.update(camera, fr.planes.slice(0, 2)); flora?.update(camera); if (mown) mown.visible = camera.position.y - heightAt(camera.position.x, camera.position.z) < 5; if (grass) grass.visible = camera.position.y - heightAt(camera.position.x, camera.position.z) < 9;
     golfer.update(dt, camera); inCup = Math.hypot(ball.p.x - pinPos.x, ball.p.z - pinPos.z) < CUP_R && ball.p.y < pinPos.y + BALL_R; ball.update(camera, cssH, inCup); aim.update(camera, cssH); ball.trail.m.uniforms.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / cssH; ball.trail.update(dt); pin.update(camera, dt, cssH); fx.update(dt); aimShadow();
     const w = simple ? null : wantRefl(); if (w) { if (tier === 'high' || frameNo % 2 || !reflRT) renderReflection(w); } else waterU.uReflOn.value = 0;
     renderer.render(scene, camera); if (frameNo < 40 && hole && (frameNo === 3 || frameNo === 20)) checkBlack(); adapt(dt);
