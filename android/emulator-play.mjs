@@ -1,0 +1,25 @@
+// node android/emulator-play.mjs <package> [saves]: plays the installed test build on the connected Android device. Buttons are pressed through Android's own touch input,
+// swings through the web view's, because "adb input" cannot move a finger quickly enough. With "saves" it only checks that an earlier round is still there.
+import { execFileSync } from "node:child_process"; import fs from "node:fs";
+const app = process.argv[2], adb = (...a) => execFileSync("adb", a, { maxBuffer: 1e8 }), sh = (c) => adb("shell", c).toString().trim(), sleep = (t) => new Promise((r) => setTimeout(r, t)), fail = (m) => { console.error("FAILED: " + m); process.exit(1); };
+const pid = sh(`pidof ${app}`); adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
+const page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((t) => t.type === "page"), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+let id = 0; const wait = new Map(); ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m); wait.delete(m.id); } };
+const send = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+const ev = async (js) => { const m = await send("Runtime.evaluate", { expression: `(async()=>{const G=window.__game,S=G.state;${js}})()`, awaitPromise: true, returnByValue: true }); if (m.result.exceptionDetails) throw new Error(JSON.stringify(m.result.exceptionDetails).slice(0, 400)); return m.result.result.value; };
+const until = async (js, sec, what) => { const t = Date.now(); while (Date.now() - t < sec * 1000) { if (await ev(`return !!(${js})`)) return Date.now() - t; await sleep(300); } fail(`${what}: ${JSON.stringify(await ev("return {phase:S.phase,mode:S.mode,strokes:S.strokes,paused:S.paused}"))}`); };
+const shot = (n) => fs.writeFileSync(`smoke/${n}.png`, adb("exec-out", "screencap", "-p"));
+if (process.argv[3] === "saves") { const s = await ev("return {keys:Object.keys(localStorage),saved:G.api.hasSave()}"); console.log("after the update:", JSON.stringify(s)); if (!s.keys.length) fail("the saves are gone"); process.exit(0); }
+console.log(JSON.stringify(await ev("return {ua:navigator.userAgent,size:[innerWidth,innerHeight,devicePixelRatio],safe:getComputedStyle(document.documentElement).getPropertyValue('--sat'),stats:G.gfx.stats()}")));
+const press = async (text) => { // finds a button by its words, taps it through Android
+  const at = await ev(`const b=[...document.querySelectorAll('button,[role=button],.btn')].filter(n=>n.offsetParent!==null&&n.textContent.trim().startsWith(${JSON.stringify(text)}))[0];if(!b)return null;const r=b.getBoundingClientRect();return [(r.x+r.width/2)*devicePixelRatio,(r.y+r.height/2)*devicePixelRatio].map(Math.round)`); if (!at) return false; console.log("tap", text, at.join()); sh(`input tap ${at.join(" ")}`); return true; };
+if (!(await press("Play"))) fail("no Play button"); let ms = 0; try { ms = await until("S.phase!=='menu'", 45, "Play did nothing"); } finally { shot("2-after-play"); }
+await until("S.phase==='flyover'||S.phase==='aim'", 90, "the hole never loaded"); console.log("hole ready after ms", ms); await sleep(1500); shot("2-flyover"); await ev("G.api.skipFlyover()"); await until("S.phase==='aim'", 60, "never reached the tee"); await sleep(2500); shot("3-aim"); console.log(JSON.stringify(await ev("return G.gfx.stats()")));
+const { w, h } = await ev("return {w:innerWidth,h:innerHeight}"), touch = (type, x, y) => send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y, id: 1 }] }); let hit = 0;
+for (let i = 0; i < 3; i++) {
+  if ((await ev("return S.phase")) !== "aim") break; const n = await ev("return S.strokes"), y = h * 0.66, need = await ev("return S.swing.need||0.9"), L = Math.min(h * 0.24, (h - y - 24) / 1.1) * need;
+  await touch("touchStart", w / 2, y); for (let k = 1; k <= 10; k++) { await touch("touchMove", w / 2, y + L * k / 10); await sleep(20); } await sleep(300); shot(`3-top-${i + 1}`); for (let k = 1; k <= 6; k++) { touch("touchMove", w / 2, y + L - L * 1.25 * k / 6); await sleep(14); } await touch("touchEnd");
+  const t = Date.now(); while (Date.now() - t < 20000 && (await ev("return S.strokes")) === n) await sleep(300); const went = (await ev("return S.strokes")) > n; hit += went; console.log(`swing ${i + 1} (needs ${need.toFixed(2)})`, went ? "played" : "ignored"); if (went) { shot(`3-swing-${i + 1}`); await until("['aim','holed','summary'].includes(S.phase)", 90, "the ball never stopped"); console.log(JSON.stringify(await ev("return S.last"))); await sleep(1500); }
+}
+if (!hit) fail("no swing was ever played"); console.log(JSON.stringify(await ev("return G.gfx.stats()"))); await ev("if(S.phase==='holed')G.api.nextHole()"); await sleep(1500);
+sh("input keyevent BACK"); await until("S.paused", 15, "Back did not pause the round"); await sleep(1500); shot("5-paused"); await ev("G.api.resume()"); await sleep(1500); console.log("played on Android"); process.exit(0);

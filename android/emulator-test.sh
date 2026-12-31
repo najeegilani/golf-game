@@ -5,7 +5,7 @@ set -euo pipefail
 dist="$1"; mkdir -p smoke out; sdk="$ANDROID_HOME"; PATH="$sdk/platform-tools:$sdk/emulator:$sdk/cmdline-tools/latest/bin:$PATH"; bt="$(ls -d "$sdk"/build-tools/* | sort -V | tail -1)"
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 keytool -genkeypair -keystore /tmp/t.jks -storepass testtest -alias t -keyalg RSA -dname CN=test -validity 30 2>/dev/null
-for v in 1 2; do APP_CODE=$v APP_NAME=test$v bash android/build.sh "$dist" out/t$v.apk; "$bt/apksigner" sign --ks /tmp/t.jks --ks-pass pass:testtest out/t$v.apk; done
+for v in 1 2; do TEST_BUILD=1 APP_CODE=$v APP_NAME=test$v bash android/build.sh "$dist" out/t$v.apk; "$bt/apksigner" sign --ks /tmp/t.jks --ks-pass pass:testtest out/t$v.apk; done
 export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; api="${API:-35}"
 img="system-images;android-$api;google_apis;x86_64"; { yes || true; } | sdkmanager "$img" emulator platform-tools > /dev/null; echo no | avdmanager create avd -n t -k "$img" -d pixel_6 --force
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > smoke/emulator.log 2>&1 & emu=$!
@@ -20,11 +20,9 @@ lit() { shot "$1"; adb exec-out screencap | python3 -c 'import sys;d=sys.stdin.b
 start() { adb logcat -c; adb shell am start -W -n $app/.MainActivity; until_log "started in"; }
 timeout 180 adb install out/t1.apk || { sleep 20; timeout 180 adb install -r out/t1.apk; }
 adb shell am start -W -n $app/.MainActivity; sleep 1; shot 0-splash; until_log "started in"; sleep 20; lit 1-menu
-# the debug hook starts a round and says where things are; the swings themselves are real touches
-adb shell input tap 270 1010; sleep 25; lit 2-after-play
-for i in 1 2 3; do adb shell input tap 270 420; sleep 6; adb shell input swipe 270 800 270 1080 700; adb shell input motionevent DOWN 270 780; for y in 830 880 930 980 1030; do adb shell input motionevent MOVE 270 $y; done; for y in 960 860 760 640; do adb shell input motionevent MOVE 270 $y; done; adb shell input motionevent UP 270 600; sleep 3; shot "3-swing-$i"; sleep 14; done; lit 4-play
-adb shell input keyevent BACK; sleep 4; shot 5-back
+log > smoke/app-1.log
+timeout 420 node android/emulator-play.mjs "$app"; lit 4-play
 adb shell input keyevent HOME; sleep 4; adb shell am start -W -n $app/.MainActivity; sleep 8; lit 6-returned
-adb shell am force-stop $app; adb shell "run-as $app ls" 2>/dev/null || true
-start; sleep 8; shot 7-before-update; adb install -r out/t2.apk; start; sleep 20; lit 8-after-update; adb shell dumpsys package $app | grep versionName
-log > smoke/app.log; if grep -E "FATAL|Uncaught|process gone" smoke/app.log; then exit 1; fi; echo "emulator test passed"
+log > smoke/app-2.log; adb shell am force-stop $app
+adb install -r out/t2.apk; start; sleep 10; node android/emulator-play.mjs "$app" saves; lit 8-after-update; adb shell dumpsys package $app | grep versionName
+log > smoke/app.log; if grep -hE "FATAL|Uncaught|process gone" smoke/app*.log; then exit 1; fi; echo "emulator test passed"

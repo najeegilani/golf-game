@@ -58,6 +58,7 @@ public class MainActivity extends Activity {
       getWindow().setAttributes(p);
     }
     haptics = new Haptics(this);
+    if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true); // test builds only
     root = new FrameLayout(this);
     root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
       @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets i) { readInsets(i); return i; }
@@ -118,7 +119,7 @@ public class MainActivity extends Activity {
     String path = r.getUrl().getPath(); if (path == null || path.length() < 2) path = "/index.html";
     if (HOST.equals(r.getUrl().getHost()) && !path.contains("..")) {
       try { String t = type(path); return new WebResourceResponse(t, t.startsWith("text/") ? "utf-8" : null, 200, "OK", h, getAssets().open("game" + path)); }
-      catch (IOException e) { Log.w(TAG, "missing " + path); }
+      catch (IOException e) { if (!path.equals("/favicon.ico")) Log.w(TAG, "missing " + path); }
     }
     return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", h, new ByteArrayInputStream(new byte[0]));
   }
@@ -178,7 +179,7 @@ public class MainActivity extends Activity {
   }
   private void sendInsets() {
     if (web == null) return;
-    web.evaluateJavascript("(function(a){['--sat','--sar','--sab','--sal'].forEach(function(k,i){document.documentElement.style.setProperty(k,a[i]+'px')});window.dispatchEvent(new Event('safearea'))})([" + insets + "])", null);
+    web.evaluateJavascript("(function(a){if(!document.documentElement)return;['--sat','--sar','--sab','--sal'].forEach(function(k,i){document.documentElement.style.setProperty(k,a[i]+'px')});window.dispatchEvent(new Event('safearea'))})([" + insets + "])", null);
   }
 
   private void hideBars() {
