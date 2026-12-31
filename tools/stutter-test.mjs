@@ -1,0 +1,10 @@
+// node tools/play.mjs /tmp/st tools/stutter-test.mjs : real touches while the page is frozen for most of every frame
+export default async ({ p, ev, until, sleep, w, h }) => {
+  const cdp = await p.context().newCDPSession(p), send = (type, x, y, ts) => cdp.send('Input.dispatchTouchEvent', { type, timestamp: ts / 1000, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] }).catch(() => {});
+  await ev(`api.settings.set({flyover:false,assist:'normal'});g.save.data.lessonDone=true`); let hit = 0, n = 0;
+  for (const block of [120, 300, 500]) for (const [kind, ms] of [['full', 130], ['full', 220], ['putt', 140], ['putt', 260]]) {
+    await ev(`window.BLOCK=0;await g.startRound({mode:'round',courseId:'links',holes:[0]})`); await until(`s.phase==='aim'`); if (kind === 'putt') await ev(`G.place(g.pin.x+1,g.pin.z+3)`); await until(`s.phase==='aim'&&!g.cad&&g.solver.done`); const need = await ev(`return s.swing.need`);
+    await ev(`window.BLOCK=${block};if(!window.JAM){window.JAM=1;const f=()=>{const t=performance.now();while(performance.now()-t<window.BLOCK);requestAnimationFrame(f)};f()}`); const y = h * 0.66, T = Math.min(h * 0.24, (h - y - 24) / 1.1), D = T * need, x = w / 2, all = []; let t0 = Date.now(); const at = async (k, type, yy) => { const d = t0 + k - Date.now(); if (d > 0) await new Promise(r => setTimeout(r, d)); all.push(send(type, x, yy, t0 + k)); };
+    await at(0, 'touchStart', y); for (let i = 1; i <= 24; i++) await at(i * 16, 'touchMove', y + D * i / 24); const m = Math.round(ms * 1.25 / 12); for (let i = 1; i <= m; i++) await at(700 + i * 12, 'touchMove', y + D - D * 1.25 * i / m); await at(712 + m * 12, 'touchEnd', 0); await Promise.all(all); await sleep(block * 3 + 300); await ev(`window.BLOCK=0`); await sleep(200);
+    const r = await ev(`return [s.phase,s.strokes,s.last&&s.last.label,+(s.swing.power).toFixed(3)]`); n++; const ok = !!r[2] && Math.abs(r[3] - need) < 0.03; if (ok) hit++; console.log(ok ? 'ok  ' : 'MISS', 'frame ' + block + ' ms', kind, ms, 'need', need.toFixed(3), JSON.stringify(r)); }
+  console.log(hit + ' of ' + n + ' swings read correctly'); };

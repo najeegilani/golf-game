@@ -24,7 +24,8 @@ export class SwingInput {
     }
   }
   up(id, x, y, t) {
-    if (id !== this.id || !this.active) return; this.id = null; const gone = this.top ? (this.top.y - y) / Math.max(1, this.top.y - this.start.y) : 0;
+    if (id !== this.id || !this.active) return; const e = this.s[this.s.length - 1]; if (e && (e.x !== x || e.y !== y)) { this.move(id, x, y, t); if (!this.active) return; } // a stuttering phone may deliver only the lift
+    this.id = null; const gone = this.top ? (this.top.y - y) / Math.max(1, this.top.y - this.start.y) : 0;
     if (this.stage === 'forward' && gone > 0.45) return this.strike(x, y, t); // lifted early but clearly swung
     this.stage = 'idle'; this.power = 0; this.cb.cancel && this.cb.cancel();
   }
