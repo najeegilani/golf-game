@@ -1,5 +1,37 @@
 [
  {
+  "files": "ground/rockmoss_*",
+  "title": "Rock: Mossy Rock",
+  "author": "Rob Tuytel",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/mossy_rock",
+  "how": "Levelled and packed by gfx-dev/v2/rocks.py"
+ },
+ {
+  "files": "ground/rocklava_*",
+  "title": "Rock: Dark Rock",
+  "author": "Amal Kumar",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/dark_rock",
+  "how": "Levelled and packed by gfx-dev/v2/rocks.py"
+ },
+ {
+  "files": "ground/rockgrey_*",
+  "title": "Rock: Marble Cliff 05",
+  "author": "Amal Kumar",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/marble_cliff_05",
+  "how": "Levelled and packed by gfx-dev/v2/rocks.py"
+ },
+ {
+  "files": "ground/rockred_*",
+  "title": "Rock: Cliff Side",
+  "author": "James Ray Cock, Jenelle van Heerden, Dario Barresi",
+  "licence": "CC0",
+  "url": "https://polyhaven.com/a/cliff_side",
+  "how": "Levelled and packed by gfx-dev/v2/rocks.py"
+ },
+ {
   "files": "golfer/*",
   "title": "Golfers: bodies, faces, skin, hair and base clothes",
   "author": "Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman); community pack items by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski",

@@ -7,12 +7,15 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const MAX = { low: 512, medium: 1024, high: 2048 };
 const AT_ONCE = 6; // files on the way at the same time; more only fights over the phone's storage
 
-// Chrome on Android refuses ASTC texture arrays, however they are uploaded, although it takes ordinary ASTC textures. ETC2 arrays work there.
-// Tried out once on the spot: textures loaded with { array: true } are then unpacked to ETC2 instead.
-function astcArraysFail(gl) {
-  if (!gl.getExtension('WEBGL_compressed_texture_astc') || !gl.getExtension('WEBGL_compressed_texture_etc')) return false; const T = gl.TEXTURE_2D_ARRAY, t = gl.createTexture(), old = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY); while (gl.getError()) if (gl.isContextLost()) return false;
-  gl.bindTexture(T, t); gl.texStorage3D(T, 1, 0x93B0, 8, 8, 2); gl.compressedTexSubImage3D(T, 0, 0, 0, 0, 8, 8, 2, 0x93B0, new Uint8Array(128)); const bad = gl.getError() !== 0; gl.bindTexture(T, old); gl.deleteTexture(t); return bad;
+// Some drivers take a compressed texture array without a word and then draw it black. So one is drawn and looked at.
+function arrayDraws(gl, fmt, block) {
+  const T = gl.TEXTURE_2D_ARRAY, old = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY), of = gl.getParameter(gl.FRAMEBUFFER_BINDING), op = gl.getParameter(gl.CURRENT_PROGRAM), ov = gl.getParameter(gl.VERTEX_ARRAY_BINDING), vp = gl.getParameter(gl.VIEWPORT), at = gl.getParameter(gl.ACTIVE_TEXTURE); while (gl.getError()) if (gl.isContextLost()) return true;
+  gl.activeTexture(gl.TEXTURE0); const t = gl.createTexture(), S = 64, N = 3; const o0 = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY); gl.bindTexture(T, t); gl.texStorage3D(T, 7, fmt, S, S, N); for (let l = 0, w = S; l < 7; l++, w >>= 1) { const n = Math.max(1, w >> 2) ** 2 * N, d = new Uint8Array(n * 16); for (let i = 0; i < n; i++) d.set(block, i * 16); gl.compressedTexSubImage3D(T, l, 0, 0, 0, Math.max(1, w), Math.max(1, w), N, fmt, d); }
+  gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const sh = (k, src) => { const q = gl.createShader(k); gl.shaderSource(q, src); gl.compileShader(q); return q; }, v = sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){ vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4. - 1.; gl_Position = vec4(p, 0., 1.); }'), f = sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; precision highp sampler2DArray; uniform sampler2DArray t; out vec4 o; void main(){ vec2 p = gl_FragCoord.xy / 8.; o = min(texture(t, vec3(p, 0.)), min(texture(t, vec3(p, 2.)), textureLod(t, vec3(p, 1.), 2.))); }'), p = gl.createProgram(); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
+  const rt = gl.createTexture(), fb = gl.createFramebuffer(), o2 = gl.getParameter(gl.TEXTURE_BINDING_2D); gl.bindTexture(gl.TEXTURE_2D, rt); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 8, 8); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, rt, 0); gl.bindTexture(gl.TEXTURE_2D, o2); const va = gl.createVertexArray(); gl.bindVertexArray(va); gl.useProgram(p); gl.viewport(0, 0, 8, 8); const en = [gl.BLEND, gl.DEPTH_TEST, gl.CULL_FACE, gl.SCISSOR_TEST].filter(e => gl.isEnabled(e)); en.forEach(e => gl.disable(e)); gl.drawArrays(gl.TRIANGLES, 0, 3); const px = new Uint8Array(4); gl.readPixels(4, 4, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const ok = gl.getError() === 0 && px[0] > 200 && px[1] > 200 && px[2] > 200;
+  en.forEach(e => gl.enable(e)); gl.bindVertexArray(ov); gl.useProgram(op); gl.bindFramebuffer(gl.FRAMEBUFFER, of); gl.viewport(...vp); gl.bindTexture(T, o0); gl.activeTexture(at); gl.bindTexture(T, old); gl.deleteTexture(t); gl.deleteTexture(rt); gl.deleteFramebuffer(fb); gl.deleteVertexArray(va); gl.deleteProgram(p); gl.deleteShader(v); gl.deleteShader(f); return ok;
 }
+const WHITE = { 0x93B0: [0xFC, 0xFD, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 255], 0x9278: [255, 0, 0, 0, 0, 0, 0, 0, 255, 255, 255, 0, 0, 0, 0, 0] }; // one plain white block in ASTC 4x4 and in ETC2 with alpha
 export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
   const files = new Map();   // path -> {promise of bytes}
   const made = new Map();    // key -> {promise, value, scopes:Set}
@@ -21,6 +24,7 @@ export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
 
   const start = () => ready || (ready = fetch(base + 'manifest.json').then(r => r.ok ? r.json() : {}).then(m => { sizes = m.files || {}; }).catch(() => { sizes = {}; }));
   const pump = () => { while (busy < AT_ONCE && queue.length) { busy++; const job = queue.shift(); job().finally(() => { busy--; pump(); }); } };
+  let plain = 0; // 1: compressed texture arrays draw black here, so they are unpacked to plain colours at half the size
   const has = p => p in sizes;
 
   function bytes(path) {
@@ -39,7 +43,7 @@ export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
   }
   async function makeTexture(path, o) {
     const buf = await bytes(path), max = Math.min(o.max || 4096, MAX[tier] || 1024); let t;
-    if (path.endsWith('.ktx2')) { if (!ktx) throw new Error('no renderer yet'); t = trim(await (o.array ? ktxArray : ktx)._createTexture(buf), max); }
+    if (path.endsWith('.ktx2')) { if (!ktx) throw new Error('no renderer yet'); t = trim(await (o.array ? ktxArray : ktx)._createTexture(buf), o.array && plain ? max / 2 : max); }
     else {
       const blob = new Blob([buf]); let img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const k = max / Math.max(img.width, img.height);
       if (k < 1) { const small = await createImageBitmap(img, { resizeWidth: Math.round(img.width * k), resizeHeight: Math.round(img.height * k), resizeQuality: 'high' }); img.close(); img = small; }
@@ -64,12 +68,16 @@ export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
     json: p => get(name, 'j:' + p, () => bytes(p).then(b => JSON.parse(new TextDecoder().decode(b)))),
     url: p => base + p, has, list: pre => Object.keys(sizes).filter(p => p.startsWith(pre)),
   });
-  return Object.assign(scope('shared'), {
+  const api_ = Object.assign(scope('shared'), {
+    arrays: '?',
     start, scope, base, get tier() { return tier; }, setTier(t) { tier = t; }, // applies to files loaded from now on
-    init(renderer) { ktx = new KTX2Loader().setTranscoderPath(base + 'lib/basis/').setWorkerLimit(2).detectSupport(renderer); ktxArray = ktx; if (astcArraysFail(renderer.getContext())) { ktxArray = new KTX2Loader().setTranscoderPath(base + 'lib/basis/').setWorkerLimit(2).detectSupport(renderer); ktxArray.workerConfig.astcSupported = false; } if (gltf) gltf.setKTX2Loader(ktx); },
+    init(renderer) { ktx = new KTX2Loader().setTranscoderPath(base + 'lib/basis/').setWorkerLimit(2).detectSupport(renderer); ktxArray = ktx; const gl = renderer.getContext(), astc = gl.getExtension('WEBGL_compressed_texture_astc'), etc = gl.getExtension('WEBGL_compressed_texture_etc'), want = new URLSearchParams(location.search).get('arrays'); let how = 'as is'; // which kind of texture array really draws here
+      if (astc && !arrayDraws(gl, 0x93B0, WHITE[0x93B0])) how = 'etc'; if ((how === 'etc' || !astc) && etc && !arrayDraws(gl, 0x9278, WHITE[0x9278])) how = 'plain'; else if (how === 'etc' && !etc) how = 'plain'; if (want) how = want;
+      if (how !== 'as is') { ktxArray = new KTX2Loader().setTranscoderPath(base + 'lib/basis/').setWorkerLimit(2).detectSupport(renderer); if (how === 'etc') ktxArray.workerConfig.astcSupported = false; else { plain = 1; for (const k in ktxArray.workerConfig) if (/Supported$/.test(k)) ktxArray.workerConfig[k] = false; } } api_.arrays = how; if (gltf) gltf.setKTX2Loader(ktx); },
     free(name) { for (const [k, e] of made) if (e.scopes.delete(name) && !e.scopes.size) { made.delete(k); e.dead = true; drop(e.value); } },
     begin() { run = { total: 0, done: 0, shown: 0 }; },
     progress() { const k = run.total ? run.done / run.total : 0; return run.shown = Math.max(run.shown, k); }, // never steps back
     stats: () => ({ kept: made.size, waiting: queue.length + busy, bytes: run.done }),
   });
+  return api_;
 }

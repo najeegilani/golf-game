@@ -13,7 +13,7 @@ img="system-images;android-$api;google_apis;x86_64"; { yes || true; } | sdkmanag
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > smoke/emulator.log 2>&1 & emu=$!
 sleep 20; if ! kill -0 $emu; then cat smoke/emulator.log; exit 1; fi
 timeout 400 adb wait-for-device; timeout 400 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 15
-adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm size 540x1200; adb shell wm density 210; sleep 5
+adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; adb shell wm density 210; sleep 5
 app=com.najeegilani.longshadowgolf; log() { adb logcat -d -s LongShadow:* AndroidRuntime:E; }; shot() { adb exec-out screencap -p > "smoke/$1.png"; }
 finish() { r=$?; log > smoke/app.log || true; [ $r = 0 ] || { tail -40 smoke/app.log; shot failed || true; }; }; trap finish EXIT
 until_log() { for _ in $(seq 70); do log | grep -q "$1" && return 0; sleep 3; done; echo "never saw: $1"; exit 1; }

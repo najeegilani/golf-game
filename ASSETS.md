@@ -1,6 +1,6 @@
 # Assets
 
-441 files, 199.41 MB. Written by tools/assets.mjs from the credits.json files.
+449 files, 209.83 MB. Written by tools/assets.mjs from the credits.json files.
 
 | Files | What | Author | Licence | Source | Size |
 |---|---|---|---|---|---|
@@ -47,6 +47,10 @@
 | audio/music/* (7) | Music of Long Shadow Golf, played on the VCSL and VSCO 2 Community Edition instrument recordings | Najee and Claude; instruments by Versilian Studios and contributors | CC0 | https://github.com/sgossner/VCSL. Composed and rendered by audio-dev/music.py. Instruments: https://github.com/sgossner/VCSL and https://github.com/sgossner/VSCO-2-CE, both CC0 | 15.57 MB |
 | audio/sting/* (15) | Fanfares, played on the same instruments | Najee and Claude; instruments by Versilian Studios and contributors | CC0 | https://github.com/sgossner/VSCO-2-CE. Composed and rendered by audio-dev/stings.py | 1.66 MB |
 | courses/objects.webp (1) | Building materials: twelve seamless surfaces for the course buildings and objects | Najee and Claude | Own work | Painted by courses-dev/textures.py as brightness, height and tint, twelve 512 px tiles in one strip | 1.11 MB |
+| gfx/ground/rockmoss_* (2) | Rock: Mossy Rock | Rob Tuytel | CC0 | https://polyhaven.com/a/mossy_rock. Levelled and packed by gfx-dev/v2/rocks.py | 2.62 MB |
+| gfx/ground/rocklava_* (2) | Rock: Dark Rock | Amal Kumar | CC0 | https://polyhaven.com/a/dark_rock. Levelled and packed by gfx-dev/v2/rocks.py | 2.59 MB |
+| gfx/ground/rockgrey_* (2) | Rock: Marble Cliff 05 | Amal Kumar | CC0 | https://polyhaven.com/a/marble_cliff_05. Levelled and packed by gfx-dev/v2/rocks.py | 2.61 MB |
+| gfx/ground/rockred_* (2) | Rock: Cliff Side | James Ray Cock, Jenelle van Heerden, Dario Barresi | CC0 | https://polyhaven.com/a/cliff_side. Levelled and packed by gfx-dev/v2/rocks.py | 2.59 MB |
 | gfx/golfer/* (43) | Golfers: bodies, faces, skin, hair and base clothes | Data Collection AB, Joel Palmius, Jonas Hauquier (MakeHuman); community pack items by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski | CC0 | http://www.makehumancommunity.org (data taken from https://www.npmjs.com/package/ara3d-data 1.4.0, assets/LICENSE.txt). Six people shaped, cut, dressed, posed around a grip and packed by gfx-dev/v2/golfers.mjs and tex.mjs; hats, skirts, weave and shoe colours are own work | 38.45 MB |
 | gfx/ground/* (16) | Ground close-ups: turf, green, rough, fescue, sand, rock, gravel, woodland floor | Najee and Claude | Own work | Painted blade by blade by gfx-dev/v2/ground.mjs | 19.62 MB |
 | gfx/plants/* (2) | Plant pictures | Najee and Claude | Own work | Modelled in 3D and photographed by gfx-dev/v2/plants.html | 1.57 MB |

@@ -2,6 +2,7 @@
 const hills = (amp, base, f = 1) => (x, z, e, a) => base + amp * (0.5 + 0.5 * Math.sin(a * 5 * f + 1.3) * Math.sin(a * 3 * f + e * .002)) * Math.min(1, e / 900) + amp * .35 * Math.sin(a * 17 * f + e * .004) * Math.min(1, e / 700);
 export const THEMES = {
   links: {
+    rockTex: 'rockgrey',
     sun: { az: 1.15, el: 0.235, color: 0xffdcb0, power: 4.7 }, hemi: { sky: 0xa9cdf2, ground: 0x7f8f5c, power: 2.0 },
     sky: { top: 0x3f86c9, hor: 0xd3e6ee, glow: 0xffd3a0, cloud: 0xfff3e6, cloudShade: 0x93a9c4, clouds: .46 }, fog: 0.00085, fogMax: .82, exposure: 1.02,
     ground: { fair: 0x768f48, fair2: 0x8b9c54, rough: 0x5f7038, rough2: 0x7f824a, green: 0x7da456, sand: 0xe6d6b0, sand2: 0xd8c497, tee: 0x76964a, path: 0xb9a98a, waste: 0xd9c9a2, waste2: 0xc6b286, dry: 0xa3935f, rock: 0x857b70, under: 0x7d7f45, mowWidth: 7, mowCross: 0, mowAngle: .6, mowContrast: .055, dryness: .66, farTint: .3 },
@@ -11,6 +12,7 @@ export const THEMES = {
     fill: [{ kind: 'marram', step: 1.7, dens: .7, patch: .36, near: 5, size: 1.15 }, { kind: 'fescue', dens: .62, near: 2.6, size: .9 }, { kind: 'gorse', dens: .05, patch: .52, inv: 1, near: 12, size: 1.5 }, { kind: 'heather', dens: .16, patch: .42, inv: 1, near: 6, size: .9 }],
   },
   pines: {
+    rockTex: 'rockgrey',
     sun: { az: 1.0, el: 0.265, color: 0xffd09a, power: 5.0 }, hemi: { sky: 0xa3c4f0, ground: 0x5f7440, power: 1.9 },
     sky: { top: 0x2f6fb4, hor: 0xc9dfe9, glow: 0xffc88c, cloud: 0xfff0dd, cloudShade: 0x8d9fc0, clouds: .38 }, fog: 0.00095, fogMax: .84, exposure: 1.0,
     ground: { fair: 0x5d8644, fair2: 0x6c924c, rough: 0x4f6d38, rough2: 0x647c40, green: 0x76a258, sand: 0xf0e4c8, sand2: 0xe2d2ae, tee: 0x5f8a48, path: 0xb7a68a, waste: 0xc0a77c, waste2: 0xa88f66, dry: 0x9a9a4a, rock: 0x77746e, under: 0x8a6236, wood: [0x33563a, 0x9c5a34, 0xb08c40], mowWidth: 6, mowCross: 0, mowAngle: .6, mowContrast: .10, dryness: .18, farTint: 1 },
@@ -19,11 +21,12 @@ export const THEMES = {
     foliage: { default: [0x4e7a34, 0x7d9a3e, 0x5a4636], pine: [0x234d33, 0x40703c, 0x54392a], scots: [0x355f3a, 0x587f41, 0xa0603a], maple: [0xc23d1c, 0xf08a2c, 0x54443c], birch: [0xe0a526, 0xf7cf4e, 0xe9e4da], oak: [0x7f8c30, 0xd09a34, 0x55453a] }, flower: {}, tuft: [0x6d8d3c, 0x9aa04c], tufts: .7, fallen: [0xc2571f, 0xdca23a, .035], fill: [{ kind: 'fern', step: 2.3, dens: .42, patch: .46, near: 5, size: .9 }, { kind: 'meadowgrass', dens: .40, near: 3, size: .8 }, { kind: 'shrub', dens: .04, patch: .5, inv: 1, near: 9, size: 1 }], farForest: ['pine', 'pine', 'maple', 'pine', 'birch'],
   },
   mesa: {
+    rockTex: 'rockred', farGrid: [520, 54],
     sun: { az: 1.05, el: 0.235, color: 0xffc18a, power: 4.9 }, hemi: { sky: 0x9fbcf0, ground: 0x9a6a4c, power: 1.9 },
     sky: { top: 0x2b62ae, hor: 0xe7d6d3, glow: 0xffb27a, cloud: 0xffe0cb, cloudShade: 0xb58fae, clouds: .3 }, fog: 0.0008, fogMax: .8, exposure: 1.0,
     ground: { fair: 0x648c48, fair2: 0x74964e, rough: 0x8f8a45, rough2: 0xb08a50, green: 0x7ca65a, sand: 0xf4e3c4, sand2: 0xe8d0a6, tee: 0x658f4a, path: 0xc99a72, waste: 0xcf9468, waste2: 0xb8774f, dry: 0xc79a5a, rock: 0xb0603c, under: 0xc27a4c, desert: 1, mowWidth: 6.5, mowCross: 1, mowAngle: .785, mowContrast: .09, dryness: .55, farTint: 1 },
     water: { deep: 0x0f4d58, shallow: 0x5aa595, seaDeep: 0x123c48, seaShallow: 0x4f8a80, chop: .34 }, sea: false,
-    farHeight: (x, z, e, a) => { const n = Math.sin(a * 4 + .5) + .7 * Math.sin(a * 9 + 1.7) + .5 * Math.sin(a * 15 + e * .0012); const s = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }; const up = s((e - 500) / 260); return 2 + up * (s((n - .35) * 7) * 95 + s((n - 1.0) * 8) * 70) + up * 6 * Math.sin(a * 40); },
+    farHeight: (x, z, e, a) => { const n = Math.sin(a * 4 + .5) + .7 * Math.sin(a * 9 + 1.7) + .5 * Math.sin(a * 15 + e * .0012) + .05 * Math.sin(a * 63 + 2 * Math.sin(a * 31)); const s = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); }; const up = s((e - 500) / 260); return 2 + up * (s((n + .05) * 1.9) * 26 + s((n - .42) * 11) * (78 + 9 * Math.sin(a * 23)) + s((n - .72) * 5) * 14 + s((n - 1.02) * 12) * 62) + up * 6 * Math.sin(a * 40); },
     foliage: { default: [0x7a8a48, 0x9aa052, 0x6a5038], cactus: [0x4f7a48, 0x6f9455, 0x5f8a50], joshua: [0x6f8a4a, 0x98a85a, 0x7a5c42], palo: [0x8fa03c, 0xc4b84a, 0x7f8a48], shrub: [0x8d8f5a, 0xb09a62, 0x6b5138] }, flower: { shrub: 0xe9a13b }, tuft: [0xc9a765, 0xa8935a], tufts: .6, fill: [{ kind: 'fescue', step: 2.8, dens: .3, patch: .42, near: 3, size: .55 }, { kind: 'sage', dens: .14, near: 6, size: .8 }],
   },
 };

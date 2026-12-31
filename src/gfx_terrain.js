@@ -1,5 +1,6 @@
 // Ground: adaptive terrain chunks, mown-grass shader driven by signed distances, water, far ground.
 import * as THREE from 'three';
+import { joinTiles } from './gfx_arrays.js';
 import { U, patch, GLSL_ATMO, GLSL_HEIGHT, rng } from './materials.js';
 
 const KINDS_A = ['fairway', 'green', 'bunker', 'tee'], KINDS_B = ['path', 'waste', 'water'];
@@ -57,7 +58,7 @@ const TERRAIN_PARS = /* glsl */`
 uniform sampler2D uA, uB; uniform vec3 cFair, cFair2, cRough, cRough2, cGreen, cSand, cSand2, cTee, cPath, cWaste, cWaste2, cDry, cRock, cUnder;
 uniform vec4 uMow; uniform float uGrid, uDry, uHalo; uniform vec3 uCup; uniform float uFarTint, uWood, uDesert; uniform vec3 cW1, cW2, cW3;
 vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c*p.x - s*p.y, s*p.x + c*p.y); }
-float gSandN; float gSand; float gGrassy; float gSheen; vec2 gNrm; float gRockN;
+float gSandN; float gSand; float gGrassy; float gSheen; vec2 gNrm; vec3 gNrmW; float gRockN;
 #ifdef GROUND_TEX
 precision highp sampler2DArray; uniform highp sampler2DArray tD, tN;
 // layers: 0 rough 1 fescue 2 fairway 3 green 4 sand 5 rock 6 gravel 7 litter
@@ -182,7 +183,7 @@ const TERRAIN_COLOR2 = /* glsl */`
   float dist = length(vWP - uCam), px = max(length(dPx) + length(dPy), .004);
   vec4 n1 = texture2D(uNoise, P * .0043), n2 = texture2D(uNoise, P * .031), n3 = texture2D(uNoise, P * .23);
   n1 = mix(n1, texture2D(uNoise, rot2(P, 1.1) * .00113), .30 + .45 * smoothstep(150., 700., dist)); n2 = mix(n2, vec4(.5), smoothstep(90., 420., dist) * .8); n3 = mix(n3, vec4(.5,.5,.5,.42), smoothstep(60., 200., dist));
-  float aa = px * .6 + .010, nearD = 1. - smoothstep(25., 90., dist); gNrm = vec2(0.); gRockN = 0.; vec2 nn = vec2(0.), nt = vec2(0.);
+  float aa = px * .6 + .010, nearD = 1. - smoothstep(25., 90., dist); gNrm = vec2(0.); gNrmW = vec3(0.); gRockN = 0.; vec2 nn = vec2(0.), nt = vec2(0.);
   #define COV(d) covr(d, aa)
   float far0 = max(A.x, max(A.y, A.w)), steep = 1. - vWN.y, deep = smoothstep(-5., -20., far0), tk = n2.g * .5 + n3.r * .5;
   // ---- how much of each kind of cover
@@ -226,9 +227,12 @@ const TERRAIN_COLOR2 = /* glsl */`
   float ws = COV(wsD), pt = COV(B.x + jag * .6 + (n3.g - .5) * .2);
   if (max(ws, pt) > .001) { vec4 f = gd2(P, dPx, dPy, 6., 2.2, n3.r, nn); vec3 waste = mix(cWaste, cWaste2, smoothstep(.3, .75, n1.r * .6 + n2.r * .5)); col = mix(col, waste * f.rgb * (.88 + .24 * n2.g), ws); vec2 g2 = nn; vec3 pc = cPath * mix(vec3(1.), f.rgb, .75) * (.9 + .2 * n3.g); float worn = smoothstep(.55, 0., abs(B.x - .75)); pc *= .94 + .10 * worn; col = mix(col, pc, pt); gNrm = mix(gNrm, g2 * nearD, max(ws, pt)); grassy *= 1. - max(ws, pt); }
   rk = max(rk, ws * max(smoothstep(.10, .22, steep), dout * smoothstep(9., 34., vWP.y)));
-  if (rk > .001) { vec3 an = abs(vWN); float side = step(an.x, an.z); vec2 q = side > .5 ? vec2(P.x, vWP.y) : vec2(P.y, vWP.y); float y0 = smoothstep(.35, .6, vWN.y); vec2 qx = dFdx(vWP.xz * 1.) , qy = dFdy(vWP.xz); vec2 gx = vec2(side > .5 ? qx.x : qx.y, dFdx(vWP.y)), gy = vec2(side > .5 ? qy.x : qy.y, dFdy(vWP.y)); q.y += (n2.r - .5) * 3.; vec4 f = gd(q, gx, gy, 5., 6., nn); vec2 m2; vec4 f2 = gd(q.yx * vec2(1., .37) + 9., gx, gy, 5., 27., m2); vec4 ft = gd(P, dPx, dPy, 5., 7., nt); f = mix(f, ft, y0); nn = mix(nn, nt, y0);
-    float band = texture2D(uNoise, vec2(vWP.y * mix(.11, .021, smoothstep(60., 300., outside)) + n2.r * .10, P.x * .0004 + P.y * .0003)).r; vec3 rock = cRock * (.70 + .5 * smoothstep(.25, .75, band)) * f.rgb * mix(vec3(1.), f2.rgb, .5) * (.9 + .2 * n3.g);
-    float m = smoothstep(-.1, .1, rk - .5 + (f.a - H) * .4); col = mix(col, rock, m); gNrm = mix(gNrm, nn * 1.3 * nearD, m); grassy *= 1. - m; }
+  if (rk > .001) { vec3 an = abs(vWN); float side = step(an.x, an.z); vec2 q = side > .5 ? vec2(P.x, vWP.y) : vec2(P.y, vWP.y); float y0 = smoothstep(.62, .84, vWN.y); vec2 gx = vec2(side > .5 ? dPx.x : dPx.y, dFdx(vWP.y)), gy = vec2(side > .5 ? dPy.x : dPy.y, dFdy(vWP.y));
+    q.y += (n1.r - .5) * 14. * smoothstep(20., 200., outside + 40.) ; vec2 m2, m3; vec4 f = gd(q, gx, gy, 5., 5.5, nn), f2 = gd(q * vec2(1., 1.) + 9., gx, gy, 5., 23., m2), f3 = gd(q * vec2(1., .8) + 31., gx, gy, 5., mix(110., 290., step(500., dist)), m3); float k1 = 1. - smoothstep(25., 90., dist), k2r = smoothstep(80., 340., dist);
+    f2.rgb = mix(f2.rgb, vec3(1.), k2r * .85); vec3 fr3 = pow(f2.rgb, vec3(1.1)) * mix(vec3(1.), f.rgb, .70 * k1) * mix(vec3(1.), pow(f3.rgb, vec3(1. + .5 * k2r)), .30 + .70 * k2r); vec3 nw = vec3(m2.x, m2.y, 0.) * (1.1 - 1.0 * k2r) + vec3(nn, 0.) * .8 * k1 + vec3(m3, 0.) * k2r * 1.2; nw = side > .5 ? nw : nw.zyx;
+    if (y0 > .001) { vec4 ft = gd(P, dPx, dPy, 5., 7., nt), ft2 = gd(rot2(P, .6), dPx, dPy, 5., 31., m2); vec3 ft3 = mix(ft.rgb * mix(vec3(1.), ft2.rgb, .6), texture(tD, vec3(P / 170., 5.)).rgb * 2.5, k2r); fr3 = mix(fr3, ft3, y0); nw = mix(nw, vec3(nt.x, 0., nt.y) * nearD, y0); f.a = mix(f.a, ft.a, y0); }
+    float band = texture2D(uNoise, vec2(vWP.y * mix(.11, .021, smoothstep(60., 300., outside)) + n2.r * .10, P.x * .0004 + P.y * .0003)).r; vec3 rock = cRock * (.78 + .40 * smoothstep(.25, .75, band)) * fr3 * (.92 + .16 * n3.g); rock = mix(rock, rock * vec3(1.16, 1.10, .98), smoothstep(.45, .8, vWN.y));
+    float m = smoothstep(-.1, .1, rk - .5 + (f.a - H) * .4); col = mix(col, rock, m); gNrm *= 1. - m; gNrmW = nw * m; grassy *= 1. - m; sheen *= 1. - m; }
   // ---- bunker: grass lip, shaded rim, rake lines that follow the edge
   float bd = A.z + jag * .5 + (n3.g - .5) * .10; float lip = smoothstep(-.45, -.02, bd) * (1. - COV(bd)); col *= 1. - lip * .40;
   float sd = COV(bd);
@@ -260,14 +264,16 @@ const TERRAIN_COLOR2 = /* glsl */`
   diffuseColor.rgb = col; gGrassy = grassy; gSheen = sheen;
 }
 `;
-const TERRAIN_NORMAL2 = /* glsl */`{ vec2 dd = vec2(dFdx(gSandN), dFdy(gSandN)) * gSand; normal = normalize(normal + (viewMatrix * vec4(gNrm.x, 0., gNrm.y, 0.)).xyz * .8 - vec3(dd * .22, 0.)); }`;
+const TERRAIN_NORMAL2 = /* glsl */`{ vec2 dd = vec2(dFdx(gSandN), dFdy(gSandN)) * gSand; normal = normalize(normal + (viewMatrix * vec4(vec3(gNrm.x, 0., gNrm.y) + gNrmW, 0.)).xyz * .8 - vec3(dd * .22, 0.)); }`;
 /** Joins the baked close-ups into two texture arrays (colour, relief), whatever compressed format the phone uses. */
-let arrays = null;
-export async function loadGround(assets) {
-  if (arrays) return arrays; const L = ['rough', 'fescue', 'fairway', 'green', 'sand', 'rock', 'gravel', 'litter']; const all = await Promise.all(['_d', '_n'].map((s) => Promise.all(L.map((n) => assets.texture('gfx/ground/' + n + s + '.ktx2', { srgb: false, repeat: true, array: true })))));
+let arrays = null, before = [];
+/** Frees the arrays of the landscape that just left the screen. */
+export function forgetGround() { arrays = null; before = []; }
+export function dropGround() { for (const b of before) { b.d.dispose(); b.n.dispose(); } before = []; }
+export async function loadGround(assets, theme = {}) {
+  const rockId = theme.rockTex && assets.has?.('gfx/ground/' + theme.rockTex + '_d.ktx2') ? theme.rockTex : 'rock'; if (arrays && (arrays.rockId === rockId || !theme.ground)) return arrays; const A = assets.scope ? assets.scope('ground') : assets, L = ['rough', 'fescue', 'fairway', 'green', 'sand', rockId, 'gravel', 'litter']; const all = await Promise.all(['_d', '_n'].map((s) => Promise.all(L.map((n) => A.texture('gfx/ground/' + n + s + '.ktx2', { srgb: false, repeat: true, array: true })))));
   if (all.flat().some((t) => !t?.mipmaps?.length)) return null;
-  const join = (ts) => { const n = Math.min(...ts.map((t) => t.mipmaps.length)), m = []; for (let k = 0; k < n; k++) { const a = ts.map((t) => t.mipmaps[t.mipmaps.length - n + k]), d = new Uint8Array(a.reduce((s, x) => s + x.data.byteLength, 0)); let o = 0; for (const x of a) { d.set(new Uint8Array(x.data.buffer, x.data.byteOffset, x.data.byteLength), o); o += x.data.byteLength; } m.push({ data: d, width: a[0].width, height: a[0].height }); } const t = new THREE.CompressedArrayTexture(m, m[0].width, m[0].height, ts.length, ts[0].format, ts[0].type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 6; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
-  return (arrays = { d: join(all[0]), n: join(all[1]) });
+  const o = { repeat: true, aniso: 6 }, made = { d: joinTiles(all[0], o), n: joinTiles(all[1], o), rockId }; assets.free?.('ground'); if (arrays) before.push(arrays); return (arrays = made);
 }
 const TERRAIN_NORMAL = /* glsl */`
 { vec2 dd = vec2(dFdx(gSandN), dFdy(gSandN)) * gSand; normal = normalize(normal - vec3(dd * .22, 0.)); }
@@ -346,7 +352,7 @@ export async function buildTerrain(hole, maps, theme, tier, budget) {
 /** Ring of far country that meets the playable box exactly and rolls into the theme's horizon. */
 export function buildFar(hole, theme, box, mat) {
   const cx = (box.x0 + box.x1) / 2, cz = (box.z0 + box.z1) / 2, hw = (box.x1 - box.x0) / 2 - .5, hd = (box.z1 - box.z0) / 2 - .5;
-  const N = 360, R = 24, pos = [], nor = [], idx = []; const far = theme.farHeight;
+  const N = theme.farGrid?.[0] || 360, R = theme.farGrid?.[1] || 24, pos = [], nor = [], idx = []; const far = theme.farHeight;
   const P = (i, r) => { const a = i / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); const k = 1 / Math.max(Math.abs(c) / hw, Math.abs(s) / hd); const e = Math.pow(r / R, 2.1) * 2600; const rad = k + e; const x = cx + c * rad, z = cz + s * rad; const t = Math.min(1, e / 170), u = t * t * (3 - 2 * t); let base = hole.heightAt(cx + c * k, cz + s * k); if (r === 0) base -= .6; return [x, base * (1 - u) + far(x - cx, z - cz, e, a, base) * u, z]; };
   for (let r = 0; r <= R; r++) for (let i = 0; i <= N; i++) pos.push(...P(i, r));
   for (let r = 0; r < R; r++) for (let i = 0; i < N; i++) { const p = r * (N + 1) + i; idx.push(p, p + 1, p + N + 1, p + 1, p + N + 2, p + N + 1); }
