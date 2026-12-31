@@ -6,7 +6,17 @@ A golf game for Android phones, played in the low sun of early morning and late 
 
 **[Download LongShadowGolf.apk](https://github.com/najeegilani/golf-game/raw/main/downloads/LongShadowGolf.apk)** on the phone (Android 8 or newer), open it, and allow installs from the browser when asked. While this repo is private, sign in to GitHub in that browser first.
 
-To update, install the newer file over the old one. Progress is kept.
+Version 2.0.0, 207 MB, so use Wi-Fi. To update, install the newer file over the old one. Progress is kept.
+
+This version has been played on a simulated Android 15 phone only, not yet on a real one. If it misbehaves, please report the phone's model. The [last small version, 1.0.1](https://github.com/najeegilani/golf-game/raw/main/downloads/LongShadowGolf-1.0.1.apk) is still here. Android does not install an older version over a newer one, so remove the app first. That erases progress.
+
+## What is new in 2.0
+
+- Six courses: Saltmarrow and five more, each with its own land, light and sounds.
+- Real scanned ground, rocks, plants and trees, and new golfers.
+- Golfers, outfits, clubs, balls and trails to unlock, on a road of 60 levels, with missions, daily holes and events.
+- Recorded golf strikes, crowds and landscapes, and new music.
+- Stars, items and the round in progress carry over from 1.0.1.
 
 The game is complete inside the app: no internet permission, no accounts, no ads, no tracking.
 
@@ -19,10 +29,11 @@ The game is complete inside the app: no internet permission, no accounts, no ads
 | `android/` | the Android app around it, its icon and its checks |
 | `tools/` | packing, screenshots, simulated rounds |
 | `docs/` | how the game is put together, and how to release it |
-| `downloads/` | the signed app |
+| `downloads/` | the signed app, stored with Git LFS, and version 1.0.1 |
+| `audio-dev/` | the scripts that make the sound and music |
 
 Run it on a computer with `npm install` and `node tools/serve.mjs`.
 
 ## Made by
 
-Najee and Claude. Fonts and three.js keep their own licences, which ship beside them.
+Najee and Claude. Recordings, scans and models by many others are listed with their licences in [ASSETS.md](ASSETS.md). Fonts and three.js keep their own licences, which ship beside them.
