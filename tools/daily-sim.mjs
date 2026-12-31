@@ -1,0 +1,3 @@
+// node tools/daily-sim.mjs date... : an average player on the daily holes of those dates
+const dates = process.argv.slice(2); process.argv.length = 2; const { playHole } = await import('./sim.mjs'); const { getDaily } = await import('../src/courses/index.js'); const { rng } = await import('../src/engine/rng.js');
+for (const d of dates) { const D = getDaily(d); console.log(d, D.theme, D.holes.map((h, i) => { const R = rng(i + 5), a = Array.from({ length: 6 }, () => playHole(h, R)); return `par ${h.par} avg ${(a.reduce((s, q) => s + q.n, 0) / 6).toFixed(2)} max ${Math.max(...a.map(q => q.n))}${a.some(q => !q.done) ? ' UNFINISHED' : ''}`; }).join(' | ')); }

@@ -40,8 +40,8 @@
 .start .fallback{width:min(88%,24rem,46vh);margin:.4rem 0 0 -.2rem;filter:drop-shadow(0 4px 10px rgb(var(--ink)/.4))}
 .pick{display:flex;align-items:center;gap:.4rem;margin-bottom:.8rem}
 .pick .mid{flex:1;min-width:0;text-align:center}
-.pick .shr{font-size:clamp(1.5rem,7.4vw,2.3rem);text-wrap:balance}
-.pick p{text-wrap:balance;color:var(--cream);font-size:1.03rem;margin-top:.3rem}
+.pick .shr{font-size:min(7vw,2.3rem);white-space:nowrap}
+.pick p{text-wrap:balance;color:var(--cream);font-size:min(1.03rem,5vw);margin-top:.3rem}
 .pick .meta{display:flex;justify-content:center;gap:1.1rem;margin-top:.5rem;font-weight:700;font-size:1rem}
 .pick .meta span{white-space:nowrap;display:inline-flex;gap:.35rem;align-items:center}.pick .meta .ic{width:1.15rem;height:1.15rem;color:var(--gold)}
 .dots{display:flex;gap:.5rem;justify-content:center;margin-bottom:1.05rem}
