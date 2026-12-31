@@ -264,7 +264,7 @@ const TERRAIN_NORMAL2 = /* glsl */`{ vec2 dd = vec2(dFdx(gSandN), dFdy(gSandN)) 
 /** Joins the baked close-ups into two texture arrays (colour, relief), whatever compressed format the phone uses. */
 let arrays = null;
 export async function loadGround(assets) {
-  if (arrays) return arrays; const L = ['rough', 'fescue', 'fairway', 'green', 'sand', 'rock', 'gravel', 'litter']; const all = await Promise.all(['_d', '_n'].map((s) => Promise.all(L.map((n) => assets.texture('gfx/ground/' + n + s + '.ktx2', { srgb: false, repeat: true })))));
+  if (arrays) return arrays; const L = ['rough', 'fescue', 'fairway', 'green', 'sand', 'rock', 'gravel', 'litter']; const all = await Promise.all(['_d', '_n'].map((s) => Promise.all(L.map((n) => assets.texture('gfx/ground/' + n + s + '.ktx2', { srgb: false, repeat: true, array: true })))));
   if (all.flat().some((t) => !t?.mipmaps?.length)) return null;
   const join = (ts) => { const n = Math.min(...ts.map((t) => t.mipmaps.length)), m = []; for (let k = 0; k < n; k++) { const a = ts.map((t) => t.mipmaps[t.mipmaps.length - n + k]), d = new Uint8Array(a.reduce((s, x) => s + x.data.byteLength, 0)); let o = 0; for (const x of a) { d.set(new Uint8Array(x.data.buffer, x.data.byteOffset, x.data.byteLength), o); o += x.data.byteLength; } m.push({ data: d, width: a[0].width, height: a[0].height }); } const t = new THREE.CompressedArrayTexture(m, m[0].width, m[0].height, ts.length, ts[0].format, ts[0].type); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 6; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
   return (arrays = { d: join(all[0]), n: join(all[1]) });

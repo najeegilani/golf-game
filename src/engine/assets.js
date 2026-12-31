@@ -7,10 +7,16 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const MAX = { low: 512, medium: 1024, high: 2048 };
 const AT_ONCE = 6; // files on the way at the same time; more only fights over the phone's storage
 
+// Chrome on Android refuses ASTC texture arrays, however they are uploaded, although it takes ordinary ASTC textures. ETC2 arrays work there.
+// Tried out once on the spot: textures loaded with { array: true } are then unpacked to ETC2 instead.
+function astcArraysFail(gl) {
+  if (!gl.getExtension('WEBGL_compressed_texture_astc') || !gl.getExtension('WEBGL_compressed_texture_etc')) return false; const T = gl.TEXTURE_2D_ARRAY, t = gl.createTexture(), old = gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY); while (gl.getError()) if (gl.isContextLost()) return false;
+  gl.bindTexture(T, t); gl.texStorage3D(T, 1, 0x93B0, 8, 8, 2); gl.compressedTexSubImage3D(T, 0, 0, 0, 0, 8, 8, 2, 0x93B0, new Uint8Array(128)); const bad = gl.getError() !== 0; gl.bindTexture(T, old); gl.deleteTexture(t); return bad;
+}
 export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
   const files = new Map();   // path -> {promise of bytes}
   const made = new Map();    // key -> {promise, value, scopes:Set}
-  const queue = []; let busy = 0, sizes = {}, ktx = null, gltf = null, ready = null;
+  const queue = []; let busy = 0, sizes = {}, ktx = null, ktxArray = null, gltf = null, ready = null;
   let run = { total: 0, done: 0, shown: 0 };
 
   const start = () => ready || (ready = fetch(base + 'manifest.json').then(r => r.ok ? r.json() : {}).then(m => { sizes = m.files || {}; }).catch(() => { sizes = {}; }));
@@ -33,7 +39,7 @@ export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
   }
   async function makeTexture(path, o) {
     const buf = await bytes(path), max = Math.min(o.max || 4096, MAX[tier] || 1024); let t;
-    if (path.endsWith('.ktx2')) { if (!ktx) throw new Error('no renderer yet'); t = trim(await ktx._createTexture(buf), max); }
+    if (path.endsWith('.ktx2')) { if (!ktx) throw new Error('no renderer yet'); t = trim(await (o.array ? ktxArray : ktx)._createTexture(buf), max); }
     else {
       const blob = new Blob([buf]); let img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const k = max / Math.max(img.width, img.height);
       if (k < 1) { const small = await createImageBitmap(img, { resizeWidth: Math.round(img.width * k), resizeHeight: Math.round(img.height * k), resizeQuality: 'high' }); img.close(); img = small; }
@@ -60,7 +66,7 @@ export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
   });
   return Object.assign(scope('shared'), {
     start, scope, base, get tier() { return tier; }, setTier(t) { tier = t; }, // applies to files loaded from now on
-    init(renderer) { ktx = new KTX2Loader().setTranscoderPath(base + 'lib/basis/').setWorkerLimit(2).detectSupport(renderer); if (gltf) gltf.setKTX2Loader(ktx); },
+    init(renderer) { ktx = new KTX2Loader().setTranscoderPath(base + 'lib/basis/').setWorkerLimit(2).detectSupport(renderer); ktxArray = ktx; if (astcArraysFail(renderer.getContext())) { ktxArray = new KTX2Loader().setTranscoderPath(base + 'lib/basis/').setWorkerLimit(2).detectSupport(renderer); ktxArray.workerConfig.astcSupported = false; } if (gltf) gltf.setKTX2Loader(ktx); },
     free(name) { for (const [k, e] of made) if (e.scopes.delete(name) && !e.scopes.size) { made.delete(k); e.dead = true; drop(e.value); } },
     begin() { run = { total: 0, done: 0, shown: 0 }; },
     progress() { const k = run.total ? run.done / run.total : 0; return run.shown = Math.max(run.shown, k); }, // never steps back

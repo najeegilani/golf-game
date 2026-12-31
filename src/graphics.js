@@ -33,7 +33,6 @@ function msaaWorks() {
 
 export function createGraphics(canvas, { tier = 'medium', auto = true, assets = plainAssets() } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: msaaWorks(), powerPreference: 'high-performance', stencil: false });
-  layerwise(renderer.getContext());
   renderer.toneMapping = THREE.CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false; renderer.setClearColor(0x9fc4dc, 1);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, .12, 4200);
   U.uNoise.value = makeNoise();

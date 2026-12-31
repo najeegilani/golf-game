@@ -31,4 +31,5 @@ adb shell input keyevent HOME; sleep 4; adb shell am start -W -n $app/.MainActiv
 adb shell dumpsys meminfo $app | grep -E "TOTAL PSS|Graphics:|Native Heap:" || true; adb shell ps -A -o RSS,NAME | grep -iE "webview|sandboxed" || true; log > smoke/app-2.log; adb shell am force-stop $app
 adb install -r out/t2.apk; start; sleep 10; node android/emulator-play.mjs "$app" saves; lit 8-after-update; adb shell dumpsys package $app | grep versionName
 log > smoke/app-3.log
-log > smoke/app.log; if grep -hE "FATAL|Uncaught|process gone" smoke/app*.log; then exit 1; fi; echo "emulator test passed"
+log > smoke/app.log; n=$(cat smoke/app*.log | grep -c 'GL ERROR' || true); echo "graphics errors in the log: $n"; [ "$n" -lt 20 ] || { echo 'textures were refused'; exit 1; }
+if grep -hE "FATAL|Uncaught|process gone" smoke/app*.log; then exit 1; fi; echo "emulator test passed"
