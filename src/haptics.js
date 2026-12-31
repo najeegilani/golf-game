@@ -22,9 +22,9 @@ export function createHaptics() {
     cup() { pattern([16, 0.85, 92, 0, 12, 0.55, 62, 0, 9, 0.35, 42, 0, 7, 0.2], 260); },
     splash() { pattern([26, 0.5, 40, 0.18, 60, 0.08], 140); },
     sting(kind) {
-      const S = { ace: [18, 0.6, 70, 0, 18, 0.7, 70, 0, 18, 0.8, 70, 0, 30, 1, 60, 0.6, 120, 0.3, 160, 0.12], eagle: [16, 0.6, 70, 0, 16, 0.75, 70, 0, 28, 1, 90, 0.35], birdie: [14, 0.55, 75, 0, 22, 0.85], par: [14, 0.45], bogey: [30, 0.22], star: [12, 0.6], unlock: [12, 0.4, 60, 0, 12, 0.6, 60, 0, 24, 0.9], record: [14, 0.5, 60, 0, 24, 0.85], roundEnd: [14, 0.5, 90, 0, 14, 0.5, 90, 0, 26, 0.8] };
+      const S = { ace: [18, 0.6, 70, 0, 18, 0.7, 70, 0, 18, 0.8, 70, 0, 30, 1, 60, 0.6, 120, 0.3, 160, 0.12], eagle: [16, 0.6, 70, 0, 16, 0.75, 70, 0, 28, 1, 90, 0.35], birdie: [14, 0.55, 75, 0, 22, 0.85], par: [14, 0.45], bogey: [30, 0.22], star: [12, 0.6], unlock: [12, 0.4, 60, 0, 12, 0.6, 60, 0, 24, 0.9], record: [14, 0.5, 60, 0, 24, 0.85], roundEnd: [14, 0.5, 90, 0, 14, 0.5, 90, 0, 26, 0.8], levelUp: [12, 0.4, 58, 0, 12, 0.5, 58, 0, 12, 0.6, 58, 0, 30, 1, 60, 0.3], claim: [10, 0.5, 50, 0, 14, 0.75], reveal: [60, 0.12, 60, 0.2, 60, 0.32, 60, 0.45, 40, 0, 32, 1, 80, 0.3], challenge: [22, 0.8, 270, 0, 14, 0.4, 130, 0, 14, 0.5, 130, 0, 26, 0.9], double: [26, 0.25, 60, 0, 26, 0.2] };
       if (S[kind]) pattern(S[kind], 200);
     },
-    ui(kind = 'tap') { if (kind === 'swipe') return click(0.2, true); if (kind === 'confirm') return click(0.7, false); if (kind === 'sweet') { busy = now() + 40; return click(0.85, false); } if (kind === 'deny') return pattern([10, 0.5, 45, 0, 10, 0.5], 60); if (kind === 'count') return this.tick(0.2); click(kind === 'club' ? 0.45 : 0.35, true); },
+    ui(kind = 'tap') { if (kind === 'claim' || kind === 'levelUp' || kind === 'reveal') return this.sting(kind); if (kind === 'equip') return pattern([8, 0.3, 70, 0, 18, 0.85], 80); if (kind === 'swipe') return click(0.2, true); if (kind === 'confirm') return click(0.7, false); if (kind === 'sweet') { busy = now() + 40; return click(0.85, false); } if (kind === 'deny') return pattern([10, 0.5, 45, 0, 10, 0.5], 60); if (kind === 'count') return this.tick(0.2); click(kind === 'club' ? 0.45 : 0.35, true); },
   };
 }
