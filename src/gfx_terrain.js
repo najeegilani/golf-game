@@ -326,11 +326,12 @@ export function makeTerrainMaterial(theme, maps, withCup, tier = 'medium') {
 }
 
 const idxCache = {};
-function gridIndex(n) { // n cells + skirt ring
-  if (idxCache[n]) return idxCache[n];
+function gridIndex(n, st = 1) { // n cells + skirt ring; st > 1 reads only every st-th row of the same points
+  const key = n + '/' + st; if (idxCache[key]) return idxCache[key];
   const m = n + 3, a = [];
+  if (st > 1) { const L = [0]; for (let i = 1; i <= n + 1; i += st) L.push(i); L.push(n + 2); for (let j = 0; j < L.length - 1; j++) for (let i = 0; i < L.length - 1; i++) { const p = L[j] * m + L[i], q = L[j] * m + L[i + 1], u = L[j + 1] * m + L[i], v = L[j + 1] * m + L[i + 1]; if ((i + j) & 1) a.push(p, u, q, q, u, v); else a.push(p, u, v, p, v, q); } return (idxCache[key] = new THREE.BufferAttribute(new Uint16Array(a), 1)); }
   for (let j = 0; j < m - 1; j++) for (let i = 0; i < m - 1; i++) { const p = j * m + i; if ((i + j) & 1) a.push(p, p + m, p + 1, p + 1, p + m, p + m + 1); else a.push(p, p + m, p + m + 1, p, p + m + 1, p + 1); }
-  return (idxCache[n] = new THREE.BufferAttribute(new Uint16Array(a), 1));
+  return (idxCache[key] = new THREE.BufferAttribute(new Uint16Array(a), 1));
 }
 
 /** Builds the playable ground. Returns {group, matCup, chunkAt} */
@@ -361,12 +362,16 @@ export async function buildTerrain(hole, maps, theme, tier, budget) {
       nor[k * 4] = nx * l; nor[k * 4 + 1] = l; nor[k * 4 + 2] = nz * l;
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); geo.setIndex(gridIndex(n)); geo.computeBoundingSphere(); geo.boundingBox = null;
-    const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.userData.staticCaster = inside; group.add(mesh); chunks.set(cx + ',' + cz, mesh);
+    const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.matrixAutoUpdate = false; mesh.userData.staticCaster = inside; mesh.userData.n = n; mesh.userData.lods = [geo, 2, 4].map((q) => { if (q === geo) return geo; const l = new THREE.BufferGeometry(); for (const k in geo.attributes) l.setAttribute(k, geo.attributes[k]); l.setIndex(gridIndex(n, n % q ? 1 : q)); l.boundingSphere = geo.boundingSphere; return l; }); group.add(mesh); chunks.set(cx + ',' + cz, mesh);
     await budget();
   }
   group.userData.box = { x0: x0 * CH, x1: x1 * CH, z0: z0 * CH, z1: z1 * CH };
-  return { group, mat, matCup, setTier(t) { mat.setTier(t); matCup.setTier(t); }, setCup(x, y, z, r) { shared.uCup.value.set(x, r, z); for (const c of chunks.values()) c.material = mat; for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = chunks.get(Math.floor((x + dx * .2) / CH) + ',' + Math.floor((z + dz * .2) / CH)); if (c) c.material = matCup; } },
-    uniforms: shared, dispose() { chunks.forEach((c) => c.geometry.dispose()); mat.dispose(); matCup.dispose(); } };
+  const near = (n) => (n >= 48 ? [110, 260] : [200, 420]);
+  return { group, mat, matCup, /** Fewer triangles where they are too far off to see; cam = null puts every point back. */
+    lod(cam) { for (const c of chunks.values()) { let k = 0; if (cam) { const s = c.geometry.boundingSphere, d = cam.position.distanceTo(s.center) - s.radius, w = near(c.userData.n); k = d > w[1] ? 2 : d > w[0] ? 1 : 0; } c.geometry = c.userData.lods[k]; } },
+    mirror(on) { for (const c of chunks.values()) if (on) { c.userData.was = c.geometry; c.geometry = c.userData.lods[2]; } else c.geometry = c.userData.was; },
+    setTier(t) { mat.setTier(t); matCup.setTier(t); }, setCup(x, y, z, r) { shared.uCup.value.set(x, r, z); for (const c of chunks.values()) c.material = mat; for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = chunks.get(Math.floor((x + dx * .2) / CH) + ',' + Math.floor((z + dz * .2) / CH)); if (c) c.material = matCup; } },
+    uniforms: shared, dispose() { chunks.forEach((c) => c.userData.lods.forEach((q) => q.dispose())); mat.dispose(); matCup.dispose(); } };
 }
 
 /** Ring of far country that meets the playable box exactly and rolls into the theme's horizon. */

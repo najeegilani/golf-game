@@ -41,16 +41,20 @@ export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
     while (t.mipmaps.length > 1 && Math.max(t.mipmaps[0].width, t.mipmaps[0].height) > max) t.mipmaps.shift();
     t.image = { width: t.mipmaps[0].width, height: t.mipmaps[0].height }; return t;
   }
+  // The helpers that unpack pictures keep all the memory they ever used, so they are sent home after a quiet moment.
+  let atWork = 0, rest = 0; const unpack = async (k, buf) => { atWork++; clearTimeout(rest); try { return await k._createTexture(buf); } finally { if (!--atWork) rest = setTimeout(() => { if (!atWork) for (const q of new Set([ktx, ktxArray])) q?.workerPool?.dispose(); }, 3000); } };
   async function makeTexture(path, o) {
     const buf = await bytes(path), max = Math.min(o.max || 4096, MAX[tier] || 1024); let t;
-    if (path.endsWith('.ktx2')) { if (!ktx) throw new Error('no renderer yet'); t = trim(await (o.array ? ktxArray : ktx)._createTexture(buf), o.array && plain ? max / 2 : max); }
+    if (path.endsWith('.ktx2')) { if (!ktx) throw new Error('no renderer yet'); t = trim(await unpack(o.array ? ktxArray : ktx, buf), o.array && plain ? max / 2 : max); }
     else {
       const blob = new Blob([buf]); let img = await createImageBitmap(blob, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); const k = max / Math.max(img.width, img.height);
       if (k < 1) { const small = await createImageBitmap(img, { resizeWidth: Math.round(img.width * k), resizeHeight: Math.round(img.height * k), resizeQuality: 'high' }); img.close(); img = small; }
       t = new THREE.Texture(img); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter;
     }
     if (o.repeat !== false) t.wrapS = t.wrapT = THREE.RepeatWrapping; else t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-    t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = o.aniso ?? (tier === 'low' ? 2 : 4); t.name = path; t.needsUpdate = true; return t;
+    t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = o.aniso ?? (tier === 'low' ? 2 : 4); t.name = path; t.needsUpdate = true;
+    if (t.isCompressedTexture && !o.array) { t.userData.from = [path, o]; t.onUpdate = () => { for (const m of t.mipmaps) m.data = null; t.userData.spent = true; }; } // on the graphics chip now, so the page's copy can go
+    return t;
   }
   const makeModel = async path => { const buf = await bytes(path); if (!gltf) { gltf = new GLTFLoader(); gltf.setMeshoptDecoder(MeshoptDecoder); if (ktx) gltf.setKTX2Loader(ktx); } return gltf.parseAsync(buf, base + path.slice(0, path.lastIndexOf('/') + 1)); };
 
@@ -75,6 +79,9 @@ export function createAssets({ base = 'assets/', tier = 'medium' } = {}) {
       if (astc && !arrayDraws(gl, 0x93B0, WHITE[0x93B0])) how = 'etc'; if ((how === 'etc' || !astc) && etc && !arrayDraws(gl, 0x9278, WHITE[0x9278])) how = 'plain'; else if (how === 'etc' && !etc) how = 'plain'; if (want) how = want;
       if (how !== 'as is') { ktxArray = new KTX2Loader().setTranscoderPath(base + 'lib/basis/').setWorkerLimit(2).detectSupport(renderer); if (how === 'etc') ktxArray.workerConfig.astcSupported = false; else { plain = 1; for (const k in ktxArray.workerConfig) if (/Supported$/.test(k)) ktxArray.workerConfig[k] = false; } } api_.arrays = how; if (gltf) gltf.setKTX2Loader(ktx); },
     free(name) { for (const [k, e] of made) if (e.scopes.delete(name) && !e.scopes.size) { made.delete(k); e.dead = true; drop(e.value); } },
+    // After a lost graphics context: reads again what was let go, into the same textures. Nothing may be drawn until it is done.
+    refill: () => Promise.all([...made.values()].map(e => e.value).filter(t => t && t.isTexture && t.userData.spent).map(async t => { try { const n = await makeTexture(...t.userData.from); t.mipmaps = n.mipmaps; t.image = n.image; t.format = n.format; t.userData.spent = false; t.needsUpdate = true; } catch (e) { console.error('asset', t.name, e && e.message || e); } })),
+    held: () => { const o = {}; let all = 0; for (const e of made.values()) { const t = e.value; if (!t || !t.isTexture) continue; const n = t.mipmaps && t.mipmaps.length ? t.mipmaps.reduce((s, m) => s + (m.data ? m.data.byteLength : 0), 0) : t.image ? t.image.width * t.image.height * 4 : 0; if (n) { o[t.name] = +(n / 1048576).toFixed(2); all += n; } } return { MB: +(all / 1048576).toFixed(1), ...o }; },
     begin() { run = { total: 0, done: 0, shown: 0 }; },
     progress() { const k = run.total ? run.done / run.total : 0; return run.shown = Math.max(run.shown, k); }, // never steps back
     stats: () => ({ kept: made.size, waiting: queue.length + busy, bytes: run.done }),
