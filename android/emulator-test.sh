@@ -10,9 +10,9 @@ for v in 1 2; do TEST_BUILD=1 APP_CODE=$v APP_NAME=test$v bash android/build.sh 
 git fetch -q --depth 1 origin b005f0783f92025beb32ebdeaf24efe322270004; rm -rf /tmp/v101; mkdir -p /tmp/v101; git archive b005f0783f92025beb32ebdeaf24efe322270004 | tar x -C /tmp/v101; ln -s "$PWD/node_modules" /tmp/v101/node_modules; (cd /tmp/v101 && node tools/build.mjs && TEST_BUILD=1 APP_CODE=1 APP_NAME=1.0.1 bash android/build.sh dist "$OLDPWD/out/old.apk"); "$bt/apksigner" sign --ks /tmp/t.jks --ks-pass pass:testtest out/old.apk
 export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; api="${API:-35}"
 img="system-images;android-$api;google_apis;x86_64"; { yes || true; } | sdkmanager "$img" emulator platform-tools > /dev/null; echo no | avdmanager create avd -n t -k "$img" -d pixel_6 --force
-emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${GPU:-swiftshader_indirect} -memory 4096 > smoke/emulator.log 2>&1 & emu=$!
+emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${GPU:-lavapipe} -memory 4096 > smoke/emulator.log 2>&1 & emu=$!
 sleep 20; if ! kill -0 $emu; then cat smoke/emulator.log; exit 1; fi
-ulimit -c 0; # the drawing happens in this machine's memory: keep a record of it, and stop at once if the emulator itself dies
+ulimit -c 0; # swiftshader_indirect crashes on this game's textures, lavapipe does not; the drawing happens in this machine's memory: keep a record of it, and stop at once if the emulator itself dies
 (while kill -0 $emu 2>/dev/null; do echo "$(date +%T) $(free -m | awk 'NR==2{print "used",$3,"free",$7} NR==3{print "swap",$3}' | tr '\n' ' ') disk $(df -m --output=avail / | tail -1) emulator $(ps -o rss= -p $emu | awk '{print int($1/1024)}') MB"; sleep 5; done > smoke/host.log; touch smoke/emulator-died; tail -3 smoke/host.log; sudo dmesg | grep -i 'segfault\|oom\|trap' | tail -5; kill $$; sleep 1; pkill -x adb; pkill -f emulator-play.mjs; true) & watch=$!
 timeout 400 adb wait-for-device; timeout 400 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 15
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm size 540x1200; adb shell wm density 210; sleep 5
