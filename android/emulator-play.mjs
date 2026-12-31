@@ -2,7 +2,7 @@
 // swings through the web view's, because "adb input" cannot move a finger quickly enough. With "saves" it only checks that an earlier round is still there.
 import { execFileSync } from "node:child_process"; import fs from "node:fs";
 const app = process.argv[2], adb = (...a) => execFileSync("adb", a, { maxBuffer: 1e8 }), sh = (c) => adb("shell", c).toString().trim(), sleep = (t) => new Promise((r) => setTimeout(r, t)), fail = (m) => { console.error("FAILED: " + m); process.exit(1); };
-const pid = sh(`pidof ${app}`); adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
+const pid = sh(`pidof ${app}`).split(" ")[0]; adb("forward", "tcp:9333", `localabstract:webview_devtools_remote_${pid}`);
 const page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((t) => t.type === "page"), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
 let id = 0; const wait = new Map(); ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { wait.get(m.id)?.(m); wait.delete(m.id); } };
 const send = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
@@ -10,6 +10,8 @@ const ev = async (js) => { const m = await send("Runtime.evaluate", { expression
 const until = async (js, sec, what) => { const t = Date.now(); while (Date.now() - t < sec * 1000) { if (await ev(`return !!(${js})`)) return Date.now() - t; await sleep(300); } fail(`${what}: ${JSON.stringify(await ev("return !S?null:{phase:S.phase,mode:S.mode,strokes:S.strokes,paused:S.paused}"))}`); };
 const shot = (n) => fs.writeFileSync(`smoke/${n}.png`, adb("exec-out", "screencap", "-p"));
 { const t = await until("G&&(G.playable??G.ready)", 300, "the menu never opened"); console.log("menu ready after another ms", t); }
+if (process.argv[3] === "seed") { const old = JSON.parse(fs.readFileSync(new URL("./save-1.0.1.json", import.meta.url))); await ev(`const o=${JSON.stringify(old)};localStorage.clear();for(const k in o)localStorage.setItem(k,o[k]);setTimeout(()=>location.reload(),50)`); await sleep(5000); const t = await until("G&&G.ready&&G.api", 200, "1.0.1 did not come back"); console.log("1.0.1 with its save, after ms", t, JSON.stringify(await ev("const g=G.api.progress();return {stars:g.stars,look:g.look,saved:G.api.hasSave()}"))); process.exit(0); }
+if (process.argv[3] === "migrated") { const s = await ev("const g=G.api.progress();return {stars:g.stars,level:g.level,items:g.items.filter(i=>i.unlocked).map(i=>i.id),look:g.look,round:G.api.hasSave(),copy:!!localStorage.getItem('lsg-save-v1')}"); console.log("1.0.1 updated:", JSON.stringify(s)); if (s.stars !== 6 || ["ball-white", "ball-lemon", "trail-sun", "trail-sea", "outfit-dawn"].some((i) => !s.items.includes(i)) || s.look.ball !== "ball-lemon" || !s.round || !s.copy) fail("the update lost something from a 1.0.1 save"); process.exit(0); }
 if (process.argv[3] === "saves") { const s = await ev("return {keys:Object.keys(localStorage),saved:G.api.hasSave()}"); console.log("after the update:", JSON.stringify(s)); if (!s.keys.length) fail("the saves are gone"); process.exit(0); }
 console.log(JSON.stringify(await ev("return {ua:navigator.userAgent,size:[innerWidth,innerHeight,devicePixelRatio],safe:getComputedStyle(document.documentElement).getPropertyValue('--sat'),stats:G.gfx.stats()}")));
 const press = async (text) => { // finds a button by its words, taps it through Android

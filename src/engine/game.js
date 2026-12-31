@@ -35,12 +35,12 @@ export class Game {
     this.wipe(); const tk = this.token, id = courseId || this.menuCourse || this.courses[0].id, S = this.state; this.menuCourse = id; S.mode = null; S.paused = false; S.phase = 'menu'; S.aim.top = S.aim.grid = false; this.scale = 1; this.live = null;
     const c = this.courses.find(c => c.id === id), h = this.getHole(id, menuHole(c.theme)); if (this.hole !== h || this.loading) { await this.load(h, tk); if (tk !== this.token) return; } S.course = { id, name: c.name, theme: h.theme }; this.gfx.setMenuLogo && leaveStage(this.gfx, h); this.staged = h; this.menuT = 0;
     this.preview(null); this.gfx.ball.trailClear(); this.gfx.setFlag('in'); this.gfx.green.showSlope(false); this.gfx.setWind(2, h.winds[0].dir); this.menuFrame(0); const m = this.menuM; this.ball = { x: m.x, y: m.y + BALL_R, z: m.z }; this.yaw = m.yaw; this.gfx.golfer.setVisible(true); this.gfx.ball.set(this.ball, true); this.gfx.golfer.address(this.ball, this.yaw, 'driver', clubById('driver')); this.gfx.golfer.idle();
-    this.ambience(h, 2); this.audio.music && this.audio.music(h.theme);
+    this.ambience(h, 2); this.audio.music && this.audio.music('menu');
   }
   menuFrame(dt) { if (this.showing) return; this.menuT += dt; const m = stage(this.gfx, this.staged, { width: innerWidth, height: innerHeight, t: this.menuT }); this.menuM = m.golfer; }
   async load(raw, tk) { let h = raw; this.hole = this.round && this.round.mode === 'range' && this.state.phase !== 'menu' ? Object.assign(Object.create(raw), { surfaceAt: (x, z) => { const k = raw.surfaceAt(x, z); return k === 'ob' ? 'rough' : k; } }) : h; this.obs = buildObstacles(h); this.loading = true; this.buildPct = 0; this.assets && this.assets.begin(); h = this.hole; this.dir.setHole(h, this.obs); try { await this.gfx.buildHole(h, p => { this.buildPct = Math.max(this.buildPct, p || 0); }); } catch (e) { if (!/superseded/.test(e && e.message)) console.error('buildHole', e); } finally { if (tk === this.token) { this.loading = false; this.buildPct = 1; } } }
   loadPct() { const a = this.assets, n = a && a.stats().bytes > 0 ? a.progress() : null; return n == null ? this.buildPct : n * 0.55 + this.buildPct * 0.45; }
-  ambience(h, wind) { const g = h.waters.length ? 0.6 : 0; this.audio.ambience({ theme: h.theme, evening: h.theme !== 'links', wind, water: h.theme === 'links' ? 1 : g }); }
+  ambience(h, wind) { const g = h.waters.length ? 0.6 : 0; this.audio.ambience({ theme: h.theme, evening: !['links', 'alpine'].includes(h.theme), wind, water: h.theme === 'links' ? 1 : g }); }
   setPin(p) { this.pin = { x: p.x, z: p.z, y: this.hole.heightAt(p.x, p.z) }; this.gfx.setPin(p.x, p.z); }
 
   // ---- rounds ----
@@ -68,7 +68,7 @@ export class Game {
     const T = this.tee; this.pos = { x: T.x, z: T.z }; this.onTee = true; if (resume) { this.pos = resume.pos; this.onTee = resume.onTee; S.strokes = resume.strokes; this.putts = resume.putts || 0; }
     this.ball = { x: this.pos.x, y: h.heightAt(this.pos.x, this.pos.z) + BALL_R, z: this.pos.z }; this.pinDist = hyp(this.pin.x - T.x, this.pin.z - T.z); this.yaw = this.straight(this.pinDist); this.gfx.ball.set(this.ball, true); this.ambience(h, this.wind.speed); this.gfx.setFlag('in'); this.gfx.golfer.setVisible(true); this.gfx.golfer.address(this.ball, this.yaw, 'driver', clubById('driver')); this.gfx.golfer.idle();
     this.ux.showHud(S); this.emit('holeStart', { hole: S.hole });
-    if (this.save.settings.flyover && r.mode !== 'range' && !resume && !this.debug.fast) { S.phase = 'flyover'; this.audio.sting('holeIntro'); this.audio.music && this.audio.music(h.theme); const dur = clamp(h.length / 62, 4, 7.5); this.dir.go('fly', { dur, cut: true }); this.after(dur + 0.2, () => this.beginShot(true)); } else this.beginShot(true);
+    if (this.save.settings.flyover && r.mode !== 'range' && !resume && !this.debug.fast) { S.phase = 'flyover'; this.audio.sting(r.mode === 'event' && r.i === 0 ? 'challenge' : 'holeIntro'); this.audio.music && this.audio.music(h.theme); const dur = clamp(h.length / 62, 4, 7.5); this.dir.go('fly', { dur, cut: true }); this.after(dur + 0.2, () => this.beginShot(true)); } else this.beginShot(true);
   }
   // How much the chosen tee takes off the hole, measured to a point well down the route
   shorter(h) { const t = h.tees[0], p = routePoint(h, t, 170) || this.pin; return Math.max(0, hyp(t.x - p.x, t.z - p.z) - hyp(this.tee.x - p.x, this.tee.z - p.z)); }
@@ -133,7 +133,7 @@ export class Game {
     this.audio.flight(b.mode === 'air' ? b.speed : 0); this.audio.roll(b.mode === 'roll' ? b.speed : 0, b.surface); const c = this.gfx.camera.position;
     for (; this.evi < b.events.length; this.evi++) { const e = b.events[this.evi], dist = hyp(e.x - c.x, e.y - c.y, e.z - c.z), pan = clamp((this.project(e).x / innerWidth) * 2 - 1, -1, 1), P = { x: e.x, y: e.y, z: e.z };
       if (e.type === 'bounce') { if (e.impact > 0.5) { this.audio.land({ surface: e.surface, speed: e.impact, pan, dist }); this.gfx.fx.bounce(P, e.impact, e.surface); if (e.surface === 'bunker') this.gfx.fx.sand(P, this.yaw, 0.4); if (e.impact > 3) this.haptics.land(e.impact); } }
-      else if (e.type === 'tree') { this.audio.tree({ kind: e.kind, pan, dist }); this.gfx.fx.leafHit(P, e.tree); } else if (e.type === 'water' || e.type === 'skip') { this.audio.splash({ dist, pan }); this.gfx.fx.splash(P, e.speed); if (e.type === 'water') this.haptics.splash(); }
+      else if (e.type === 'tree') { this.audio.tree({ kind: e.kind === 'wall' ? 'trunk' : e.kind, pan, dist }); if (e.kind !== 'wall') this.gfx.fx.leafHit(P, e.tree); } else if (e.type === 'water' || e.type === 'skip') { this.audio.splash({ dist, pan }); this.gfx.fx.splash(P, e.speed); if (e.type === 'water') this.haptics.splash(); }
       else if (e.type === 'flag') { this.audio.flag(e.speed); this.haptics.land(6); } else if (e.type === 'lip') { this.audio.lip(); this.haptics.tick(1); if (sh.plan.result !== 'holed') { this.audio.crowd('aww'); this.emit('lipOut'); } } else if (e.type === 'holed') { this.audio.cup(); this.haptics.cup(); this.gfx.fx.cupDrop({ ...this.pin }); } }
     if (!b.moving) this.shotEnd(b);
   }
@@ -167,7 +167,7 @@ export class Game {
     const gy = yaw + Math.PI / 2, ball = { x: at.x + Math.cos(gy) * 0.75, z: at.z + Math.sin(gy) * 0.75 }; ball.y = h.heightAt(ball.x, ball.z) + BALL_R; this.gfx.golfer.address(ball, gy, 'putter', clubById('putter')); this.gfx.golfer.setVisible(true); this.gfx.golfer.idle(); if (react) this.gfx.golfer.react(react);
     this.gfx.setFlag('in'); this.gfx.ball.set(this.ball, false); this.gfx.ball.trailClear(); this.dir.go('cup', { at: { x: at.x, y: h.heightAt(at.x, at.z), z: at.z }, yaw, cut: true });
   }
-  celebrate(name) { const p = { ...this.pin }, g = this.gfx.golfer; const big = { ace: 'ace', albatross: 'ace', eagle: 'eagle', birdie: 'birdie' }[name]; if (big) { this.audio.sting(big); this.haptics.sting(big); this.gfx.fx.confetti(p, big); this.audio.crowd(big === 'birdie' ? 'cheer' : 'roar'); } else if (name === 'par') { this.audio.sting('par'); this.haptics.sting('par'); this.audio.crowd('clap'); } else this.audio.sting('bogey'); g.react(big || (name === 'par' ? 'par' : 'bogey')); }
+  celebrate(name) { const p = { ...this.pin }, g = this.gfx.golfer; const big = { ace: 'ace', albatross: 'ace', eagle: 'eagle', birdie: 'birdie' }[name]; if (big) { this.audio.sting(big); this.haptics.sting(big); this.gfx.fx.confetti(p, big); this.audio.crowd(big === 'birdie' ? 'cheer' : 'roar'); } else if (name === 'par') { this.audio.sting('par'); this.haptics.sting('par'); this.audio.crowd('clap'); } else this.audio.sting(name === 'bogey' ? 'bogey' : 'double'); g.react(big || (name === 'par' ? 'par' : 'bogey')); }
   // The 1.0 menus want one event per unlock; the new ones read everything from roundEnd's gains.
   unlocks(list) { if (!list.length) return; this.round && (this.round.unlocks = [...(this.round.unlocks || []), ...list]); this.audio.sting('unlock'); this.haptics.sting('unlock'); for (const u of list) this.emit('unlock', { item: u }); }
   // ---- XP, missions and prizes ----
@@ -233,7 +233,7 @@ export class Game {
     own.open = (...a) => { g.showing = true; try { return sc.open(...a); } catch (e) { g.showing = false; throw e; } };
     own.close = (...a) => { g.showing = false; try { return sc.close(...a); } finally { g.wear(); } }; return w;
   }
-  claimed(r) { if (r) { this.audio.sting(r.reward ? 'unlock' : 'star'); this.haptics.sting('star'); } return r; }
+  claimed(r) { if (r) { this.audio.sting('claim'); this.haptics.sting('claim'); } return r; }
 
   makeApi() {
     const S = this.state, g = this, cyc = d => { const l = S.clubs, i = l.findIndex(c => c.id === g.club.id), n = clamp(i + d, 0, l.length - 1); if (n !== i) g.pickClub(clubById(l[n].id)); };

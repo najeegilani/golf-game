@@ -6,6 +6,8 @@ dist="$1"; mkdir -p smoke out; sdk="$ANDROID_HOME"; PATH="$sdk/platform-tools:$s
 echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
 keytool -genkeypair -keystore /tmp/t.jks -storepass testtest -alias t -keyalg RSA -dname CN=test -validity 30 2>/dev/null
 for v in 1 2; do TEST_BUILD=1 APP_CODE=$v APP_NAME=test$v bash android/build.sh "$dist" out/t$v.apk; "$bt/apksigner" sign --ks /tmp/t.jks --ks-pass pass:testtest out/t$v.apk; done
+# the real 1.0.1, to try the update on the save of someone who has it
+git fetch -q --depth 1 origin b005f0783f92025beb32ebdeaf24efe322270004; rm -rf /tmp/v101; mkdir -p /tmp/v101; git archive b005f0783f92025beb32ebdeaf24efe322270004 | tar x -C /tmp/v101; ln -s "$PWD/node_modules" /tmp/v101/node_modules; (cd /tmp/v101 && node tools/build.mjs && TEST_BUILD=1 APP_CODE=1 APP_NAME=1.0.1 bash android/build.sh dist "$OLDPWD/out/old.apk"); "$bt/apksigner" sign --ks /tmp/t.jks --ks-pass pass:testtest out/old.apk
 export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; api="${API:-35}"
 img="system-images;android-$api;google_apis;x86_64"; { yes || true; } | sdkmanager "$img" emulator platform-tools > /dev/null; echo no | avdmanager create avd -n t -k "$img" -d pixel_6 --force
 emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > smoke/emulator.log 2>&1 & emu=$!
@@ -23,6 +25,8 @@ adb shell am start -W -n $app/.MainActivity; sleep 1; shot 0-splash; until_log "
 log > smoke/app-1.log
 timeout 420 node android/emulator-play.mjs "$app"; lit 4-play
 adb shell input keyevent HOME; sleep 4; adb shell am start -W -n $app/.MainActivity; sleep 8; lit 6-returned
-log > smoke/app-2.log; adb shell am force-stop $app
+adb shell dumpsys meminfo $app | grep -E "TOTAL PSS|Graphics:|Native Heap:" || true; adb shell ps -A -o RSS,NAME | grep -iE "webview|sandboxed" || true; log > smoke/app-2.log; adb shell am force-stop $app
 adb install -r out/t2.apk; start; sleep 10; node android/emulator-play.mjs "$app" saves; lit 8-after-update; adb shell dumpsys package $app | grep versionName
+log > smoke/app-3.log
+adb uninstall $app; adb install out/old.apk; start; sleep 8; node android/emulator-play.mjs "$app" seed; adb shell am force-stop $app; adb install -r out/t2.apk; start; sleep 8; node android/emulator-play.mjs "$app" migrated; lit 9-from-1.0.1
 log > smoke/app.log; if grep -hE "FATAL|Uncaught|process gone" smoke/app*.log; then exit 1; fi; echo "emulator test passed"
