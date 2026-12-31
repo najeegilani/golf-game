@@ -53,7 +53,12 @@ function catmull(pts, closed, step) {
 
 function buildShape(s, seed) {
   if (s.path) {
-    const c = catmull(s.path.map(p => [p[0], -p[1], p[2]]), false, s.step || 9);
+    let ctl = s.path.map(p => [p[0], -p[1], p[2]]);
+    if (s.runs) { // streams and gorges carry on past the hole instead of stopping in view
+      const tail = (a, b, sg) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return [1, 2, 3].map(i => { const w = sg * [14, -10, 18][i - 1]; return [b[0] + ux * 90 * i - uz * w, b[1] + uz * 90 * i + ux * w, b[2]]; }); };
+      const n = ctl.length; ctl = tail(ctl[1], ctl[0], 1).reverse().concat(ctl, tail(ctl[n - 2], ctl[n - 1], -1));
+    }
+    const c = catmull(ctl, false, s.step || 9);
     const n = c.length, f = new Float64Array(n * 3);
     c.forEach((p, i) => { f[i * 3] = p[0]; f[i * 3 + 1] = p[1]; f[i * 3 + 2] = Math.max(0.6, p[2]); });
     const L = [], R = [];
@@ -139,7 +144,7 @@ export function compileHole(spec, themeId) {
   const corridor = spec.corridor || 62;
   const routeDist = (x, z) => sdPath(lf, line.length, x, z);
   let k = seed;
-  const mk = (list, reach) => (list || []).map(s => { const o = buildShape(s, ++k); o.spec = s; o.reach = reach(s); return o; });
+  const mk = (list, reach) => (list || []).map(s => { const o = buildShape(s.path && (s.flow || s.floor != null) ? { runs: true, ...s } : s, ++k); o.spec = s; o.reach = reach(s); return o; });
 
   const fairways = mk(spec.fairways, () => 60);
   const plats = mk(spec.plats, s => (s.wall ?? 14) + 1);
@@ -147,11 +152,20 @@ export function compileHole(spec, themeId) {
   const chasms = mk(spec.chasms, s => (s.wall ?? 9) + 1);
   const greens = mk(spec.greens || [spec.green], s => 40);
   const bunkers = mk(spec.bunkers, () => 5);
-  const tees = (spec.tees || []).map((t, i) => {
+  // Forward tees step aside so that nothing but the hole sits in front of the back tee.
+  const T0 = (spec.tees || [])[0], A0 = line[Math.min(6, line.length - 1)];
+  const teeSpots = (spec.tees || []).map((t, i) => {
+    if (!i) return t;
+    const yw = Math.atan2(A0[0] - T0[0], -(A0[1] + T0[1])), c = Math.cos(yw), s = Math.sin(yw), dx = t[0] - T0[0], dd = t[1] - T0[1], side = dx * c - dd * s, fwd = dx * s + dd * c;
+    if (Math.abs(side) >= 12) return t;
+    for (const want of i % 2 ? [14, -14] : [-15, 15]) { const x = T0[0] + fwd * s + want * c, d = T0[1] + fwd * c - want * s; if (waters.every(w => w.sd(x, -d) > 13) && chasms.every(w => w.sd(x, -d) > 13)) return [x, d, ...t.slice(2)]; }
+    return t;
+  });
+  const tees = teeSpots.map((t, i) => {
     const x = t[0], z = -t[1], yaw = t[2] != null ? t[2] * Math.PI / 180 : Math.atan2(line[Math.min(6, line.length - 1)][0] - x, -(line[Math.min(6, line.length - 1)][1] - z));
     const hw = 3.6, hl = 5.2, c = Math.cos(yaw), s = Math.sin(yaw);
     const cor = [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(([u, v]) => [x + u * c + v * s, z + u * s - v * c]);
-    const o = finish({ poly: cor }); o.x = x; o.z = z; o.yaw = yaw; o.reach = 14; o.spec = { lift: t[3] || 0 };
+    const o = finish({ poly: cor }); o.x = x; o.z = z; o.yaw = yaw; o.fall = t[4] || 11; o.reach = 14; o.spec = { lift: t[3] ?? [2.2, 1.2, 0.4][i] ?? 0.4 };
     o.sd = (px, pz) => { const dx = px - x, dz = pz - z, u = Math.abs(dx * c + dz * s) - hw + 0.8, v = Math.abs(dx * s - dz * c) - hl + 0.8; return Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0) - 0.8; };
     return o;
   });
@@ -159,7 +173,7 @@ export function compileHole(spec, themeId) {
   // bounds: everything the player can see up close
   const bounds = { minX: 1e9, maxX: -1e9, minZ: 1e9, maxZ: -1e9 };
   const grow = (x, z, m) => { bounds.minX = Math.min(bounds.minX, x - m); bounds.maxX = Math.max(bounds.maxX, x + m); bounds.minZ = Math.min(bounds.minZ, z - m); bounds.maxZ = Math.max(bounds.maxZ, z + m); };
-  line.forEach(p => grow(p[0], p[1], corridor + 18)); tees.forEach(t => grow(t.x, t.z, 30));
+  line.forEach(p => grow(p[0], p[1], corridor + 18)); tees.forEach(t => grow(t.x, t.z, 34));
   for (const q in bounds) bounds[q] = Math.round(bounds[q]);
 
   // tile index: which shapes matter near a point
@@ -227,7 +241,11 @@ export function compileHole(spec, themeId) {
     let l = idx.greens[q];
     for (let i = 0; i < l.length; i++) { const g = l[i], v = g.sd(x, z); if (v < gsd) gsd = v; if (v < g.apron) h = lerp(g.surf(x, z), h, smoother(1.2, g.apron, v)); }
     l = idx.tees[q];
-    for (let i = 0; i < l.length; i++) { const t = l[i], v = t.sd(x, z); if (v < 9) h = lerp(t.h, h, smooth(0.4, 9, v)); }
+    if (l.length) { // neighbouring pads share the ground between them, and each pad itself stays dead flat
+      let sw = 0, sh = 0, k = 0;
+      for (let i = 0; i < l.length; i++) { const t = l[i], v = t.sd(x, z); if (v >= t.fall) continue; const a = 1 - smooth(0.4, t.fall, v), u = Math.max(v - 0.3, 1e-4), w = a / (u * u); sw += w; sh += w * t.h; if (a > k) k = a; }
+      if (k > 0) h = lerp(h, sh / sw, k);
+    }
     l = idx.bunkers[q];
     for (let i = 0; i < l.length; i++) {
       const s = l[i], v = s.sd(x, z), D = s.spec.depth ?? 1.1, lip = s.spec.pot ? 1.5 : 3; if (v > 3.5) continue;
@@ -311,7 +329,7 @@ const MIX = {
 };
 function plant(hole, spec, theme, seed, near, cellOf) {
   const r = rng(seed ^ 0x51ed), out = [], cell = new Map(), grove = makeNoise(seed + 5);
-  const conf = { count: theme === 'pines' ? 230 : theme === 'links' ? 90 : 85, gap: theme === 'pines' ? 5 : 6, in: theme === 'pines' ? 7 : 9, out: 60, mix: MIX[theme], ...(spec.woods || {}) };
+  const conf = { count: theme === 'pines' ? 335 : theme === 'links' ? 170 : 130, gap: theme === 'pines' ? 5 : 6, in: theme === 'pines' ? 7 : 9, out: 60, mix: MIX[theme], ...(spec.woods || {}) };
   const make = (x, z, kind, h, hero) => {
     const t = TREE[kind], H = h || lerp(t[0], t[1], r()), y = hole.heightAt(x, z);
     return { x, z, y, kind, h: H, r: H * t[2] * lerp(0.88, 1.12, r()), trunk: H * t[3], seed: Math.floor(r() * 1e6), hero: !!hero };
@@ -322,12 +340,12 @@ function plant(hole, spec, theme, seed, near, cellOf) {
   const heroes = out.length, B = hole.bounds, clear = (spec.clear || []).map(([x, d, rad]) => [x, -d, rad]);
   for (let tries = 0; out.length - heroes < conf.count && tries < conf.count * 60; tries++) {
     const x = lerp(B.minX, B.maxX, r()), z = lerp(B.minZ, B.maxZ, r()), q = cellOf(x, z), f = near('fairways', x, z, q), rd = hole.routeDist(x, z);
-    if (f < conf.in || rd > hole.corridor + 14) continue;
+    if (f < conf.in || rd > hole.corridor + (theme === 'pines' ? 32 : 14)) continue;
     const g = near('greens', x, z, q); if (g < conf.in + 5) continue;
     if (near('tees', x, z, q) < 8 || near('bunkers', x, z, q) < 5 || near('waters', x, z, q) < 4 || near('chasms', x, z, q) < 4) continue;
     // keep the tee shot's window open: no trees in a widening cone at the start of the hole
     let bad = false;
-    for (const t of hole.tees) { const dx = x - t.x, dz = z - t.z, c = Math.cos(t.yaw), s = Math.sin(t.yaw), fwd = dx * s - dz * c, side = Math.abs(dx * c + dz * s); if (fwd > -14 && fwd < 90 && side < 9 + fwd * 0.1) bad = true; }
+    for (const t of hole.tees) { const dx = x - t.x, dz = z - t.z, c = Math.cos(t.yaw), s = Math.sin(t.yaw), fwd = dx * s - dz * c, side = Math.abs(dx * c + dz * s); if (fwd > -14 && fwd < (spec.par === 3 ? Math.hypot(hole.green.x - t.x, hole.green.z - t.z) : 90) && side < 9 + fwd * 0.1) bad = true; }
     for (const c of clear) if (Math.hypot(x - c[0], z - c[1]) < c[2]) bad = true;
     if (bad) continue;
     const dens = 0.5 + 0.9 * grove(x / 34, z / 34); // clumps and gaps, never an even orchard

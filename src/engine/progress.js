@@ -1,5 +1,5 @@
 // What stars unlock. Colours are data so graphics can apply them directly.
-export const COURSE_NEED = [0, 6, 16]; // stars to open course 1, 2, 3
+export const COURSE_NEED = [0, 8, 22]; // stars to open course 1, 2, 3
 export const ITEMS = [
   { id: 'ball-white', type: 'ball', name: 'Classic white', need: 0, color: '#ffffff' },
   { id: 'ball-lemon', type: 'ball', name: 'Lemon', need: 3, color: '#f4e04d' },

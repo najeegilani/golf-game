@@ -1,0 +1,8 @@
+// node tools/shot.mjs out.png ["js to run before the picture"] [--w 412 --h 915 --q "tier=low" --wait ms --dpr 1] : one phone-size picture of the running game (starts its own server)
+import { createRequire } from 'module'; import { spawn } from 'child_process'; import path from 'path'; import { fileURLToPath } from 'url';
+const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); const a = process.argv.slice(2), opt = (k, d) => { const i = a.indexOf('--' + k); return i < 0 ? d : a.splice(i, 2)[1]; };
+const w = +opt('w', 412), h = +opt('h', 915), dpr = +opt('dpr', 1), wait = +opt('wait', 600), query = opt('q', ''), port = 8200 + (process.pid % 700), [out = 'shot.png', js] = a;
+const srv = spawn(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), 'serve.mjs'), port], { stdio: 'ignore' }); await new Promise(r => setTimeout(r, 400));
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+try { const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: true, isMobile: true }); p.on('console', m => { if (['error', 'warning'].includes(m.type())) console.log(m.type(), m.text()); }); p.on('pageerror', e => console.log('PAGE ERROR', e.stack));
+  await p.goto(`http://localhost:${port}/?${query}`); await p.waitForFunction(() => window.__game && window.__game.ready, null, { timeout: 90000 }); if (js) console.log(JSON.stringify(await p.evaluate(`(async()=>{const g=window.__game,api=g.api,s=g.state,sleep=t=>new Promise(r=>setTimeout(r,t));${js}})()`))); await p.waitForTimeout(wait); await p.screenshot({ path: out }); } finally { await b.close(); srv.kill(); }

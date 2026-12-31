@@ -2,7 +2,7 @@
 <resources>
   <string name="app_name">Long Shadow Golf</string>
   <string name="need_webview">The game could not start. Open the Play Store, update "Android System WebView" and Chrome, then try again.</string>
-  <color name="dusk">#17352c</color>
+  <color name="dusk">#17413f</color>
   <style name="Game" parent="@android:style/Theme.Material.NoActionBar">
     <item name="android:windowBackground">@drawable/splash</item>
     <item name="android:statusBarColor">@android:color/transparent</item>

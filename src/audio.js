@@ -252,7 +252,7 @@ export function createAudio(opts = {}) {
     sting(kind) { if (on()) (STING[kind] || STING.par)(); },
     ui(kind = 'tap') {
       if (kind === 'club') play('club', { v: 0.2, r: rnd(0.95, 1.08), send: 0.04 }); else if (kind === 'swipe') play('swipe', { v: 0.12, r: rnd(0.95, 1.1), send: 0 }); else if (kind === 'confirm') { play('tick', { v: 0.26, send: 0 }); play(mallet(69), { v: 0.2, send: 0.25, room: 'hall' }); play(mallet(74), { v: 0.24, at: 0.07, send: 0.3, room: 'hall' }); }
-      else if (kind === 'deny') { play(mallet(57), { v: 0.12, send: 0.1 }); play(mallet(56), { v: 0.1, at: 0.09, send: 0.1 }); } else if (kind === 'count') play(mallet(81), { v: 0.12, r: rnd(0.995, 1.005), send: 0.1 }); else play('tick', { v: 0.26, r: kind === 'back' ? 0.78 : kind === 'toggle' ? 1.22 : 1, send: 0 });
+      else if (kind === 'deny') { play(mallet(57), { v: 0.12, send: 0.1 }); play(mallet(56), { v: 0.1, at: 0.09, send: 0.1 }); } else if (kind === 'sweet') play('tick', { v: 0.13, r: 1.7, send: 0 }); else if (kind === 'count') play(mallet(81), { v: 0.12, r: rnd(0.995, 1.005), send: 0.1 }); else play('tick', { v: 0.26, r: kind === 'back' ? 0.78 : kind === 'toggle' ? 1.22 : 1, send: 0 });
     },
     ambience(a) { setAmbience(a || null); },
     /** Music for menus and flyovers: links, pines, mesa, or null to fade out. */

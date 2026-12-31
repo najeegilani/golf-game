@@ -4,7 +4,7 @@ export const CUP_R = 0.075;        // a touch bigger than real (0.054) so that i
 export const FLAG_H = 2.3;
 export const M2YD = 1.09361, M2FT = 3.28084;
 
-export const SURFACES = ['tee', 'fairway', 'semi', 'rough', 'deep', 'bunker', 'waste', 'fringe', 'green', 'path', 'water', 'ob'];
+export const SURFACES = ['tee', 'fairway', 'semi', 'rough', 'deep', 'bunker', 'waste', 'hazard', 'fringe', 'green', 'path', 'water', 'ob'];
 
 // Collision shape of each tree kind. Graphics draws trees to match.
 // base: height of the lowest foliage as a share of h. trunk: trunk radius as a share of h.

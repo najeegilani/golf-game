@@ -80,7 +80,7 @@ public class MainActivity extends Activity {
     web.setBackgroundColor(getColor(R.color.dusk));
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setMediaPlaybackRequiresUserGesture(false);
-    s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(100); s.setSupportZoom(false);
+    s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setTextZoom(textZoom()); s.setSupportZoom(false);
     web.setOverScrollMode(View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false);
     web.setHapticFeedbackEnabled(false);
     web.setOnLongClickListener(new View.OnLongClickListener() { @Override public boolean onLongClick(View v) { return true; } });
@@ -108,6 +108,10 @@ public class MainActivity extends Activity {
     web.loadUrl(HOME + (safe ? "?safe=1" : ""));
     ui.removeCallbacks(watch); ui.postDelayed(watch, 150);
   }
+
+  /** Follows the phone's font size, up to what the menus have room for. */
+  private int textZoom() { return Math.max(90, Math.min(130, Math.round(getResources().getConfiguration().fontScale * 100))); }
+  @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); if (web != null) web.getSettings().setTextZoom(textZoom()); }
 
   private WebResourceResponse serve(WebResourceRequest r) {
     Map<String, String> h = new HashMap<>(); h.put("Cache-Control", "no-store");

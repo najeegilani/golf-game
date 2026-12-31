@@ -25,6 +25,6 @@ export function createHaptics() {
       const S = { ace: [18, 0.6, 70, 0, 18, 0.7, 70, 0, 18, 0.8, 70, 0, 30, 1, 60, 0.6, 120, 0.3, 160, 0.12], eagle: [16, 0.6, 70, 0, 16, 0.75, 70, 0, 28, 1, 90, 0.35], birdie: [14, 0.55, 75, 0, 22, 0.85], par: [14, 0.45], bogey: [30, 0.22], star: [12, 0.6], unlock: [12, 0.4, 60, 0, 12, 0.6, 60, 0, 24, 0.9], record: [14, 0.5, 60, 0, 24, 0.85], roundEnd: [14, 0.5, 90, 0, 14, 0.5, 90, 0, 26, 0.8] };
       if (S[kind]) pattern(S[kind], 200);
     },
-    ui(kind = 'tap') { if (kind === 'swipe') return click(0.2, true); if (kind === 'confirm') return click(0.7, false); if (kind === 'deny') return pattern([10, 0.5, 45, 0, 10, 0.5], 60); if (kind === 'count') return this.tick(0.2); click(kind === 'club' ? 0.45 : 0.35, true); },
+    ui(kind = 'tap') { if (kind === 'swipe') return click(0.2, true); if (kind === 'confirm') return click(0.7, false); if (kind === 'sweet') { busy = now() + 40; return click(0.85, false); } if (kind === 'deny') return pattern([10, 0.5, 45, 0, 10, 0.5], 60); if (kind === 'count') return this.tick(0.2); click(kind === 'club' ? 0.45 : 0.35, true); },
   };
 }

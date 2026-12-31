@@ -1,0 +1,2 @@
+// Is a camera position inside or right beside a tree?
+export function inside(obs, hole, x, y, z, pad) { const L = obs && obs.near(x, z); if (!L) return false; for (const o of L) { const d = Math.hypot(x - o.x, z - o.z), dy = y - o.y; if (dy > o.h + 0.5) continue; if (d < (o.trunk || 0) + pad) return true; if (o.shape !== 'none' && dy > o.base - 0.4 && d < o.r + pad) return true; } return false; }
