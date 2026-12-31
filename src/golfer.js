@@ -1,7 +1,7 @@
 // The golfer: one skinned mesh, posed every frame by a small swing model (two-lever arms in a swing plane,
 // body turn, planted feet, inverse kinematics) so the club head always comes back to the ball.
 import * as THREE from 'three';
-import { patch } from './materials.js';
+import { CLUBS, clubGeometry, clubMaterial } from './gfx_gear.js';
 import { loadPerson, dressPerson } from './gfx_people.js';
 
 const V3 = THREE.Vector3, v = (x, y, z) => new V3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (a, b, x) => { const t = cl((x - a) / (b - a)); return t * t * (3 - 2 * t); }, D = Math.PI / 180;
@@ -9,11 +9,6 @@ const BONES = ['pelvis', 'spine', 'chest', 'head', 'uaL', 'faL', 'haL', 'uaR', '
 // proportions used until the first person is loaded (all swing poses were tuned on this body)
 const REF = {pelvis:[0,0.98,0],spine:[0,1.1,0],chest:[0,1.27,0],head:[0.005,1.535,0],uaL:[-0.005,1.445,-0.185],faL:[-0.005,1.217,-0.356],haL:[-0.005,1.0130000000000001,-0.509],thL:[0,0.935,-0.092],shL:[0.012,0.5,-0.105],ftL:[-0.012,0.085,-0.108],uaR:[-0.005,1.445,0.185],faR:[-0.005,1.217,0.356],haR:[-0.005,1.0130000000000001,0.509],thR:[0,0.935,0.092],shR:[0.012,0.5,0.105],ftR:[-0.012,0.085,0.108]};
 
-// ---- clubs: shaft length, lie (degrees), stance, ball position (toward target), plane of the shaft
-const CLUBS = {
-  driver: { L: 1.12, lie: 47, stance: .29, ball: .20, head: 'driver', w: 1 }, wood: { L: 1.06, lie: 50, stance: .26, ball: .13, head: 'wood', w: 1 }, hybrid: { L: 1.01, lie: 53, stance: .24, ball: .09, head: 'hybrid', w: 1 },
-  iron: { L: .95, lie: 57, stance: .215, ball: .04, head: 'iron', w: 1 }, wedge: { L: .89, lie: 61, stance: .17, ball: .0, head: 'wedge', w: .92 }, putter: { L: .86, lie: 70, stance: .15, ball: .05, head: 'putter', w: 1 },
-};
 // ---- poses. t: phase. th: arm lever, ka: club lever (0 = down at the ball, + = back side, - = target side)
 // al/ac: how far the arm and club planes lean, r: reach, pt/ct: pelvis and chest turn (+ = away from target), sb: side bend, fb: forward bend,
 // pz: weight shift (- = to target), py: height, hy/hp: head turn and pitch, el: right heel lift, kl/kr: knees in
@@ -58,22 +53,11 @@ function track(keys, t) { // monotone-ish Catmull-Rom through keyed poses
   for (const k of K) { const m1 = i ? (p2[k] - p0[k]) / (t2 - t0) * h : (p2[k] - p1[k]), m2 = i + 2 < n ? (p3[k] - p1[k]) / (t3 - t1) * h : 0; const u2 = u * u, u3 = u2 * u; o[k] = (2 * u3 - 3 * u2 + 1) * p1[k] + (u3 - 2 * u2 + u) * m1 + (3 * u2 - 2 * u3) * p2[k] + (u3 - u2) * m2; } return o;
 }
 
-function clubGeometry(kind) { // club space: shaft runs down -Y from the butt at the origin; the face looks to -Z (target); toe toward +X
-  const C = CLUBS[kind], L = C.L, geos = [], add = (g, c, rough = 0) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position.count, a = new Float32Array(n * 3), k = new THREE.Color(c); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); geos.push(g); return g; };
-  const lean = (90 - C.lie) * D; add(new THREE.CylinderGeometry(.0135, .0105, .27, 12).translate(0, -.135, 0), 0x23282b); add(new THREE.SphereGeometry(.0136, 12, 6), 0x23282b); add(new THREE.CylinderGeometry(.0068, .0050, L - .29, 8).translate(0, -.27 - (L - .29) / 2, 0), 0xc9d0d4); add(new THREE.CylinderGeometry(.0088, .0088, .03, 10).translate(0, -L + .035, 0), 0x1b1e20);
-  const hd = (g, c) => add(g.rotateZ(-lean).translate(0, -L, 0), c); // head modelled level, then tipped to the lie angle
-  if (kind === 'driver' || kind === 'wood' || kind === 'hybrid') { const s = { driver: 1, wood: .76, hybrid: .58 }[kind]; const g = new THREE.SphereGeometry(1, 28, 16); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y < 0) y *= .55; if (z < -.42) z = -.42 - (z + .42) * .06; p.setXYZ(i, x * .060 + .045, y * .036 + .022, z * .056 + .024); } g.scale(s, s, s); g.computeVertexNormals(); hd(g, kind === 'driver' ? 0xb4431f : 0x24494a); // persimmon driver
-    hd(new THREE.BoxGeometry(.070, .036, .003).translate(.045, .021, -.001).scale(s, s, s), 0xe9e4d8); hd(new THREE.BoxGeometry(.03, .004, .05).translate(.045, .001, .03).scale(s, s, s), 0xc79a4a); }
-  else if (kind === 'putter') { hd(new THREE.BoxGeometry(.100, .024, .020).translate(.012, .013, .004), 0xd4d9da); hd(new THREE.BoxGeometry(.044, .012, .038).translate(.012, .007, .032), 0xb4431f); hd(new THREE.BoxGeometry(.004, .002, .034).translate(.012, .0145, .032), 0xffffff); }
-  else { const sh = new THREE.Shape(); sh.moveTo(-.008, 0); sh.lineTo(.052, -.002); sh.quadraticCurveTo(.078, .004, .078, .030); sh.quadraticCurveTo(.076, .058, .060, .057); sh.lineTo(-.004, .026); sh.quadraticCurveTo(-.012, .012, -.008, 0); const loft = kind === 'wedge' ? 48 : 30; hd(new THREE.ExtrudeGeometry(sh, { depth: .008, bevelEnabled: true, bevelSize: .002, bevelThickness: .002, bevelSegments: 2, curveSegments: 8 }).translate(0, .002, -.004).rotateX(loft * D), 0xcfd5d8); }
-  let n = 0; geos.forEach((g) => { n += g.attributes.position.count; }); const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const a = new Float32Array(n * 3); let o = 0; for (const g of geos) { a.set(g.attributes[k].array, o); o += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, 3)); } return out;
-}
-
 export function createGolfer(scene, assets) {
   const group = new THREE.Group(); group.name = 'golfer'; group.visible = false; scene.add(group);
   // the body: bones in golfer space, posed absolutely; the parts of whoever plays hang on them
-  const rig = new THREE.Group(); group.add(rig); const J = {}, B = {}, F = {}, bones = BONES.map((n) => { const b = new THREE.Bone(); b.name = n; B[n] = b; rig.add(b); return b; }); let hs = 1, person = null, skel = null, outfit = null, wantId = null, kB = 0; const cacheP = new Map();
-  const clubMat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .32, metalness: .45 }), { key: 'club' }), club = new THREE.Mesh(new THREE.BufferGeometry(), clubMat); club.castShadow = true; club.frustumCulled = false; group.add(club); const clubGeos = {}; let kind = 'driver', C = CLUBS.driver;
+  const rig = new THREE.Group(); group.add(rig); const J = {}, B = {}, F = {}, bones = BONES.map((n) => { const b = new THREE.Bone(); b.name = n; B[n] = b; rig.add(b); return b; }); let hs = 1, person = null, skel = null, outfit = null, wantId = null, kB = 0; const cacheP = new Map(), recent = []; // the last two golfers stay loaded
+  const clubMat = clubMaterial(), club = new THREE.Mesh(new THREE.BufferGeometry(), clubMat); club.castShadow = true; club.frustumCulled = false; group.add(club); const clubGeos = {}; let kind = 'driver', C = CLUBS.driver;
   const setClub = (k) => { kind = CLUBS[k] ? k : 'iron'; C = CLUBS[kind]; club.geometry = clubGeos[kind] ||= clubGeometry(kind); };
 
   // ---- frames: rotation that carries the bind frame (a = along, b = side hint) onto the posed frame
@@ -171,9 +155,11 @@ export function createGolfer(scene, assets) {
     else { const s = ss(.3, .9, t) * out; p.fb += 9 * s; p.hp += 34 * s; p.py -= .012 * s; x.look = -.5 * s + Math.sin(t * 4.2) * .16 * s; } }
   const begin = (r, len) => { S.react = { name: r, t: 0, len }; };
   api = {
-    group, ground: null, address, setOutfit(o) { outfit = o; person?.setOutfit(o); },
+    group, ground: null, address, clubMat, club,
+    /** The ground under the hips, and the way the body looks (angle from +Z towards +X). */
+    bodyAt(o = v()) { o.copy(B.pelvis.position); o.y = 0; group.localToWorld(o); if (api.ground) o.y = api.ground(o.x, o.z); return o; }, headAt(o = v()) { return group.localToWorld(o.copy(B.head.position)); }, facing() { const f = v(1, 0, 0).applyQuaternion(group.quaternion); return Math.atan2(f.x, f.z); }, setOutfit(o) { outfit = o; person?.setOutfit(o); },
     /** Put another golfer on the course; keeps the pose. Resolves when they are standing there. */
-    async setGolfer(id) { S.ease = null; wantId = id; if (person?.id === id) return; if (!cacheP.has(id)) cacheP.set(id, loadPerson(assets, id).then((H) => (H ? dressPerson(assets, H) : null)).catch((e) => { console.error('golfer', id, e); return null; })); const p = await cacheP.get(id); if (!p) { cacheP.delete(id); return; } if (wantId !== id || person === p) return; if (person) { for (const m of person.meshes) rig.remove(m); } person = p; p.id = id; setRig(p.H.joints, p.H.fist); p.onMesh = (m) => { m.bind(skel, new THREE.Matrix4()); rig.add(m); }; for (const m of p.meshes) p.onMesh(m); p.setOutfit(outfit || {}); if (S.last) { const pr = S.mode === 'present'; api.address(...S.last); if (pr) api.present(); } else { fitClub(); pose(0); } },
+    async setGolfer(id) { S.ease = null; wantId = id; if (person?.id === id) return; if (!cacheP.has(id)) cacheP.set(id, ((as) => loadPerson(as, id).then((H) => (H ? dressPerson(as, H) : null)))(assets.scope ? assets.scope('golfer:' + id) : assets).catch((e) => { console.error('golfer', id, e); return null; })); const p = await cacheP.get(id); if (!p) { cacheP.delete(id); return; } if (wantId !== id || person === p) return; if (person) { for (const m of person.meshes) rig.remove(m); } person = p; p.id = id; recent.splice(0, recent.length, id, ...recent.filter((q) => q !== id)); for (const q of recent.splice(2)) if (assets.scope) { const o = cacheP.get(q); cacheP.delete(q); o?.then((x) => { if (x && x !== person && !cacheP.has(q)) { x.dispose(); assets.free('golfer:' + q); } }); } setRig(p.H.joints, p.H.fist); p.onMesh = (m) => { m.bind(skel, new THREE.Matrix4()); rig.add(m); }; for (const m of p.meshes) p.onMesh(m); p.setOutfit(outfit || {}); if (S.last) { const pr = S.mode === 'present'; api.address(...S.last); if (pr) api.present(); } else { fitClub(); pose(0); } },
     get person() { return person; }, gripWorld: (o = v()) => group.localToWorld(o.copy(grip)), dbg: {},
     setBackswing(t) { if (S.mode !== 'address') { if (!S.addressed) return; S.mode = 'address'; S.blend = 1; S.blendFrom = { ...cur }; } S.target = cl(t, 0, 1.1); }, setVisible(b) { group.visible = !!b; }, idle() { S.mode = S.addressed && S.mode === 'address' ? 'address' : 'idle'; S.target = 0; },
     strike({ power = 1, quality = 1 } = {}) { S.done?.(); if (S.mode !== 'address') S.mode = 'address'; const b = Math.max(S.bt, putting() ? .04 : .08); S.bt = b; S.top = b; S.peak = Math.max(b, S.peak || 0); S.from = backPose(b); S.power = power; S.t = 0; S.watch = 0; S.dur = putting() ? .08 + .2 * cl(b) : lerp(.075, .25, Math.sqrt(cl((b - .05) / .95))); S.mode = 'down'; return new Promise((r) => { S.done = r; }); },

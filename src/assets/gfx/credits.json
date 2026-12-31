@@ -458,5 +458,12 @@
   "author": "Najee and Claude",
   "licence": "Own work",
   "how": "Measured by gfx-dev/v2/sky.py"
+ },
+ {
+  "files": "thumb/*",
+  "title": "Pictures of golfers, outfits, clubs, balls and trails",
+  "author": "Najee and Claude",
+  "licence": "Own work",
+  "how": "Taken in the game by gfx-dev/v2/thumbs.sh; the golfers are credited above"
  }
 ]

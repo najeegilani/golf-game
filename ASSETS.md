@@ -1,6 +1,6 @@
 # Assets
 
-449 files, 209.83 MB. Written by tools/assets.mjs from the credits.json files.
+541 files, 211.19 MB. Written by tools/assets.mjs from the credits.json files.
 
 | Files | What | Author | Licence | Source | Size |
 |---|---|---|---|---|---|
@@ -106,6 +106,7 @@
 | gfx/sky/alpine_* (4) | Sky: Table Mountain 2 (Pure Sky) | Greg Zaal, Jarod Guest | CC0 | https://polyhaven.com/a/table_mountain_2_puresky. Turned, toned and packed by gfx-dev/v2/sky.py | 2.04 MB |
 | gfx/sky/garden_* (4) | Sky: Qwantani Dusk 2 (Pure Sky) | Greg Zaal, Jarod Guest | CC0 | https://polyhaven.com/a/qwantani_dusk_2_puresky. Turned, toned and packed by gfx-dev/v2/sky.py | 1.40 MB |
 | gfx/sky/sky.json (1) | Sky colours | Najee and Claude | Own work | Measured by gfx-dev/v2/sky.py | 0.00 MB |
+| gfx/thumb/* (92) | Pictures of golfers, outfits, clubs, balls and trails | Najee and Claude | Own work | Taken in the game by gfx-dev/v2/thumbs.sh; the golfers are credited above | 1.36 MB |
 | lib/basis/* (3) | Basis Universal texture transcoder | Binomial LLC | Apache-2.0 | https://github.com/BinomialLLC/basis_universal | 0.55 MB |
 | ui/coast.webp (1) | Map of the coast | Najee and Claude | Own work | Rendered from a generated height field by ui-dev/coast.py | 1.07 MB |
 | ui/road* (7) | Road of levels | Najee and Claude | Own work | Rendered from a generated height field by ui-dev/road.py | 4.23 MB |

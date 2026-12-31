@@ -3,6 +3,7 @@ import * as THREE from 'three';
 
 export const U = {
   uMs: { value: 0 }, // 1 when edges are smoothed by the screen, then leaves may have soft edges too
+  uFill: { value: 0 }, // a soft lamp beside the camera that only people see (start screen, locker)
   uTime: { value: 0 },
   uSunDir: { value: new THREE.Vector3(0.7, 0.25, -0.6).normalize() },
   uSunCol: { value: new THREE.Color(1, 0.8, 0.55) },

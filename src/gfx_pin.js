@@ -21,9 +21,10 @@ export class Pin {
     this.out = 0; this.outT = 0; this.nrm = new THREE.Vector3(0, 1, 0); this.wind = 0;
   }
   place(x, y, z, n) { this.g.position.set(x, y, z); this.nrm.set(n.x, n.y, n.z); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), this.nrm); this.cup.quaternion.copy(q); this.disc.quaternion.copy(q); this.cup.position.y = -.001; this.disc.position.y = .012; }
+  setCup(k) { this.k = k; this.cup.scale.set(k, 1, k); }
   setWind(speed, dir) { this.wind = speed; this.cloth.rotation.y = Math.atan2(Math.cos(dir), Math.sin(dir)); this.fw.value = Math.min(1, .15 + speed / 8); }
   update(cam, dt, hPx) { this.out += (this.outT - this.out) * Math.min(1, dt * 7); this.stick.visible = this.out < .97; this.stick.position.set(-this.out * .5, this.out * 1.0, 0); this.stick.rotation.z = this.out * .5;
-    const d = cam.position.distanceTo(this.g.position), px = 2 * Math.tan(cam.fov * Math.PI / 360) * d / hPx; const k = Math.max(1, px * 1.5 / .024); this.pole.scale.set(k, 1, k); const c = THREE.MathUtils.clamp(px * 17 / .62, 1, 7); this.cloth.scale.set(c, c, c); this.cloth.position.y = FLAG_H * (1 - c) + (c - 1) * .02; const far = d > 9; this.disc.visible = far; if (far) this.disc.scale.setScalar(Math.max(CUP_R, px * 1.8)); }
+    const d = cam.position.distanceTo(this.g.position), px = 2 * Math.tan(cam.fov * Math.PI / 360) * d / hPx; const k = Math.max(1, px * 1.5 / .024); this.pole.scale.set(k, 1, k); const c = THREE.MathUtils.clamp(px * 17 / .62, 1, 7); this.cloth.scale.set(c, c, c); this.cloth.position.y = FLAG_H * (1 - c) + (c - 1) * .02; const far = d > 9; this.disc.visible = far; if (far) this.disc.scale.setScalar(Math.max(CUP_R * (this.k || 1), px * 1.8)); }
 }
 export function teeMarkers(tee, H, color = 0xf2561d) {
   const g = new THREE.Group(); const m = patch(new THREE.MeshStandardMaterial({ color, roughness: .45 }), { key: 'std' }), geo = new THREE.SphereGeometry(.075, 18, 12); const s = Math.sin(tee.yaw || 0), c = Math.cos(tee.yaw || 0);

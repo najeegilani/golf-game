@@ -1,19 +1,14 @@
 // Ball, tracer, aim marks and short-lived effects. Everything pooled: two draws for all particles.
 import * as THREE from 'three';
 import { U, patch, rng, GLSL_ATMO } from './materials.js';
-import { BALL_R, CUP_R } from './engine/constants.js';
+import { BALL_R } from './engine/constants.js';
+import { ballMaterial } from './gfx_gear.js';
 
 const V = (p) => new THREE.Vector3(p.x, p.y, p.z);
-function dimples() { // normal-ish bump map for the ball
-  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 128);
-  for (let j = 0; j < 11; j++) { const v = (j + .5) / 11, s = Math.sin(v * Math.PI), n = Math.max(4, Math.round(24 * s)); for (let i = 0; i < n; i++) { const x = (i + (j & 1) * .5) / n * 256, y = v * 128; g.save(); g.translate(x, y); g.scale(1 / Math.max(.18, s), 1); const gr = g.createRadialGradient(0, 0, 0, 0, 0, 4.4); gr.addColorStop(0, '#777'); gr.addColorStop(.75, '#999'); gr.addColorStop(1, '#fff'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 4.4, 0, 7); g.fill(); g.restore(); } }
-  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t;
-}
-
 export class Ball {
   constructor(scene) {
-    const bump = dimples(); this.mat = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: .42, roughness: .34, bumpMap: bump, bumpScale: 1.2 }), { key: 'ball' });
-    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), this.mat); this.mesh.castShadow = true; this.mesh.frustumCulled = false; scene.add(this.mesh);
+    this.mat = ballMaterial();
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), this.mat); this.mesh.castShadow = true; this.mesh.frustumCulled = false; scene.add(this.mesh);
     // soft contact shade, slides along the sun when airborne
     this.blob = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, uniforms: { a: { value: .5 } }, vertexShader: 'varying vec2 v; void main(){ v = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float a; void main(){ float r = length(v); gl_FragColor = vec4(.02,.06,.07, a * smoothstep(1., .1, r)); }' })); this.blob.renderOrder = 6; scene.add(this.blob);
     // glint so that the ball can be found far away
@@ -36,16 +31,28 @@ export class Ball {
   }
 }
 
-class Trail { // camera-facing tapered ribbon
+export const KIND = ['ribbon', 'spray', 'ember', 'leaves', 'petals', 'smoke', 'snow', 'bolt', 'stars'];
+export class Trail { // camera-facing tapered ribbon, with its own weave for every kind of trail
   constructor(scene) {
     const N = this.N = 360; this.pts = []; const g = this.g = new THREE.BufferGeometry(); this.pos = new Float32Array(N * 6); this.dir = new Float32Array(N * 6); this.t = new Float32Array(N * 4); const I = [];
     for (let i = 0; i < N - 1; i++) I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); g.setIndex(I); const D = THREE.DynamicDrawUsage;
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(D)); g.setAttribute('dir', new THREE.BufferAttribute(this.dir, 3).setUsage(D)); g.setAttribute('t', new THREE.BufferAttribute(this.t, 2).setUsage(D));
-    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c1: { value: new THREE.Color('#ffd9a0') }, c2: { value: new THREE.Color('#ff9d5c') }, uPx: { value: .001 }, a: { value: 1 }, n: { value: 1 } },
-      vertexShader: `attribute vec3 dir; attribute vec2 t; uniform float uPx, n; varying vec2 v; void main(){ v = vec2(t.x / max(n, 1.), t.y); vec4 p = modelViewMatrix * vec4(position,1.); vec3 d = (viewMatrix * vec4(dir,0.)).xyz; vec2 s = normalize(vec2(-d.y, d.x) + 1e-5); float w = max(.028, -p.z * uPx * 1.9) * (.25 + .75 * v.x); p.xy += s * t.y * w; gl_Position = projectionMatrix * p; }`,
-      fragmentShader: `varying vec2 v; uniform vec3 c1, c2; uniform float a; void main(){ float e = 1. - abs(v.y); float core = smoothstep(.35, .8, e); vec3 c = mix(c2, c1, core); gl_FragColor = vec4(c, a * smoothstep(0., .5, e) * (.30 + .70 * v.x)); \n#include <colorspace_fragment>\n }` });
+    this.m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { c1: { value: new THREE.Color('#ffd9a0') }, c2: { value: new THREE.Color('#ff9d5c') }, uPx: { value: .001 }, a: { value: 1 }, n: { value: 1 }, k: { value: 0 }, uTime: U.uTime, wm: { value: 1 } },
+      vertexShader: `attribute vec3 dir; attribute vec2 t; uniform float uPx, n, k, uTime, wm; varying vec2 v; varying float s; void main(){ s = t.x; v = vec2(t.x / max(n, 1.), t.y); vec4 p = modelViewMatrix * vec4(position,1.); vec3 d = (viewMatrix * vec4(dir,0.)).xyz; vec2 sd = d.xy * -p.z + p.xy * d.z; vec2 q = normalize(vec2(-sd.y, sd.x) + 1e-6); float m = max(.028 * wm, -p.z * uPx * 1.9); float w = m * (.25 + .75 * v.x);
+        if (k == 5.) { w = m * (4.2 - 3.4 * v.x); p.xy += q * m * 1.5 * (1. - v.x) * sin(s * .22 + uTime * 1.3); } // smoke spreads as it ages
+        else if (k == 1.) w = m * (.5 + 1.6 * sin(v.x * 3.1416) * (1. - v.x) + .6 * v.x); else if (k == 2.) w *= 1.4 + .16 * sin(s * .45 - uTime * 9.) * v.x; else if (k == 7.) { float f = floor(uTime * 14.); float j = fract(sin(floor(s * .5) * 12.9898 + f * 78.233) * 43758.5453) - .5; p.xy += q * j * m * 2.6 * (1. - v.x * v.x) * step(.5, s); w *= 1.25; } else if (k == 3. || k == 4. || k == 6.) w *= .8;
+        p.xy += q * t.y * w; gl_Position = projectionMatrix * p; }`,
+      fragmentShader: `varying vec2 v; varying float s; uniform vec3 c1, c2; uniform float a, k, uTime; void main(){ float e = 1. - abs(v.y), core = smoothstep(.35, .8, e); vec3 c = mix(c2, c1, core); float o = smoothstep(0., .5, e) * (.30 + .70 * v.x);
+        if (k == 0.) c = mix(c, mix(c2, c1, v.x), .55); // colour runs from the tail to the ball
+        else if (k == 1.) { float b = sin(s * .9 + v.y * 5. - uTime * 3.) * sin(s * .37 + 2.); c = mix(c, vec3(1.), smoothstep(.5, .95, b) * .6); o *= .45 + .45 * v.x; }
+        else if (k == 2.) { c = mix(c2, c1, smoothstep(.2, .7, e * (.4 + .8 * v.x))); c = mix(c, vec3(1., .96, .8), smoothstep(.75, 1., e) * v.x); o *= .75 + .25 * sin(s * .4 - uTime * 14.); }
+        else if (k == 3. || k == 4. || k == 6.) o *= .55; else if (k == 5.) { c = mix(c2, c1, v.x); o = pow(max(e, 0.), 1.3) * (.14 + .66 * v.x * v.x); }
+        else if (k == 7.) { c = mix(c2, c1, smoothstep(.3, .6, e)); c = mix(c, vec3(1.), smoothstep(.7, .95, e)); o = smoothstep(0., .45, e) * (.35 + .65 * v.x) * (.75 + .25 * step(.3, fract(uTime * 9.))); }
+        else if (k == 8.) { float t = sin(s * .55 + uTime * 5.) * sin(s * .23 - uTime * 3.); c = mix(c, vec3(1.), smoothstep(.45, .9, t)); o *= .55 + .45 * t; }
+        gl_FragColor = vec4(c, a * o * smoothstep(0., .14, v.x)); \n#include <colorspace_fragment>\n }` });
     this.mesh = new THREE.Mesh(g, this.m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 8; this.mesh.visible = false; scene.add(this.mesh); this.fade = 0; this.live = false;
   }
+  style(it) { const u = this.m.uniforms; this.kind = it.kind || 'ribbon'; u.c1.value.set(it.color); u.c2.value.set(it.color2 || it.color); u.k.value = Math.max(0, KIND.indexOf(this.kind)); }
   start() { this.pts.length = 0; this.live = true; this.m.uniforms.a.value = 1; this.mesh.visible = false; }
   push(p) { const l = this.pts[this.pts.length - 1]; if (l && Math.hypot(p.x - l.x, p.y - l.y, p.z - l.z) < .06) return; if (this.pts.length >= this.N) { // thin out the oldest part
       this.pts = this.pts.filter((_, i) => i > this.N / 2 || i % 2 === 0); } this.pts.push({ x: p.x, y: p.y, z: p.z }); this.write(); }
@@ -89,12 +96,12 @@ export class FX {
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uSunCol: U.uSunCol, uSkyTop: U.uSkyTop },
       vertexShader: /* glsl */`attribute vec4 aP, aC, aR; varying vec4 vC; varying vec2 vU; varying float vS, vL; void main(){ vC = aC; vU = uv * 2. - 1.; vS = aR.z; vec3 l = vec3(position.xy * aP.w, 0.); l.y *= aR.w; vL = 1.;
         vec4 p = viewMatrix * vec4(aP.xyz, 1.);
-        if (aR.z > .5 && aR.z < 1.5 || aR.z > 2.5) { float cx = cos(aR.x), sx = sin(aR.x), cy = cos(aR.y), sy = sin(aR.y); vec3 w = vec3(l.x * cy, l.y * cx + l.x * sy * sx, l.y * sx - l.x * sy * cx); vec3 n = normalize(vec3(sy, -sx * cy, cx * cy)); vL = .55 + .6 * abs(n.x * .6 + n.y * .6); p = viewMatrix * vec4(aP.xyz + w, 1.); }
-        else if (aR.z > 1.5) { vec2 v = (viewMatrix * vec4(aR.xyw, 0.)).xy; float L = length(v); vec2 d = L > .01 ? v / L : vec2(0., 1.); vec2 q = position.xy * aP.w; q.y *= 1. + L * .55; p.xy += d * q.y + vec2(d.y, -d.x) * q.x; }
+        if (aR.z > .5 && aR.z < 1.5 || aR.z > 2.5 && aR.z < 4.5) { float cx = cos(aR.x), sx = sin(aR.x), cy = cos(aR.y), sy = sin(aR.y); vec3 w = vec3(l.x * cy, l.y * cx + l.x * sy * sx, l.y * sx - l.x * sy * cx); vec3 n = normalize(vec3(sy, -sx * cy, cx * cy)); vL = .55 + .6 * abs(n.x * .6 + n.y * .6); p = viewMatrix * vec4(aP.xyz + w, 1.); }
+        else if (aR.z > 1.5 && aR.z < 2.5) { vec2 v = (viewMatrix * vec4(aR.xyw, 0.)).xy; float L = length(v); vec2 d = L > .01 ? v / L : vec2(0., 1.); vec2 q = position.xy * aP.w; q.y *= 1. + L * .55; p.xy += d * q.y + vec2(d.y, -d.x) * q.x; }
         else { float a = aR.x; p.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * l.xy; }
         gl_Position = projectionMatrix * p; }`,
       fragmentShader: /* glsl */`varying vec4 vC; varying vec2 vU; varying float vS, vL; void main(){ float r = length(vU); float a; vec3 c = vC.rgb * vL;
-        if (vS < .5) a = pow(max(1. - r, 0.), 1.4); else if (vS < 1.5) { a = step(max(abs(vU.x), abs(vU.y)) + abs(vU.x * vU.y) * .5, .95); } else if (vS < 2.5) { a = smoothstep(1., .7, r); c += smoothstep(.5, .1, length(vU - vec2(-.3, .35))) * .5; } else if (vS < 3.5) a = 1.; else { float w = 1. - abs(vU.y); a = step(abs(vU.x), w * (.75 + .25 * vU.y)); }
+        if (vS < .5) a = pow(max(1. - r, 0.), 1.4); else if (vS < 1.5) { a = step(max(abs(vU.x), abs(vU.y)) + abs(vU.x * vU.y) * .5, .95); } else if (vS < 2.5) { a = smoothstep(1., .7, r); c += smoothstep(.5, .1, length(vU - vec2(-.3, .35))) * .5; } else if (vS < 3.5) a = 1.; else if (vS > 4.5) { vec2 q = abs(vU); a = smoothstep(.0, .5, max(0., 1. - r) * .30 / (q.x * q.y * 14. + .10) - .12); c = mix(c, vec3(1.), smoothstep(.35, 0., r) * .8); } else { float y = vU.y, w = (1. - y * y) * (.60 - .22 * y); a = step(abs(vU.x), w); c *= 1. - .28 * (1. - smoothstep(.0, .10, abs(vU.x))) ; c *= .88 + .24 * step(0., vU.x); }
         a *= vC.a; if (a < .01) discard; gl_FragColor = vec4(c, a); \n#include <colorspace_fragment>\n}` });
     this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 8; scene.add(this.mesh);
     this.rings = []; for (let i = 0; i < 5; i++) { const rm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new THREE.Color(1, 1, 1) } }, vertexShader: 'varying vec2 v; void main(){ v = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'varying vec2 v; uniform float t; uniform vec3 c; void main(){ float r = length(v); float a = 0.; for (int i = 0; i < 3; i++) { float q = t * (1. - float(i) * .24); a += smoothstep(.012 + .035 * t, 0., abs(r - q)) * step(.02, q) * (1. - float(i) * .3); } gl_FragColor = vec4(c, a * (1. - t) * .7); \n#include <colorspace_fragment>\n}' })); rm.visible = false; rm.renderOrder = 7; scene.add(rm); this.rings.push({ m: rm, t: 1, d: 1 }); }
@@ -114,6 +121,23 @@ export class FX {
   leafHit(p, kind) { const R = this.r, c = this.leafCols?.[kind] || this.pal.leaf; for (let i = 0; i < 26; i++) this.add({ x: p.x + (R() - .5) * .8, y: p.y + (R() - .5) * .8, z: p.z + (R() - .5) * .8, vx: (R() - .5) * 3, vz: (R() - .5) * 3, vy: R() * 1.5, s: .07 + R() * .08, st: 1.5, c: this.pick(c), sh: 4, L: 2.4 + R(), G: 2.2, dr: 1.8, fl: 1, w: 9 }); }
   cupDrop(p) { this.ring(p, .5, .7, 0xfff2d6); const R = this.r; for (let i = 0; i < 12; i++) { const a = R() * 6.283; this.add({ x: p.x + Math.cos(a) * .09, y: p.y + .02, z: p.z + Math.sin(a) * .09, vx: Math.cos(a) * .35, vz: Math.sin(a) * .35, vy: .7 + R() * .7, s: .03, c: 0xffe9bd, a: .8, sh: 0, L: .7, G: 1.5, w: 0 }); } }
   confetti(p, kind) { const R = this.r, cols = { ace: [0xffc44d, 0xfff3d6, 0xff7a3d, 0x2f8f86], eagle: [0xffc44d, 0xfff3d6, 0xff7a3d], birdie: [0xff7a3d, 0xfff3d6, 0x2f8f86] }[kind] || [0xff7a3d, 0xfff3d6, 0x2f8f86]; const n = kind === 'ace' ? 190 : kind === 'eagle' ? 130 : 80; for (let i = 0; i < n; i++) { const a = R() * 6.283, s = .4 + R() * 2.2; this.add({ x: p.x + Math.cos(a) * .15, y: p.y + .1, z: p.z + Math.sin(a) * .15, vx: Math.cos(a) * s, vz: Math.sin(a) * s, vy: 3.5 + R() * 4.2, s: .035 + R() * .035, st: 1.6, c: this.pick(cols), sh: 3, L: 3 + R() * 1.6, G: 3.4, dr: 1.3, fl: 1, w: 16, delay: kind === 'ace' ? R() * .7 : R() * .08 }); } }
+  /** Bits shed by the ball in flight. px: metres per pixel at the ball, so that they stay readable from the tee. */
+  shed(p, kind, c1, c2, px = .001, m = 1) { const R = this.r, j = (k) => (R() - .5) * k, l = this.lastShed; const d = l ? Math.hypot(p.x - l.x, p.y - l.y, p.z - l.z) : 9; const far = Math.max(1, px * 5 / .05), gap = .8 / Math.max(1, m * m) * { spray: .5, ember: .55, leaves: 1.3, petals: 1.0, smoke: 1e9, snow: .7, bolt: 1.4, stars: .9 }[kind] * far; if (!(d > gap)) return; this.lastShed = { x: p.x, y: p.y, z: p.z }; const f = (s) => Math.max(s * m, px * 100 * s), col = R() < .5 ? c1 : c2; const w = .12 * far * m, at = { x: p.x + j(w), y: p.y + j(w), z: p.z + j(w) }; const g = far * m;
+    if (kind === 'spray') for (let i = 0; i < 2; i++) this.add({ ...at, x: at.x + j(w), vx: j(.8 * g), vz: j(.8 * g), vy: j(.6 * g), s: f(.022 + R() * .03), c: R() < .4 ? 0xffffff : col, a: .85, sh: 0, L: .55 + R() * .4, G: 1.6 * g, dr: 1, w: 0, fi: .8 });
+    else if (kind === 'ember') this.add({ ...at, vx: j(.5 * g), vz: j(.5 * g), vy: (.2 + R() * .7) * g, s: f(.03 + R() * .03), gr: -.015 * g, c: R() < .3 ? 0xfff0c0 : col, a: 1, sh: 0, L: .7 + R() * .7, G: -.3 * g, dr: 1.2, fl: g < 2 ? 1 : 0, w: 0, fi: .7 });
+    else if (kind === 'leaves') this.add({ ...at, vx: j(.7 * g), vz: j(.7 * g), vy: j(.4 * g), s: f(.075 + R() * .04), st: 1.7, c: col, sh: 4, L: 1.3 + R() * .8, G: 1.3 * g, dr: 1.6, w: 8, fi: .35 });
+    else if (kind === 'petals') this.add({ ...at, vx: j(.6 * g), vz: j(.6 * g), vy: j(.4 * g), s: f(.055 + R() * .03), st: 1.15, c: col, sh: 4, L: 1.5 + R() * .9, G: .8 * g, dr: 1.8, w: 7, fi: .35 });
+    else if (kind === 'snow') this.add({ ...at, vx: j(.4 * g), vz: j(.4 * g), vy: j(.3 * g), s: f(.03 + R() * .025), c: R() < .6 ? 0xffffff : col, a: .95, sh: 0, L: 1.2 + R() * .8, G: .5 * g, dr: 1.5, w: 0, fi: .5 });
+    else if (kind === 'bolt') { const a = R() * 6.28; this.add({ ...at, vx: Math.cos(a) * 3 * g, vz: Math.sin(a) * 3 * g, vy: j(5 * g), s: f(.014), c: R() < .5 ? 0xffffff : c2, sh: 2, L: .16 + R() * .12, G: 0, fi: .6 }); }
+    else if (kind === 'stars') this.add({ ...at, vx: j(.3 * g), vz: j(.3 * g), vy: j(.3 * g), s: f(.07 + R() * .09), c: col, a: 1, sh: 5, L: .7 + R() * .9, G: .25 * g, dr: 1.5, w: 1.4, fi: .8 }); }
+  /** What a club set does at contact, on top of turf and sand. Over in well under a second. */
+  strike(p, yaw, pw = 1, q = 1, kind = 'none') { const R = this.r, j = (k) => (R() - .5) * k, fx = Math.sin(yaw), fz = -Math.cos(yaw), k = (.45 + .55 * pw) * (.6 + .4 * q), o = { x: p.x, y: p.y + .03, z: p.z }; const fan = (n, sp, side, up, f) => { for (let i = 0; i < n * k; i++) { const s = (.3 + R() * .7) * sp * k, t = j(side); this.add({ ...o, vx: fx * s + fz * t, vz: fz * s - fx * t, vy: R() * up * k, ...f(i) }); } }; const flash = (c, s, a = .8, L = .13) => this.add({ ...o, s, c, a, sh: 0, L, G: 0, w: 0, fi: 1 }), pk = (a) => a[(R() * a.length) | 0];
+    if (kind === 'spark') { flash(0xffd9a0, .34); fan(34, 7, 4, 3.4, () => ({ s: .010 + R() * .008, c: pk([0xfff3c4, 0xffb648, 0xff7a2a]), sh: 2, L: .22 + R() * .35, G: 7, fi: .6 })); }
+    else if (kind === 'bolt') { flash(0xffffff, .5, .9, .09); flash(0xbfd0ff, .9, .35, .2); this.ring(p, .9 * k, .32, 0xfff3a0); fan(26, 9, 12, 5, () => ({ s: .009 + R() * .006, c: pk([0xffffff, 0xeaff4d, 0x9fb4ff]), sh: 2, L: .10 + R() * .16, G: 0, dr: 3, fi: .5 })); }
+    else if (kind === 'ember') { flash(0xffa050, .4, .6, .2); fan(30, 2.6, 1.8, 2.2, () => ({ s: .022 + R() * .022, gr: -.02, c: pk([0xffd9a0, 0xff8a3a, 0xe0412f]), sh: 0, L: .45 + R() * .5, G: -.8, dr: 1.8, fl: 1, w: 0, fi: .7 })); }
+    else if (kind === 'petal') { fan(26, 3.0, 2.4, 2.6, () => ({ s: .032 + R() * .022, st: 1.15, c: pk([0xffffff, 0xffd1df, 0xf79ab8, 0xbcd0f4]), sh: 4, L: .8 + R() * .7, G: 1.6, dr: 2.2, fl: 1, w: 9 })); }
+    else if (kind === 'frost') { flash(0xdff6ff, .5, .55, .22); this.ring(p, .7 * k, .4, 0xdff6ff); fan(30, 4.5, 3, 3, () => ({ s: .016 + R() * .022, st: 1.8, c: pk([0xffffff, 0xbfe6f5, 0x7fd1ee]), sh: 1, L: .35 + R() * .4, G: 5, w: 18, fi: .5 })); fan(8, 1.5, 1.4, .8, () => ({ s: .14 + R() * .12, gr: .7, c: 0xeefaff, a: .22, sh: 0, L: .5 + R() * .3, G: 0, dr: 2, w: 1, fi: 1 })); }
+    else if (kind === 'gold') { flash(0xffe9b0, .55, .7, .18); this.ring(p, .8 * k, .45, 0xffd86b); fan(30, 4, 2.6, 3.2, () => ({ s: .05 + R() * .06, c: pk([0xffd86b, 0xfff3c4, 0xe3a51c]), sh: 5, L: .4 + R() * .55, G: 3, dr: 1, w: 2, fi: .7 })); } }
   update(dt) {
     dt = Math.min(dt, .05); let n = 0; const A = this.a.array, B = this.b.array, C = this.c.array, W = U.uWind.value; const keep = [];
     for (const q of this.p) { if (q.delay > 0) { q.delay -= dt; keep.push(q); continue; } q.t += dt; if (q.t > q.L) continue; keep.push(q); if (!q.still) { q.vy -= q.G * dt; const k = Math.exp(-q.dr * dt); q.vx *= k; q.vz *= k; if (q.dr) q.vy *= Math.exp(-q.dr * .6 * dt); if (q.fl) { q.vx += (Math.sin(q.t * 5 + q.rx) * 1.6 + W.x * W.z) * dt; q.vz += (Math.cos(q.t * 4 + q.ry) * 1.6 + W.y * W.z) * dt; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.rx += q.wx * dt; q.ry += q.wy * dt; q.s += q.gr * dt; if (q.rest || q.fl) { const gy = this.heightAt ? this.heightAt(q.x, q.z) + q.s * .3 : -1e9; if (q.y < gy && q.vy < 0) { q.y = gy; q.still = 1; q.rx = 1.45; q.ry = 0; } } }

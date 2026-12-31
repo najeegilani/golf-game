@@ -62,9 +62,18 @@ float gSandN; float gSand; float gGrassy; float gSheen; vec2 gNrm; vec3 gNrmW; f
 #ifdef GROUND_TEX
 precision highp sampler2DArray; uniform highp sampler2DArray tD, tN;
 // layers: 0 rough 1 fescue 2 fairway 3 green 4 sand 5 rock 6 gravel 7 litter
-vec4 gd(vec2 p, vec2 dx, vec2 dy, float l, float s, inout vec2 nn){ vec2 u = p / s; vec4 c = textureGrad(tD, vec3(u, l), dx / s, dy / s); vec3 n = textureGrad(tN, vec3(u, l), dx / s, dy / s).xyz; nn = n.xy * 2. - 1.; return vec4(c.rgb * 2.5, n.z); }
+float gDist; // how far away this bit of ground is; close-up detail is only read where it can be seen
+#if GQ == 0
+vec4 gd(vec2 p, vec2 dx, vec2 dy, float l, float s, inout vec2 nn){ vec3 c = textureGrad(tD, vec3(p / s, l), dx / s, dy / s).rgb; nn = vec2(0.); return vec4(c * 2.5, clamp(c.g * 1.25, 0., 1.)); }
+#else
+vec4 gd(vec2 p, vec2 dx, vec2 dy, float l, float s, inout vec2 nn){ vec2 u = p / s; vec4 c = textureGrad(tD, vec3(u, l), dx / s, dy / s); vec3 n = vec3(.5); float far = GFAR * max(1., s * .3); if (gDist < far) { n = mix(textureGrad(tN, vec3(u, l), dx / s, dy / s).xyz, n, smoothstep(far * .7, far, gDist)); } nn = n.xy * 2. - 1.; return vec4(c.rgb * 2.5, n.z); }
+#endif
 float covr(float d, float aa){ float w = min(aa, fwidth(d) * .75 + .008); return smoothstep(-w, w, d); }
-vec4 gd2(vec2 p, vec2 dx, vec2 dy, float l, float s, float k, inout vec2 nn){ vec2 n1, n2; vec4 a = gd(p, dx, dy, l, s, n1); mat2 r = mat2(.36, .933, -.933, .36); vec4 b = gd(r * p + 3.7, r * dx, r * dy, l, s * 1.43, n2); n2 = n2 * r; float m = smoothstep(.25, .75, k + (b.a - a.a) * .8); nn = mix(n1, n2, m); return mix(a, b, m); }
+#if GQ == 0
+vec4 gd2(vec2 p, vec2 dx, vec2 dy, float l, float s, float k, inout vec2 nn){ vec4 a = gd(p, dx, dy, l, s, nn); a.rgb = mix(a.rgb, vec3(1.), .7 * smoothstep(12., 34., gDist)); return a; }
+#else
+vec4 gd2(vec2 p, vec2 dx, vec2 dy, float l, float s, float k, inout vec2 nn){ vec2 n1, n2; vec4 a = gd(p, dx, dy, l, s, n1); mat2 r = mat2(.36, .933, -.933, .36); float kf = 1. - smoothstep(GFAR * .4, GFAR * .6, gDist); a.rgb = mix(vec3(1.), a.rgb, .3 + .7 * kf); /* one picture side by side shows as a pattern from afar, so it fades */ if (kf <= 0.) { nn = n1; return a; } vec4 b = gd(r * p + 3.7, r * dx, r * dy, l, s * 1.43, n2); n2 = n2 * r; float m = smoothstep(.25, .75, k + (b.a - a.a) * .8) * kf; nn = mix(n1, n2, m); return mix(a, b, m); }
+#endif
 #endif
 `;
 const TERRAIN_COLOR = /* glsl */`
@@ -182,7 +191,11 @@ const TERRAIN_COLOR2 = /* glsl */`
   vec4 A = texture2D(uA, uvS), B = texture2D(uB, uvS); if (outside > 0.) { A -= outside; B.xz -= outside; }
   float dist = length(vWP - uCam), px = max(length(dPx) + length(dPy), .004);
   vec4 n1 = texture2D(uNoise, P * .0043), n2 = texture2D(uNoise, P * .031), n3 = texture2D(uNoise, P * .23);
-  n1 = mix(n1, texture2D(uNoise, rot2(P, 1.1) * .00113), .30 + .45 * smoothstep(150., 700., dist)); n2 = mix(n2, vec4(.5), smoothstep(90., 420., dist) * .8); n3 = mix(n3, vec4(.5,.5,.5,.42), smoothstep(60., 200., dist));
+  gDist = dist;
+  #if GQ > 0
+  n1 = mix(n1, texture2D(uNoise, rot2(P, 1.1) * .00113), .30 + .45 * smoothstep(150., 700., dist));
+  #endif
+  n2 = mix(n2, vec4(.5), smoothstep(90., 420., dist) * .8); n3 = mix(n3, vec4(.5,.5,.5,.42), smoothstep(60., 200., dist));
   float aa = px * .6 + .010, nearD = 1. - smoothstep(25., 90., dist); gNrm = vec2(0.); gNrmW = vec3(0.); gRockN = 0.; vec2 nn = vec2(0.), nt = vec2(0.);
   #define COV(d) covr(d, aa)
   float far0 = max(A.x, max(A.y, A.w)), steep = 1. - vWN.y, deep = smoothstep(-5., -20., far0), tk = n2.g * .5 + n3.r * .5;
@@ -193,11 +206,14 @@ const TERRAIN_COLOR2 = /* glsl */`
   float lit = smoothstep(-20., -40., far0) * uFarTint * smoothstep(.3, .6, n1.g + .25) * (1. - uDesert);
   // ---- uncut grass, wispy fescue, woodland floor
   vec4 t; vec3 col; float grassy = 1., sheen = .8, H = .5;
-  float mown = max(max(A.x, A.y), A.w); wsD = min(wsD, -(mown + .9 + (n3.b - .5) * .5)); float hard = max(A.z, max(B.x, wsD));
-  { vec4 r = gd2(P, dPx, dPy, 0., 2.4, n3.g, nn); vec3 rc = mix(cRough, cRough2, clamp(n1.r * 1.5 - .35 + (n2.g - .5) * .7, 0., 1.)); vec3 c0 = rc * r.rgb; H = r.a; gNrm = nn;
+  float mown = max(max(A.x, A.y), A.w); wsD = min(wsD, -(mown + .9 + (n3.b - .5) * .5)); float inside = max(mown, A.z - .3), solid = .55 + aa * 1.5; float hard = max(A.z, max(B.x, wsD));
+  col = cRough; if (inside < solid) { vec4 r = gd2(P, dPx, dPy, 0., 2.4, n3.g, nn); vec3 rc = mix(cRough, cRough2, clamp(n1.r * 1.5 - .35 + (n2.g - .5) * .7, 0., 1.)); vec3 c0 = rc * r.rgb; H = r.a; gNrm = nn;
     if (dryK > .01) { vec4 f = gd2(P + 7., dPx, dPy, 1., 2.4, n3.r, nt); float m = smoothstep(-.12, .12, dryK - .5 + (f.a - r.a) * .5 + (n3.b - .5) * .3); c0 = mix(c0, mix(cDry, cRough2, .12 + .3 * n2.b) * f.rgb, m); gNrm = mix(gNrm, nt, m); H = mix(H, f.a, m); }
     if (lit > .01) { vec4 f = gd2(P + 3., dPx, dPy, 7., 2.4, n3.b, nt); float m = smoothstep(-.15, .15, lit - .5 + (n2.r - .5) * .8 + (f.a - H) * .3); c0 = mix(c0, cUnder * (.7 + .5 * n2.r) * f.rgb, m); gNrm = mix(gNrm, nt, m); grassy *= 1. - m; H = mix(H, f.a, m); }
+    
+  #if GQ > 0
     float mf = smoothstep(18., 70., dist) * (1. - smoothstep(350., 900., dist)); vec4 m1 = texture2D(uNoise, P * .19), m2 = texture2D(uNoise, rot2(P, .5) * .073); float tuftN = m1.g * .55 + m2.b * .25 + m2.g * .35; c0 *= mix(1., .62 + .68 * tuftN, mf * .95); c0 = mix(c0, rc * .82, mf * dryK * smoothstep(.52, .74, m2.g * .6 + m1.b * .45) * .55);
+  #endif
     c0 *= (.86 + .28 * n2.b) * (1. - deep * .06); col = c0; }
   // ---- distant woodland: crowns seen from above, lit from the sun side
   if (wood > .001) {
@@ -207,8 +223,8 @@ const TERRAIN_COLOR2 = /* glsl */`
   // ---- mown grass: first cut, fairway lanes, tee, collar and green
   float jag = (H - .5) * .22 + (n3.b - .5) * .10; float gr0 = step(0., A.y);
   float cut1 = COV(max(A.x + 1.7, max(A.w + 1.1, A.y + 1.25)) + jag * 1.6), fw = COV(A.x + jag * .5), te = COV(A.w + jag * .3), fr = COV(A.y + 1.15 + jag * .4), gr = COV(A.y + jag * .12);
-  if (cut1 > .001) {
-    vec4 f = gd2(P, dPx, dPy, 2., 1.1, n3.g, nn); float w1 = uMow.x, cr = B.w / w1, fl = max(fwidth(cr), .02);
+  if (cut1 > .001 && A.z < solid + .8) {
+    vec4 f = vec4(1.); if (A.y < solid) f = gd2(P, dPx, dPy, 2., 1.1, n3.g, nn); float w1 = uMow.x, cr = B.w / w1, fl = max(fwidth(cr), .02);
     float lane = smoothstep(-fl, fl, abs(fract(cr * .5) - .5) - .25) * 2. - 1.; vec2 q = rot2(P, uMow.z); float cq = q.x / w1, fq = max(fwidth(cq), .02), lane2 = smoothstep(-fq, fq, abs(fract(cq * .5) - .5) - .25) * 2. - 1.;
     float pat = mix(lane, (lane + lane2) * .5, uMow.y) * (1. - smoothstep(.25, .6, fl)); vec2 along = normalize(vec2(uSunDir.x, uSunDir.z) + 1e-4);
     vec3 fair = mix(cFair, cFair2, clamp(n1.r * .8 + n2.g * .5 - .15, 0., 1.)); fair = mix(fair, cDry, uDry * .42 * smoothstep(.46, .85, n1.g * .5 + n2.r * .35 + n3.r * .25)); fair *= .93 + .14 * n2.b;
@@ -240,7 +256,8 @@ const TERRAIN_COLOR2 = /* glsl */`
     col = mix(col, sand, sd); gNrm = mix(gNrm, nn * .8 * nearD, sd); grassy *= 1. - sd; sheen *= 1. - sd; }
   gSand = sd;
   // ---- play leaves marks: grain and clippings at every scale, thin spots, divots filled with sand and seed, a worn tee
-  { float cutK = max(max(fw, te), cut1 * .8) * (1. - max(gr, sd)), nd = 1. - smoothstep(30., 80., dist);
+  #if GQ > 0
+  if (dist < 260.) { float cutK = max(max(fw, te), cut1 * .8) * (1. - max(gr, sd)), nd = 1. - smoothstep(30., 80., dist);
     vec4 k1 = texture2D(uNoise, P * .41), k2 = texture2D(uNoise, rot2(P, .7) * 1.13), k3 = texture2D(uNoise, rot2(P, 1.9) * 3.7);
     float mott = (k1.g - .5) * .55 + (k2.g - .5) * .5 * (1. - smoothstep(25., 70., dist)) + (k3.r - .5) * .42 * (1. - smoothstep(7., 22., dist)); col *= 1. + mott * (cutK * .60 + gr * .30) * (1. - smoothstep(120., 260., dist));
     float thin = smoothstep(.60, .78, k1.b * .5 + k2.b * .3 + n2.r * .3) * cutK * nd; col = mix(col, col * vec3(1.18, 1.06, .76), thin * .38);
@@ -248,6 +265,7 @@ const TERRAIN_COLOR2 = /* glsl */`
     if (cutK > .3 && nd > .01) { float cs = mix(3.4, 1.15, te); vec2 cq = P / cs, id = floor(cq), hq = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5); float hz = fract(hq.x * 7.31 + hq.y * 3.7); if (hz < mix(.20, .17, te)) { vec2 o = (fract(cq) - (.3 + .4 * hq)) * cs; float a = uMow.z * 0. + (hq.x - .5) * .7; o = vec2(cos(a) * o.x - sin(a) * o.y, sin(a) * o.x + cos(a) * o.y); float L = .075 + .06 * hq.y; float e = length(o / vec2(.042 + .02 * hq.x, L)) + (k3.g - .5) * .7 + (H - .5) * .3; float dv = (1. - smoothstep(.75, 1.05, e)) * nd * cutK; vec3 soil = mix(vec3(.105, .070, .042), cSand * .75, step(.5, hq.y) * .7) * (.7 + .7 * k3.b); col = mix(col, soil, dv * .92); float rim = smoothstep(1.6, 1.1, e) * (1. - dv) * nd * cutK; col = mix(col, col * vec3(1.18, 1.05, .70), rim * .5); gNrm += o * -6. * dv; grassy *= 1. - dv; } }
     float worn2 = te * smoothstep(.52, .72, n3.g * .45 + k1.r * .55) * nd; col = mix(col, col * vec3(1.18, .98, .66), worn2 * .45);
   }
+  #endif
   // ---- wet ground at the water's edge
   float wet = smoothstep(-1.4, .3, B.z + jag * 2.); col = mix(col, col * vec3(.52, .50, .46), wet * .85); grassy *= 1. - wet;
   // slope reader on the green
@@ -273,7 +291,7 @@ export function dropGround() { for (const b of before) { b.d.dispose(); b.n.disp
 export async function loadGround(assets, theme = {}) {
   const rockId = theme.rockTex && assets.has?.('gfx/ground/' + theme.rockTex + '_d.ktx2') ? theme.rockTex : 'rock'; if (arrays && (arrays.rockId === rockId || !theme.ground)) return arrays; const A = assets.scope ? assets.scope('ground') : assets, L = ['rough', 'fescue', 'fairway', 'green', 'sand', rockId, 'gravel', 'litter']; const all = await Promise.all(['_d', '_n'].map((s) => Promise.all(L.map((n) => A.texture('gfx/ground/' + n + s + '.ktx2', { srgb: false, repeat: true, array: true })))));
   if (all.flat().some((t) => !t?.mipmaps?.length)) return null;
-  const o = { repeat: true, aniso: 6 }, made = { d: joinTiles(all[0], o), n: joinTiles(all[1], o), rockId }; assets.free?.('ground'); if (arrays) before.push(arrays); return (arrays = made);
+  const o = { repeat: true, aniso: { low: 1, medium: 3, high: 6 }[assets.tier] || 3 }, made = { d: joinTiles(all[0], o), n: joinTiles(all[1], o), rockId }; assets.free?.('ground'); if (arrays) before.push(arrays); return (arrays = made);
 }
 const TERRAIN_NORMAL = /* glsl */`
 { vec2 dd = vec2(dFdx(gSandN), dFdy(gSandN)) * gSand; normal = normalize(normal - vec3(dd * .22, 0.)); }
@@ -289,7 +307,7 @@ const TERRAIN_SUN = /* glsl */`{
   reflectedLight.directDiffuse += directLight.color * diffuseColor.rgb * vec3(1.05, 1.0, .55) * graz * into * gGrassy * gSheen * .22;
 }`;
 
-export function makeTerrainMaterial(theme, maps, withCup) {
+export function makeTerrainMaterial(theme, maps, withCup, tier = 'medium') {
   const C = (h) => ({ value: new THREE.Color(h) }), p = theme.ground;
   const uniforms = withCup ? makeTerrainMaterial.shared : (makeTerrainMaterial.shared = {});
   if (!withCup) Object.assign(uniforms, {
@@ -298,11 +316,11 @@ export function makeTerrainMaterial(theme, maps, withCup) {
     uMow: { value: new THREE.Vector4(p.mowWidth, p.mowCross, p.mowAngle, p.mowContrast) }, uGrid: { value: 0 }, uDry: { value: p.dryness }, uCup: { value: new THREE.Vector3() }, uFarTint: { value: p.farTint }, uHalo: { value: 0 }, uWood: { value: p.wood ? 1 : 0 }, uDesert: { value: p.desert ? 1 : 0 }, cW1: C(p.wood?.[0] || 0), cW2: C(p.wood?.[1] || 0), cW3: C(p.wood?.[2] || 0),
     tD: { value: arrays?.d || null }, tN: { value: arrays?.n || null },
   });
-  const V2 = !!arrays;
-  return patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), {
-    key: 'terrain' + (V2 ? 2 : '') + (withCup ? 'cup' : ''), baked: true, uniforms, fPars: (V2 ? '#define GROUND_TEX\n' : '') + TERRAIN_PARS,
-    fColor: (withCup ? 'if (distance(vWP.xz, uCup.xz) < uCup.y) discard;' : '') + (V2 ? TERRAIN_COLOR2 : TERRAIN_COLOR), fNormal: V2 ? TERRAIN_NORMAL2 : TERRAIN_NORMAL, sun: TERRAIN_SUN,
-  });
+  const V2 = !!arrays, pars = (t) => (V2 ? `#define GROUND_TEX\n#define GQ ${{ low: 0, medium: 1, high: 2 }[t] ?? 1}\n#define GFAR ${{ low: 1, medium: 55, high: 110 }[t] ?? 55}.\n` : '') + TERRAIN_PARS;
+  const o = { key: 'terrain', baked: true, uniforms, fPars: pars(tier),
+    fColor: (withCup ? 'if (distance(vWP.xz, uCup.xz) < uCup.y) discard;' : '') + (V2 ? TERRAIN_COLOR2 : TERRAIN_COLOR), fNormal: V2 ? TERRAIN_NORMAL2 : TERRAIN_NORMAL, sun: TERRAIN_SUN }, m = patch(new THREE.MeshLambertMaterial({ color: 0xffffff }), o);
+  /** How much close-up detail is read for every bit of ground. */
+  m.setTier = (t) => { o.fPars = pars(t); const k = 'gfx:terrain' + (V2 ? t : 'plain') + (withCup ? ':cup' : ''); m.customProgramCacheKey = () => k; m.needsUpdate = true; }; m.setTier(tier); return m;
 }
 
 const idxCache = {};
@@ -317,7 +335,7 @@ function gridIndex(n) { // n cells + skirt ring
 export async function buildTerrain(hole, maps, theme, tier, budget) {
   const b = maps.b, H = hole.heightAt, CH = 48, pad = 3;
   const group = new THREE.Group(); group.name = 'terrain';
-  const mat = makeTerrainMaterial(theme, maps, false), matCup = makeTerrainMaterial(theme, maps, true), shared = makeTerrainMaterial.shared;
+  const mat = makeTerrainMaterial(theme, maps, false, tier), matCup = makeTerrainMaterial(theme, maps, true, tier), shared = makeTerrainMaterial.shared;
   const x0 = Math.floor(b.x0 / CH) - pad, x1 = Math.ceil(b.x1 / CH) + pad, z0 = Math.floor(b.z0 / CH) - pad, z1 = Math.ceil(b.z1 / CH) + pad;
   const chunks = new Map(); const fine = tier === 'low' ? 48 : 64, mid = tier === 'low' ? 24 : 32;
   for (let cz = z0; cz < z1; cz++) for (let cx = x0; cx < x1; cx++) {
@@ -345,7 +363,7 @@ export async function buildTerrain(hole, maps, theme, tier, budget) {
     await budget();
   }
   group.userData.box = { x0: x0 * CH, x1: x1 * CH, z0: z0 * CH, z1: z1 * CH };
-  return { group, mat, matCup, setCup(x, y, z, r) { shared.uCup.value.set(x, r, z); for (const c of chunks.values()) c.material = mat; for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = chunks.get(Math.floor((x + dx * .2) / CH) + ',' + Math.floor((z + dz * .2) / CH)); if (c) c.material = matCup; } },
+  return { group, mat, matCup, setTier(t) { mat.setTier(t); matCup.setTier(t); }, setCup(x, y, z, r) { shared.uCup.value.set(x, r, z); for (const c of chunks.values()) c.material = mat; for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const c = chunks.get(Math.floor((x + dx * .2) / CH) + ',' + Math.floor((z + dz * .2) / CH)); if (c) c.material = matCup; } },
     uniforms: shared, dispose() { chunks.forEach((c) => c.geometry.dispose()); mat.dispose(); matCup.dispose(); } };
 }
 
