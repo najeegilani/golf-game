@@ -64,14 +64,6 @@
   "how": "Freesound recordings, CC0 or CC-BY only, some found through the ESC-50 collection: small stream ambient 1229PM 240129_0645 by klankbeeld [CC-BY-4.0] https://freesound.org/people/klankbeeld/sounds/725236/. Script: audio-dev/"
  },
  {
-  "files": "amb/cicadas.*",
-  "title": "Cicadas. Mixed and edited from \"emmentaler crickets.wav\", \"Night Crickets at Bosque Del Apache-2.wav\", \"Crickets Orchestra.flac\", \"crickets.wav\"",
-  "author": "Zozzy, sunsinger, Znalac, Sclolex",
-  "licence": "CC-BY-3.0",
-  "url": "https://freesound.org",
-  "how": "Freesound recordings, CC0 or CC-BY only, some found through the ESC-50 collection: emmentaler crickets.wav by Zozzy [CC0] https://freesound.org/people/Zozzy/sounds/59102/; Night Crickets at Bosque Del Apache-2.wav by sunsinger [CC-BY] https://freesound.org/people/sunsinger/sounds/80841/; Crickets Orchestra.flac by Znalac [CC0] https://freesound.org/people/Znalac/sounds/163697/; crickets.wav by Sclolex [CC0] https://freesound.org/people/Sclolex/sounds/210540/. Script: audio-dev/"
- },
- {
   "files": "amb/crickets.*",
   "title": "Crickets. Mixed and edited from \"crickets\", \"Crickets and Other Insects\", \"Evening_crickets.wav\", \"Soft, Chilled Crickets Field Recording\", \"Crickets_01.wav\"",
   "author": "FreethinkerAnon, kslagerman, adneonlux, rayjensen, RSilveira_88",

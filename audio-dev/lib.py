@@ -70,7 +70,8 @@ def lufs(x):  # integrated loudness, near enough to BS.1770
 def write(name, x, q=6, mono=False, rate=SR):
     p = os.path.join(OUT, name + '.ogg'); os.makedirs(os.path.dirname(p), exist_ok=True); x = np.nan_to_num(x)
     if mono: x = x.mean(1, keepdims=True)
-    r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(x.shape[1]), '-i', '-', '-ar', str(rate), '-c:a', 'libvorbis', '-q:a', str(q), '-map_metadata', '-1', p], input=x.astype('<f4').tobytes()); assert r.returncode == 0
+    r = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(x.shape[1]), '-i', '-', '-ar', str(rate), *(['-c:a', 'libopus', '-b:a', '136k' if name.startswith('music/') else '120k', '-vbr', 'on', '-compression_level', '10'] if name.startswith(('music/', 'amb/')) else ['-c:a', 'libvorbis', '-q:a', str(q)]),  # long pieces as Opus: same quality, a third smaller
+         '-map_metadata', '-1', p], input=x.astype('<f4').tobytes()); assert r.returncode == 0
     print(f'{name:28s} {len(x)/SR:6.1f}s {os.path.getsize(p)/1024:7.0f} KB  {lufs(x):6.1f} LUFS  peak {np.abs(x).max():.2f}', flush=True)
 
 def pitch(x, near):  # measured frequency close to the expected note, in midi, searched over 3 octaves
