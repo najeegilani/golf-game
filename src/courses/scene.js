@@ -36,7 +36,9 @@ export function makeScene(hole, spec) {
     if (edge(x, z, 'water') < 4 || edge(x, z, 'chasm') < 3 || inProp(x, z)) continue;
     if (inside) { if (treeNear(x, z, 4)) continue; hole.normalAt(x, z, nn); if (nn.y < 0.78) continue; }
     const deep = wood > 0.42 && F.copse, k = deep && r() < 0.5 ? F.mix.find(q => q[0] === F.copse) : pick(r, F.mix);
-    c.push(1); put('far', k[0], x, z, lerp(k[2], k[3], r()));
+    // bright trees only near the course: far up a hillside a lone one reads as a floating dot
+    const plain = (T === 'alpine' && k[0] === 'larch' || T === 'garden' && (k[0] === 'cherry' || k[0] === 'maple')) && rd > hole.corridor + 95 ? F.mix.find(q => q[0] === 'pine') : k;
+    c.push(1); put('far', plain[0], x, z, lerp(plain[2], plain[3], r()));
   }
 
   // ---- undergrowth, in clumps, thickest where the player stands and looks ----
@@ -53,9 +55,9 @@ export function makeScene(hole, spec) {
     let kind, clump = 1, spread = 1, s0 = 0.75, s1 = 1.25, gap = 2.5;
     const w = patch(x / 26, z / 26), v = fine(x / 15, z / 15), h = heightAt(x, z);
     if (wat < 0) { // floating leaves on still water only
-      if ((T !== 'pines' && T !== 'garden' && T !== 'tropic') || wat > -1.2 || wat < -11 || v < 0.1 || !hole.waters.some(q => !q.flow && q.kind !== 'sea')) continue;
+      if ((T !== 'pines' && T !== 'garden' && T !== 'tropic') || wat > -1.2 || wat < -11 || v < 0.22 || !hole.waters.some(q => !q.flow && q.kind !== 'sea')) continue;
       const lv = hole.waterLevelAt(x, z); if (lv === null || lv <= 0 || hole.waters.some(q => q.flow && Math.abs(q.level - lv) < 0.01)) continue;
-      const m = 3 + (r() * 5 | 0); for (let k = 0; k < m; k++) { const px = x + (r() - 0.5) * 4, pz = z + (r() - 0.5) * 4; if (edge(px, pz, 'water') < -0.8) { put('flora', 'lily', px, pz, lerp(0.7, 1.4, r())); const b = bags.get('floralily').a; b[b.length - 5] = lv; n++; } } continue;
+      const m = 2 + (r() * 3 | 0); if ((bags.get('floralily')?.a.length || 0) > 170 * 6) continue; for (let k = 0; k < m; k++) { const px = x + (r() - 0.5) * 4, pz = z + (r() - 0.5) * 4; if (edge(px, pz, 'water') < -0.8) { put('flora', 'lily', px, pz, lerp(0.7, 1.4, r())); const b = bags.get('floralily').a; b[b.length - 5] = lv; n++; } } continue;
     }
     hole.normalAt(x, z, nn); const steep = nn.y < 0.8;
     if (T === 'links') {
@@ -89,10 +91,10 @@ export function makeScene(hole, spec) {
     } else if (T === 'garden') {
       const q = r(), t = treeNear(x, z, 8);
       if (wat < 4) { kind = q < 0.4 ? 'iris' : q < 0.7 ? 'reed' : 'rock'; clump = kind === 'rock' ? 3 : 8; spread = 1.5; s0 = kind === 'rock' ? 0.4 : 0.75; gap = 0.2; }
-      else if (t && t.kind === 'cherry') { kind = 'petals'; clump = 5; spread = 4; }
+      else if (t && t.kind === 'cherry') { if (r() < 0.55) continue; kind = 'petals'; clump = 3; spread = 4; }
       else if (v > 0.12) { kind = 'azalea'; clump = 6; spread = 2.2; gap = 5; }
       else if (w > 0.1) { kind = 'mossrock'; clump = 3; spread = 1.6; s0 = 0.4; s1 = 1.4; }
-      else { kind = q < 0.5 ? 'fern' : q < 0.8 ? 'hydrangea' : 'petals'; clump = 5; spread = 2.4; gap = 4; }
+      else { kind = q < 0.55 ? 'fern' : q < 0.96 ? 'hydrangea' : 'petals'; clump = kind === 'petals' ? 2 : 5; spread = 2.4; gap = 4; }
     } else {
       const q = r();
       if (wat < 5) { kind = q < 0.55 ? 'reed' : q < 0.8 ? 'agave' : 'rock'; clump = kind === 'reed' ? 8 : 2; spread = 1.6; gap = 0.2; }

@@ -6,8 +6,12 @@ const WORDS = {
   links: [['Salt', 'Heron', 'Driftwood', 'Tern', 'Marram', 'Oyster', 'Harbour', 'Samphire', 'Curlew', 'Shingle', 'Breaker', 'Sandpiper'], ['Reach', 'Hollow', 'Point', 'Steps', 'Turn', 'Bank', 'Gap', 'Ledge']],
   pines: [['Rowan', 'Fox', 'Russet', 'Lantern', 'Hazel', 'Otter', 'Bramble', 'Copper', 'Owl', 'Juniper', 'Badger', 'Amber'], ['Run', 'Hollow', 'Bend', 'Crossing', 'Glade', 'Landing', 'Rise', 'Water']],
   mesa: [['Coyote', 'Ochre', 'Raven', 'Lizard', 'Sandstone', 'Agave', 'Thunder', 'Dusty', 'Kestrel', 'Clay', 'Jackrabbit', 'Copper'], ['Shelf', 'Gulch', 'Drop', 'Notch', 'Wash', 'Ledge', 'Pass', 'Bend']],
+  tropic: [['Palm', 'Parrot', 'Ember', 'Coral', 'Hibiscus', 'Turtle', 'Mango', 'Basalt', 'Monsoon', 'Conch', 'Pumice', 'Orchid'], ['Cove', 'Landing', 'Shore', 'Rise', 'Bend', 'Shallows', 'Steps', 'Point']],
+  alpine: [['Larch', 'Marmot', 'Gentian', 'Cowbell', 'Snowmelt', 'Eagle', 'Glacier', 'Clover', 'Summit', 'Thistle', 'Granite', 'Chamois'], ['Meadow', 'Ridge', 'Pass', 'Steps', 'Drop', 'Hollow', 'Crossing', 'View']],
+  garden: [['Willow', 'Blossom', 'Heron', 'Maple', 'Paper', 'Moss', 'Crane', 'Iris', 'Bamboo', 'Azalea', 'Moonlit', 'Plum'], ['Gate', 'Pond', 'Path', 'Bridge', 'Terrace', 'Grove', 'Steps', 'Turn']],
 };
-const LAND = { links: 9, pines: 6, mesa: 12 };
+const LAND = { links: 9, pines: 6, mesa: 12, tropic: 7, alpine: 12, garden: 6 };
+const SIX_FROM = '2027-01-02'; // dates before this keep their old three-course rotation
 
 export function makeSpec(theme, kind, seed) {
   const r = rng(seed), R = (a, b) => a + (b - a) * r(), P = a => a[(r() * a.length) | 0], m = r() < 0.5 ? -1 : 1, L = LAND[theme];
@@ -61,7 +65,7 @@ export function makeSpec(theme, kind, seed) {
   s.tip = tip;
   if (theme === 'mesa' && !['bowl3', 'split4'].includes(kindName)) { const D = s.line[s.line.length - 1][1]; s.plats.push({ blob: [100 + (s.corridor || 62) - 62, D * R(0.4, 0.8), 26, R(36, 60)], h: L + R(14, 22), wall: 14, keep: 1 }); if (r() < 0.6) s.plats.push({ blob: [-104 - (s.corridor || 62) + 62, D * R(0.3, 0.8), 24, R(36, 60)], h: L + R(6, 10), wall: 14, keep: 1 }); }
   if (theme !== 'mesa') { const D = s.line[s.line.length - 1][1], g = s.line[s.line.length - 1][0]; if (kindName !== 'island3' && kindName !== 'bowl3') s.hills.push([g, D + 44, R(6, 10), 38, 15]); for (let d = 90; d < D - 60; d += R(90, 140)) s.hills.push([(r() < 0.5 ? -1 : 1) * R(58, 74), d, R(6, 10), 18, R(35, 60)]); }
-  const top = (theme === 'links' ? 7 : theme === 'mesa' ? 5.5 : 4) * (kindName === 'island3' ? 0.65 : 1);
+  const top = (theme === 'links' ? 7 : { mesa: 5.5, tropic: 5.5, alpine: 4.5, garden: 3.5 }[theme] || 4) * (kindName === 'island3' ? 0.65 : 1);
   s.winds = [0.35, 0.65, 1].map(k => [Math.round(top * k * R(0.8, 1.1) * 10) / 10, Math.round(R(0, 360))]);
   return s;
 }
@@ -79,12 +83,13 @@ export function valid(h) {
 const KINDS = { 3: ['carry3', 'island3', 'drop3', 'bowl3'], 4: ['dogleg4', 'drive4', 'gorge4', 'split4'], 5: ['bend5', 'cross5'] };
 export function dailySpecs(date) {
   const day = Math.floor(Date.parse(date + 'T00:00:00Z') / 864e5), base = hash('lsg-daily-' + date), r = rng(base);
-  const theme = ['links', 'pines', 'mesa'][((day % 3) + 3) % 3], order = [[3, 4, 5], [4, 3, 5], [4, 5, 3], [5, 3, 4]][(r() * 4) | 0], used = new Set();
+  const six = date >= SIX_FROM, theme = six ? ['links', 'tropic', 'pines', 'garden', 'mesa', 'alpine'][day % 6] : ['links', 'pines', 'mesa'][((day % 3) + 3) % 3], order = [[3, 4, 5], [4, 3, 5], [4, 5, 3], [5, 3, 4]][(r() * 4) | 0], used = new Set();
   // step through the kinds day by day so that neighbouring days never repeat a shape
   const specs = order.map((par, i) => {
-    const list = KINDS[par]; let k = list[(Math.floor(day / 3) + (day % 3) + par) % list.length]; if (theme === 'mesa' && k === 'island3') k = 'carry3';
+    const list = KINDS[par]; let k = list[(six ? day + Math.floor(day / 6) + par : Math.floor(day / 3) + (day % 3) + par) % list.length]; if ((theme === 'mesa' || theme === 'garden') && k === 'island3') k = 'carry3';
     let s; for (let t = 0; t < 24; t++) { s = makeSpec(theme, [par, k], (base + i * 7919 + t * 104729) >>> 0); if (!valid(compileHole(s, theme))) break; }
     let name; do name = WORDS[theme][0][(r() * 12) | 0] + ' ' + WORDS[theme][1][(r() * 8) | 0]; while (used.has(name)); used.add(name);
+    if (six && i === (day >> 1) % 3) s.props.push(['balloon', (r() < 0.5 ? -1 : 1) * (26 + 12 * r()), 225 + 40 * r(), 0, 1, { up: 38 + 10 * r() }]);
     return Object.assign(s, { name, si: i + 1 });
   });
   return { theme, name: 'Daily challenge', specs, setup: specs.map(() => ({ pin: (r() * 4) | 0, wind: (r() * 3) | 0, tee: 0 })) };

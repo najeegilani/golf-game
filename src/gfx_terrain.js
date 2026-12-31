@@ -56,7 +56,7 @@ export class SurfaceMaps {
 
 const TERRAIN_PARS = /* glsl */`
 uniform sampler2D uA, uB; uniform vec3 cFair, cFair2, cRough, cRough2, cGreen, cSand, cSand2, cTee, cPath, cWaste, cWaste2, cDry, cRock, cUnder;
-uniform vec4 uMow; uniform float uGrid, uDry, uHalo; uniform vec3 uCup; uniform float uFarTint, uWood, uDesert, uTop, uLava; uniform vec3 cW1, cW2, cW3;
+uniform vec4 uMow; uniform float uGrid, uDry, uHalo; uniform vec3 uCup; uniform float uFarTint, uWood, uDesert, uTop, uLava, uSnow; uniform vec3 cW1, cW2, cW3;
 vec2 rot2(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c*p.x - s*p.y, s*p.x + c*p.y); }
 float gSandN; float gSand; float gGrassy; float gSheen; vec2 gNrm; vec3 gNrmW; float gRockN;
 #ifdef GROUND_TEX
@@ -112,7 +112,7 @@ const TERRAIN_COLOR = /* glsl */`
 
   // ---- bare rock and cliffs on steep faces
   float steep = 1. - vWN.y;
-  float band = texture2D(uNoise, vec2(vWP.y * mix(.11, .021, smoothstep(60., 300., outside)) + n2.r * .10, P.x * .0004 + P.y * .0003)).r; band = smoothstep(.25, .75, band);
+  float band = uSnow < 9e4 ? .5 : texture2D(uNoise, vec2(vWP.y * mix(.11, .021, smoothstep(60., 300., outside)) + n2.r * .10, P.x * .0004 + P.y * .0003)).r; band = smoothstep(.25, .75, band);
   vec3 rock = cRock * (.62 + .62 * band) * (.85 + .3 * n3.g);
   float rk = smoothstep(.26, .40, steep + (n2.g - .5) * .14) * step(A.z, -.6);
   col = mix(col, rock, rk); grassy *= 1. - rk;
@@ -247,8 +247,10 @@ const TERRAIN_COLOR2 = /* glsl */`
     q.y += (n1.r - .5) * 14. * smoothstep(20., 200., outside + 40.) ; vec2 m2, m3; vec4 f = gd(q, gx, gy, 5., 5.5, nn), f2 = gd(q * vec2(1., 1.) + 9., gx, gy, 5., 23., m2), f3 = gd(q * vec2(1., .8) + 31., gx, gy, 5., mix(110., 290., step(500., dist)), m3); float k1 = 1. - smoothstep(25., 90., dist), k2r = smoothstep(80., 340., dist);
     f2.rgb = mix(f2.rgb, vec3(1.), k2r * .85); vec3 fr3 = pow(f2.rgb, vec3(1.1)) * mix(vec3(1.), f.rgb, .70 * k1) * mix(vec3(1.), pow(f3.rgb, vec3(1. + .5 * k2r)), .30 + .70 * k2r); vec3 nw = vec3(m2.x, m2.y, 0.) * (1.1 - 1.0 * k2r) + vec3(nn, 0.) * .8 * k1 + vec3(m3, 0.) * k2r * 1.2; nw = side > .5 ? nw : nw.zyx;
     if (y0 > .001) { vec4 ft = gd(P, dPx, dPy, 5., 7., nt), ft2 = gd(rot2(P, .6), dPx, dPy, 5., 31., m2); vec3 ft3 = mix(ft.rgb * mix(vec3(1.), ft2.rgb, .6), texture(tD, vec3(P / 170., 5.)).rgb * 2.5, k2r); fr3 = mix(fr3, ft3, y0); nw = mix(nw, vec3(nt.x, 0., nt.y) * nearD, y0); f.a = mix(f.a, ft.a, y0); }
-    float band = texture2D(uNoise, vec2(vWP.y * mix(.11, .021, smoothstep(60., 300., outside)) + n2.r * .10, P.x * .0004 + P.y * .0003)).r; vec3 rock = cRock * (.78 + .40 * smoothstep(.25, .75, band)) * fr3 * (.92 + .16 * n3.g); rock = mix(rock, rock * vec3(1.16, 1.10, .98), smoothstep(.45, .8, vWN.y));
+    float band = uSnow < 9e4 ? .5 : texture2D(uNoise, vec2(vWP.y * mix(.11, .021, smoothstep(60., 300., outside)) + n2.r * .10, P.x * .0004 + P.y * .0003)).r; vec3 rock = cRock * (.78 + .40 * smoothstep(.25, .75, band)) * fr3 * (.92 + .16 * n3.g); rock = mix(rock, rock * vec3(1.16, 1.10, .98), smoothstep(.45, .8, vWN.y));
     float m = smoothstep(-.1, .1, rk - .5 + (f.a - H) * .4); col = mix(col, rock, m); gNrm *= 1. - m; gNrmW = nw * m; grassy *= 1. - m; sheen *= 1. - m; }
+  // ---- snow lies on ledges and gentle slopes and leaves the steep faces bare
+  if (vWP.y > uSnow - 90.) { float up = smoothstep(uSnow - 60., uSnow + 170., vWP.y + (n1.g - .5) * 150. + (n2.g - .5) * 60.); float sn = smoothstep(.30, .62, up * (.26 + .95 * smoothstep(.44, .80, vWN.y + (n2.r - .5) * .22 + (n1.b - .5) * .20))); col = mix(col, vec3(.80, .86, .95) * (.94 + .10 * n2.b), sn); gNrmW *= 1. - sn * .8; grassy *= 1. - sn; sheen *= 1. - sn; }
   // ---- bunker: grass lip, shaded rim, rake lines that follow the edge
   float bd = A.z + jag * .5 + (n3.g - .5) * .10; float lip = smoothstep(-.45, -.02, bd) * (1. - COV(bd)); col *= 1. - lip * .40;
   float sd = COV(bd);
@@ -262,7 +264,7 @@ const TERRAIN_COLOR2 = /* glsl */`
     float mott = (k1.g - .5) * .55 + (k2.g - .5) * .5 * (1. - smoothstep(25., 70., dist)) + (k3.r - .5) * .42 * (1. - smoothstep(7., 22., dist)); col *= 1. + mott * (cutK * .60 + gr * .30) * (1. - smoothstep(120., 260., dist));
     float thin = smoothstep(.60, .78, k1.b * .5 + k2.b * .3 + n2.r * .3) * cutK * nd; col = mix(col, col * vec3(1.18, 1.06, .76), thin * .38);
     float clip = smoothstep(.70, .80, k3.g * .6 + k2.r * .4) * cutK * (1. - smoothstep(6., 16., dist)); col = mix(col, vec3(dot(col, vec3(.4))) * vec3(1.5, 1.45, .75), clip * .5);
-    if (cutK > .3 && nd > .01) { float cs = mix(3.4, 1.15, te); vec2 cq = P / cs, id = floor(cq), hq = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5); float hz = fract(hq.x * 7.31 + hq.y * 3.7); if (hz < mix(.20, .17, te)) { vec2 o = (fract(cq) - (.3 + .4 * hq)) * cs; float a = uMow.z * 0. + (hq.x - .5) * .7; o = vec2(cos(a) * o.x - sin(a) * o.y, sin(a) * o.x + cos(a) * o.y); float L = .075 + .06 * hq.y; float e = length(o / vec2(.042 + .02 * hq.x, L)) + (k3.g - .5) * .7 + (H - .5) * .3; float dv = (1. - smoothstep(.75, 1.05, e)) * nd * cutK; vec3 soil = mix(vec3(.105, .070, .042), cSand * .75, step(.5, hq.y) * .7) * (.7 + .7 * k3.b); col = mix(col, soil, dv * .92); float rim = smoothstep(1.6, 1.1, e) * (1. - dv) * nd * cutK; col = mix(col, col * vec3(1.18, 1.05, .70), rim * .5); gNrm += o * -6. * dv; grassy *= 1. - dv; } }
+    if (cutK > .3 && nd > .01) { float cs = mix(3.4, 1.15, te); vec2 cq = (P + fract(uBounds.xy * .137) * 61.) / cs, id = floor(cq), hq = fract(sin(vec2(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)))) * 43758.5); float hz = fract(hq.x * 7.31 + hq.y * 3.7); if (hz < mix(.20, .17, te)) { vec2 o = (fract(cq) - (.3 + .4 * hq)) * cs; float a = uMow.z * 0. + (hq.x - .5) * .7; o = vec2(cos(a) * o.x - sin(a) * o.y, sin(a) * o.x + cos(a) * o.y); float L = .075 + .06 * hq.y; float e = length(o / vec2(.042 + .02 * hq.x, L)) + (k3.g - .5) * .7 + (H - .5) * .3; float dv = (1. - smoothstep(.75, 1.05, e)) * nd * cutK; vec3 soil = mix(vec3(.105, .070, .042), cSand * .75, step(.5, hq.y) * .7) * (.7 + .7 * k3.b); col = mix(col, soil, dv * .92); float rim = smoothstep(1.6, 1.1, e) * (1. - dv) * nd * cutK; col = mix(col, col * vec3(1.18, 1.05, .70), rim * .5); gNrm += o * -6. * dv; grassy *= 1. - dv; } }
     float worn2 = te * smoothstep(.52, .72, n3.g * .45 + k1.r * .55) * nd; col = mix(col, col * vec3(1.18, .98, .66), worn2 * .45);
   }
   #endif
@@ -313,7 +315,7 @@ export function makeTerrainMaterial(theme, maps, withCup, tier = 'medium') {
   if (!withCup) Object.assign(uniforms, {
     uA: { value: maps.A }, uB: { value: maps.B },
     cFair: C(p.fair), cFair2: C(p.fair2), cRough: C(p.rough), cRough2: C(p.rough2), cGreen: C(p.green), cSand: C(p.sand), cSand2: C(p.sand2), cTee: C(p.tee), cPath: C(p.path), cWaste: C(p.waste), cWaste2: C(p.waste2), cDry: C(p.dry), cRock: C(p.rock), cUnder: C(p.under),
-    uMow: { value: new THREE.Vector4(p.mowWidth, p.mowCross, p.mowAngle, p.mowContrast) }, uGrid: { value: 0 }, uDry: { value: p.dryness }, uCup: { value: new THREE.Vector3() }, uFarTint: { value: p.farTint }, uHalo: { value: 0 }, uWood: { value: p.wood ? 1 : 0 }, uDesert: { value: p.desert ? 1 : 0 }, uTop: { value: p.woodTop ?? 1e5 }, uLava: { value: p.lava ? 1 : 0 }, cW1: C(p.wood?.[0] || 0), cW2: C(p.wood?.[1] || 0), cW3: C(p.wood?.[2] || 0),
+    uMow: { value: new THREE.Vector4(p.mowWidth, p.mowCross, p.mowAngle, p.mowContrast) }, uGrid: { value: 0 }, uDry: { value: p.dryness }, uCup: { value: new THREE.Vector3() }, uFarTint: { value: p.farTint }, uHalo: { value: 0 }, uWood: { value: p.wood ? 1 : 0 }, uDesert: { value: p.desert ? 1 : 0 }, uTop: { value: p.woodTop ?? 1e5 }, uLava: { value: p.lava ? 1 : 0 }, uSnow: { value: p.snow ?? 1e5 }, cW1: C(p.wood?.[0] || 0), cW2: C(p.wood?.[1] || 0), cW3: C(p.wood?.[2] || 0),
     tD: { value: arrays?.d || null }, tN: { value: arrays?.n || null },
   });
   const V2 = !!arrays, pars = (t) => (V2 ? `#define GROUND_TEX\n#define GQ ${{ low: 0, medium: 1, high: 2 }[t] ?? 1}\n#define GFAR ${{ low: 1, medium: 55, high: 110 }[t] ?? 55}.\n` : '') + TERRAIN_PARS;
@@ -415,7 +417,7 @@ export function makeWaterMaterial(theme, sea) {
         float fn = texture2D(uNoise, vW.xz * .11 + uWind.xy * uTime * .01).g; float fn2 = texture2D(uNoise, vW.xz * .45).g;
         float wav = uSea * (.5 + .5 * sin(uTime * .8 - dep * 5. + fn * 7.));
         float foam = smoothstep(.10 + .85 * wav * uSea * uChop, .0, dep) * smoothstep(.28, .62, fn2 + .28 * wav + .10) * (.35 + .65 * uSea);
-        float caps = uSea * smoothstep(.70, .86, fn * .6 + texture2D(uNoise, vW.xz * vec2(.03,.05) + uTime * .012).g * .55) * exp(-d * .004) * .5 * smoothstep(.55, 1., uChop);
+        float caps = uSea * smoothstep(.70, 1.0, fn * .6 + texture2D(uNoise, vW.xz * vec2(.03,.05) + uTime * .012).g * .55) * exp(-d * .005) * .42 * smoothstep(.55, 1., uChop) * smoothstep(.42, .66, fn2 * .6 + texture2D(uNoise, vW.xz * vec2(.9, 1.3)).b * .4);
         col = mix(col, cFoam * (.62 + .38 * sh) , clamp(max(foam, caps), 0., .9));
         col = atmosphere(col, vW);
         float a = clamp(smoothstep(0., .30, dep) * .72 + .28 * smoothstep(0.,.05,dep) + foam, 0., 1.);

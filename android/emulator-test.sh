@@ -20,16 +20,20 @@ until_log() { for _ in $(seq 70); do log | grep -q "$1" && return 0; sleep 3; do
 # fails when the middle of the screen, where the 3D view is, is black or one flat colour
 lit() { shot "$1"; adb exec-out screencap | python3 -c 'import sys;d=sys.stdin.buffer.read();n=540*1200*4;d=d[-n:];p=[sum(d[540*4*y+4*x+c] for c in range(3))/3 for y in range(300,900,9) for x in range(20,520,9)];m=sum(p)/len(p);s=(sum((a-m)**2 for a in p)/len(p))**.5;print("'"$1"' brightness",round(m),"spread",round(s));sys.exit(m<22 or s<4)' || { echo "the 3D view is black or empty: $1"; exit 1; }; }
 start() { adb shell am set-debug-app --persistent $app || true; adb logcat -c; adb shell am start -W -n $app/.MainActivity; until_log "started in"; }
-# first of all, the update from the real 1.0.1 with a played round
-timeout 180 adb install out/old.apk || { sleep 20; timeout 180 adb install -r out/old.apk; }; start; sleep 8; node android/probe.mjs "$app"; [ -z "${PROBE:-}" ] || exit 0; node android/emulator-play.mjs "$app" seed; adb shell am force-stop $app; adb install -r out/t2.apk; start; sleep 8; node android/emulator-play.mjs "$app" migrated; lit 0-from-1.0.1
-log > smoke/app-0.log; adb uninstall $app
-timeout 180 adb install out/t1.apk || { sleep 20; timeout 180 adb install -r out/t1.apk; }
-adb shell am start -W -n $app/.MainActivity; sleep 1; shot 0-splash; until_log "started in"; sleep 20; lit 1-menu
-log > smoke/app-1.log
-timeout 1100 node android/emulator-play.mjs "$app"; lit 4-play
-adb shell input keyevent HOME; sleep 4; adb shell am start -W -n $app/.MainActivity; sleep 8; lit 6-returned
-adb shell dumpsys meminfo $app | grep -E "TOTAL PSS|Graphics:|Native Heap:" || true; adb shell ps -A -o RSS,NAME | grep -iE "webview|sandboxed" || true; node android/emulator-play.mjs "$app" courses; log > smoke/app-2.log; adb shell am force-stop $app
-adb install -r out/t2.apk; start; sleep 10; node android/emulator-play.mjs "$app" saves; lit 8-after-update; adb shell dumpsys package $app | grep versionName
-log > smoke/app-3.log
+part="${PART:-all}"; has() { [ "$part" = all ] || [ "$part" = "$1" ]; }; put() { timeout 240 adb install "$1" || { sleep 20; timeout 240 adb install -r "$1"; }; }
+if has update; then # the real 1.0.1 with a played round, then this version over it, then the locker
+  put out/old.apk; start; sleep 8; [ -z "${PROBE:-}" ] || { node android/probe.mjs "$app"; exit 0; }; node android/emulator-play.mjs "$app" seed; adb shell am force-stop $app; adb install -r out/t2.apk; start; sleep 8; node android/emulator-play.mjs "$app" migrated; lit 0-from-1.0.1
+  log > smoke/app-0.log; adb uninstall $app
+fi
+if has hole; then # a new player: the menu, a whole hole by thumb, Back, leaving and coming back, a newer version over it
+  put out/t1.apk; adb shell am start -W -n $app/.MainActivity; sleep 1; shot 0-splash; until_log "started in"; sleep 20; lit 1-menu; log > smoke/app-1.log
+  timeout 1500 node android/emulator-play.mjs "$app"; lit 4-play
+  adb shell input keyevent HOME; sleep 4; adb shell am start -W -n $app/.MainActivity; sleep 8; lit 6-returned
+  adb shell dumpsys meminfo $app | grep -E "TOTAL PSS|Graphics:|Native Heap:" || true; log > smoke/app-2.log; adb shell am force-stop $app
+  adb install -r out/t2.apk; start; sleep 10; node android/emulator-play.mjs "$app" saves; lit 8-after-update; adb shell dumpsys package $app | grep versionName; log > smoke/app-3.log; adb uninstall $app
+fi
+for t in medium low; do if has "$t"; then # every course: a picture, memory and real frames per second
+  put out/t1.apk; start; sleep 8; node android/emulator-play.mjs "$app" courses $t; log > smoke/app-$t.log; adb uninstall $app
+fi; done
 log > smoke/app.log; n=$(cat smoke/app*.log | grep -c 'GL ERROR' || true); echo "graphics errors in the log: $n"; [ "$n" -lt 20 ] || { echo 'textures were refused'; exit 1; }
 if grep -hE "FATAL|Uncaught|process gone" smoke/app*.log; then exit 1; fi; echo "emulator test passed"

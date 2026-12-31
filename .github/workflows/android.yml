@@ -1,4 +1,4 @@
-# Builds the Android app and plays it on an emulator. Pictures and the log go to the test-results branch.
+# Builds the Android app and plays it on an emulator. Pictures and logs go to the branches test-update, test-hole, test-medium and test-low.
 name: Android
 on:
   push: { branches: [main, v2], paths: ["src/**", "tools/**", "android/**", ".github/workflows/android.yml", "package*.json"] }
@@ -8,6 +8,7 @@ concurrency: { group: android, cancel-in-progress: true }
 jobs:
   android:
     runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { part: [update, hole, medium, low] } }
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -15,10 +16,10 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci && node tools/build.mjs
       - run: '{ yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null'
-      - run: bash android/emulator-test.sh dist
+      - run: PART=${{ matrix.part }} bash android/emulator-test.sh dist
       - name: Keep the pictures
         if: always()
         run: |
           cp -r smoke /tmp/smoke && cd /tmp/smoke && echo "commit $GITHUB_SHA, result ${{ job.status }}" > result.txt
-          git init -q -b test-results && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Emulator pictures for $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" test-results
+          git init -q -b test-${{ matrix.part }} && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Emulator pictures for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" test-${{ matrix.part }}

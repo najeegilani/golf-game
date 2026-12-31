@@ -383,7 +383,9 @@ function furnish(hole, spec, prop, theme, r) {
   for (const w of hole.waters) { let last = null; for (const [x, z] of w.poly) { const cx = x, cz = z; if (hole.routeDist(cx, cz) > hole.corridor - 14 || hole.edge(cx, cz, 'green') < 9 || (last && Math.hypot(last[0] - cx, last[1] - cz) < 22)) continue; for (let a = 0; a < 8; a++) { const sx = cx + Math.cos(a * 0.785) * 3.4, sz = cz + Math.sin(a * 0.785) * 3.4; if (hole.edge(sx, sz, 'water') > 2.4 && hole.edge(sx, sz, 'fairway') > 0.5 && hole.edge(sx, sz, 'bunker') > 1) { pts.push([sx, hole.heightAt(sx, sz), sz]); last = [cx, cz]; break; } } } }
   if (pts.length) hole.props.push({ kind: 'stakes', x: pts[0][0], z: pts[0][2], rot: 0, s: 1, pts });
   const way = hole.paths[0] && hole.paths[0].pts; // the players' cart waits by the tee
-  if (way && way.length > 12) { const a = way[4], b = way[7]; hole.props.push({ kind: 'cart', x: a[0], z: a[1], rot: Math.atan2(b[0] - a[0], a[1] - b[1]), s: 1 }); }
+  if (way && way.length > 12) { // parked beside the tee, never where the camera stands behind the ball
+    const out = p => hole.tees.every(q => { const c = Math.cos(q.yaw), s = Math.sin(q.yaw), dx = p[0] - q.x, dz = p[1] - q.z, fwd = dx * s - dz * c, side = Math.abs(dx * c + dz * s); return side > (fwd < 0 ? 5.5 : 5 + fwd * 0.3) || fwd < -26; }) && Math.hypot(p[0] - t.x, p[1] - t.z) > 5;
+    let i = 4; while (i < way.length - 4 && !out(way[i])) i++; const a = way[i], b = way[i + 3]; hole.props.push({ kind: 'cart', x: a[0], z: a[1], rot: Math.atan2(b[0] - a[0], a[1] - b[1]), s: 1 }); }
   const G = hole.green, L = hole.line, e = L[Math.max(0, L.length - 9)], back = Math.atan2(G.x - e[0], -(G.z - e[1]));
   if ((spec.crowd || 0) >= 5) { // gallery rope behind the green
     let run = []; const end = () => { if (run.length > 3) hole.props.push({ kind: 'rope', x: run[0][0], z: run[0][2], rot: 0, s: 1, pts: run }); run = []; };
@@ -425,7 +427,7 @@ function plant(hole, spec, theme, seed, near, cellOf) {
   const heroes = out.length, B = hole.bounds, clear = (spec.clear || []).map(([x, d, rad]) => [x, -d, rad]);
   for (const p of hole.props) if (p.kind === 'grandstand') for (const k of [0.25, 0.45, 0.65]) clear.push([lerp(p.x, hole.green.x, k), lerp(p.z, hole.green.z, k), 12]); // spectators can see the green
   // nothing grows in front of a landmark that the tee shot looks at
-  const aim = Math.atan2(hole.tees[0].yaw ? Math.sin(hole.tees[0].yaw) : 0, Math.cos(hole.tees[0].yaw)), vista = hole.props.filter(p => (SITE[p.kind] || VIEW[p.kind]) && p.solid).map(p => [p.x, p.z, Math.hypot(p.x, p.z), p.solid * 0.7 + 2.5]).filter(v => v[2] > 60 && v[2] < 330 && Math.abs(Math.atan2(Math.sin(Math.atan2(v[0], -v[1]) - aim), Math.cos(Math.atan2(v[0], -v[1]) - aim))) < 0.26);
+  const aim = Math.atan2(hole.tees[0].yaw ? Math.sin(hole.tees[0].yaw) : 0, Math.cos(hole.tees[0].yaw)), vista = hole.props.filter(p => (SITE[p.kind] || VIEW[p.kind]) && p.solid).map(p => [p.x, p.z, Math.hypot(p.x, p.z), p.solid * 0.7 + 2.5]).filter(v => v[2] > 60 && v[2] < 420 && Math.abs(Math.atan2(Math.sin(Math.atan2(v[0], -v[1]) - aim), Math.cos(Math.atan2(v[0], -v[1]) - aim))) < 0.26);
   for (let tries = 0; out.length - heroes < conf.count && tries < conf.count * 60; tries++) {
     const x = lerp(B.minX, B.maxX, r()), z = lerp(B.minZ, B.maxZ, r()), q = cellOf(x, z), f = near('fairways', x, z, q), rd = hole.routeDist(x, z);
     if (f < conf.in || rd > hole.corridor + (theme === 'links' || theme === 'mesa' ? 14 : 32)) continue;

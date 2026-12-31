@@ -1,5 +1,10 @@
 // Light, sky and colour for each landscape. Azimuth: 0 looks down the hole (-Z), positive turns right.
 const hills = (amp, base, f = 1) => (x, z, e, a) => base + amp * (0.5 + 0.5 * Math.sin(a * 5 * f + 1.3) * Math.sin(a * 3 * f + e * .002)) * Math.min(1, e / 900) + amp * .35 * Math.sin(a * 17 * f + e * .004) * Math.min(1, e / 700);
+const hash = (x, z) => { let h = Math.imul(x, 374761393) + Math.imul(z, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const vnoise = (x, z) => { const i = Math.floor(x), j = Math.floor(z); let u = x - i, v = z - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const a = hash(i, j), b = hash(i + 1, j), c = hash(i, j + 1), d = hash(i + 1, j + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+const ridged = (x, z, n) => { let s = 0, a = .55, w = 1, f = 1; for (let i = 0; i < n; i++) { let r = 1 - Math.abs(vnoise(x * f + i * 17.3, z * f - i * 9.1) * 2 - 1); r *= r; s += r * a * w; w = Math.min(1, r * 1.7); a *= .5; f *= 2.07; } return s; };
+const smooth = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+const PEAKS = [[-520, -2050, 980, 1250], [330, -2500, 760, 1150], [1250, -2050, 900, 1200], [-1650, -1500, 820, 1150], [2150, -900, 860, 1250], [-2300, -300, 900, 1300], [2300, 500, 780, 1200], [1500, 1700, 880, 1250], [300, 2300, 800, 1250], [-1000, 2050, 900, 1250], [-2050, 1100, 760, 1150]]; // x, z, height, half width
 export const THEMES = {
   links: {
     rockTex: 'rockgrey',
@@ -43,6 +48,30 @@ export const THEMES = {
       const land = base < .8 ? -14 : island * (1 - shore) - 14 * shore; const y = Math.max(land, base < .8 ? bridge * s((e - 160) / 200) - 14 * (1 - s((e - 160) / 200)) : bridge - 4 - 10 * (1 - s(bridge / 3)), cone > 2 ? cone : -14); return y < -5 ? y - Math.max(0, e - 500) * .08 : y; }, // the sea bed drops away far out, or the depth buffer lets it show through the water
     foliage: { default: [0x4a7d38, 0x7fa246, 0x6b5238], palm: [0x4d8038, 0x86a848, 0x8a7258], frond: [0x3f7634, 0x74a040, 0x6b5238] }, flower: {}, tuft: [0x6f9a44, 0xa2ae58], tufts: .8, turf: { wet: 'meadowgrass', dry: 'beachgrass', wetTint: 0xa8c088 },
     fill: [{ kind: 'fern', step: 2.0, dens: .34, patch: .40, near: 5, size: 1.05 }, { kind: 'bigleaf', dens: .13, patch: .46, near: 9, size: 1.0 }, { kind: 'beachgrass', dens: .22, patch: .5, inv: 1, near: 4, size: .9 }, { kind: 'hibiscus', dens: .04, patch: .55, inv: 1, near: 10, size: 1.1 }], farForest: ['palm', 'palm', 'palm', 'frond', 'frond'],
+  },
+  // Meadows on a high shelf: dark fir slopes, then a ring of snow peaks in clean cold air.
+  alpine: {
+    rockTex: 'rockgrey', farGrid: [600, 66],
+    sun: { az: 1.15, el: 0.4, color: 0xfff0d6, power: 5.0 }, hemi: { sky: 0xa9d0ff, ground: 0x6d8450, power: 2.0 },
+    sky: { top: 0x2470c4, hor: 0xcfe4f4, glow: 0xfff0d8, cloud: 0xffffff, cloudShade: 0x9db6d4, clouds: .3 }, fog: 0.00028, fogMax: .62, exposure: 1.0,
+    ground: { fair: 0x64904a, fair2: 0x759d50, rough: 0x55783c, rough2: 0x7c9446, green: 0x7dac5e, sand: 0xece8dc, sand2: 0xd8d2c2, tee: 0x669249, path: 0xbcb2a0, waste: 0x9c968c, waste2: 0x837d74, dry: 0xa8a452, rock: 0x8b8a88, under: 0x6a6a3c, wood: [0x2c5640, 0x43703f, 0xb8923e], woodTop: 165, snow: 215, mowWidth: 6, mowCross: 1, mowAngle: .785, mowContrast: .10, dryness: .22, farTint: .45 },
+    water: { deep: 0x1f7f9c, shallow: 0x7fcfd0, seaDeep: 0x1f7f9c, seaShallow: 0x7fcfd0, chop: .3 }, sea: false,
+    farHeight: (x, z, e, a) => { const foot = smooth((e - 90) / 520); let y = 6 + foot * (22 + 56 * vnoise(x / 330 + 5, z / 330) + 20 * vnoise(x / 110, z / 110 + 3)); if (e < 300) return y;
+      const wx = x + 260 * (vnoise(x / 420 + 40, z / 420) - .5), wz = z + 260 * (vnoise(x / 420, z / 420 + 40) - .5), r = ridged(wx / 760 + 3.7, wz / 760 + 8.2, 4); let m = 0;
+      for (const [px, pz, h, w] of PEAKS) { const d = Math.hypot(wx - px, wz - pz) / w; if (d < 1) m = Math.max(m, h * Math.pow(1 - d, 1.25) * (.72 + .52 * r)); } return y + m * smooth((e - 260) / 500); },
+    foliage: { default: [0x4e7a34, 0x7d9a3e, 0x5a4636], pine: [0x21493a, 0x3a6a42, 0x54392a], larch: [0xb8892c, 0xd9ab42, 0x5f4a38], shrub: [0x4f7238, 0x7a9446, 0x5a4636] }, flower: {}, tuft: [0x7c9c42, 0xa8ac54], tufts: .8, turf: { wet: 'meadowgrass', dry: 'fescue' }, fallen: [0xc79a34, 0xa87a2a, .012],
+    fill: [{ kind: 'meadowgrass', step: 1.8, dens: .5, patch: .34, near: 3, size: .85 }, { kind: 'alpineflower', dens: .34, patch: .46, near: 4, size: 1 }, { kind: 'gentian', dens: .16, patch: .52, inv: 1, near: 4, size: 1 }, { kind: 'wildflower', dens: .16, patch: .5, near: 5, size: .9 }, { kind: 'heather', dens: .07, patch: .5, inv: 1, near: 8, size: .8 }], farForest: ['pine', 'pine', 'pine', 'larch'],
+  },
+  // Dusk in a soft valley: blossom, clipped azaleas, still ponds and warm lamps against a violet sky.
+  garden: {
+    rockTex: 'rockmoss', farGrid: [480, 56],
+    sun: { az: -1.05, el: 0.2, color: 0xffb488, power: 4.5 }, hemi: { sky: 0xb4b4ee, ground: 0x76705a, power: 2.05 },
+    sky: { top: 0x4a5a9c, hor: 0xe2b2cc, glow: 0xffa88c, cloud: 0xffd6c8, cloudShade: 0x9a86b0, clouds: .4 }, fog: 0.0008, fogMax: .78, exposure: 1.06,
+    ground: { fair: 0x5f8a4c, fair2: 0x6f9854, rough: 0x4d7040, rough2: 0x6b8446, green: 0x78a65e, sand: 0xf0e8da, sand2: 0xdfd4c2, tee: 0x628c4e, path: 0xc2b4a2, waste: 0xd8ccb8, waste2: 0xc2b49e, dry: 0x98984c, rock: 0x7d8074, under: 0x5e6a3a, wood: [0x34553c, 0x4e7044, 0xd08a98], mowWidth: 5, mowCross: 0, mowAngle: .6, mowContrast: .09, dryness: .08, farTint: .7 },
+    water: { deep: 0x1d4a4e, shallow: 0x5c8a72, seaDeep: 0x1d4a4e, seaShallow: 0x5c8a72, chop: .16 }, sea: false,
+    farHeight: (x, z, e, a) => { const m = smooth((e - 80) / 1300); return 6 + smooth(e / 260) * 12 * vnoise(x / 120, z / 120) + m * (30 + 210 * Math.pow(vnoise(x / 520 + 2.4, z / 520 + 7.1), 1.4) + 60 * vnoise(x / 190 + 9, z / 190)); },
+    foliage: { default: [0x4e7a3c, 0x86a24c, 0x5a4636], cherry: [0xe9a3b4, 0xf7cdd4, 0x5b4038], maple: [0xb8321e, 0xe06a2c, 0x54443c], bamboo: [0x5f8a3c, 0x9ab450, 0x8a9a4c], scots: [0x355f3a, 0x587f41, 0x8a5a40], pine: [0x274d36, 0x40703c, 0x54392a] }, flower: {}, tuft: [0x6f9444, 0x94a054], tufts: .5, turf: { wet: 'meadowgrass', dry: 'fescue' }, fallen: [0xf2b6c4, 0xf9d4da, .06],
+    fill: [{ kind: 'fern', step: 2.2, dens: .30, patch: .46, near: 6, size: .8 }, { kind: 'azalea', dens: .16, patch: .50, inv: 1, near: 9, size: 1 }, { kind: 'hydrangea', dens: .07, patch: .54, near: 10, size: .95 }, { kind: 'meadowgrass', dens: .30, near: 3, size: .7 }], farForest: ['cherry', 'cherry', 'pine', 'maple', 'scots', 'bamboo'],
   },
 };
 THEMES.forest = THEMES.pines; THEMES.canyon = THEMES.mesa;
