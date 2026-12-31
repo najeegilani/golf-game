@@ -1,0 +1,123 @@
+--------- beginning of main
+12-31 13:39:37.205 W/chromium( 1357): [1231/133937.205188:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 13:40:12.130 I/chromium( 2627): [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 13:40:12.130 I/chromium( 2627): [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 13:40:13.737 W/chromium( 2627): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 13:40:14.724 W/chromium( 1675): [1231/134014.723964:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 13:40:14.724 W/chromium( 1675): 
+12-31 13:40:14.812 W/chromium( 1675): [1231/134014.812699:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+12-31 13:40:14.812 W/chromium( 1675): 
+12-31 13:40:15.860 W/chromium( 2818): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-31 13:40:15.865 W/chromium( 2818): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-31 13:40:16.673 I/chromium( 2818): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-31 13:40:18.183 I/chromium( 2818): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 13:40:25.745 I/chromium( 2818): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 13:40:25.812 I/LongShadow( 2627): started in 10716 ms
+12-31 13:40:25.817 I/chromium( 2818): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 13:40:30.864 E/chromium( 2627): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:40:30.864 E/chromium( 2627): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:40:30.864 E/chromium( 2627): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:40:30.864 E/chromium( 2627): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:40:30.864 E/chromium( 2627): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:40:30.864 E/chromium( 2627): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:40:30.864 E/chromium( 2627): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:40:30.904 E/chromium( 2627): [ERROR:gles2_cmd_decoder.cc(12248)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command
+12-31 13:40:31.096 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:40:31.096 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:40:31.098 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:40:31.106 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:40:31.107 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:40:31.109 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:40:31.109 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:40:31.110 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 13:40:35.789 I/LongShadow( 2627): page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+12-31 13:41:13.855 E/chromium( 2627): [ERROR:buffer_manager.cc(489)] [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command
+12-31 13:41:37.797 I/LongShadow( 2627): page: [.WebGL-0x348200503100]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 13:44:23.024 I/chromium( 2818): [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 4360
+12-31 13:57:08.761 I/chromium( 2818): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 13:57:18.502 I/chromium( 1675): [1231/135718.502320:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 13:57:18.502 I/chromium( 1675): [1231/135718.502583:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 13:57:33.355 E/chromium( 6466): [1231/135733.355321:ERROR:variations_seed_loader.cc(37)] Seed missing signature.
+12-31 13:57:33.374 I/chromium( 6466): [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+12-31 13:57:33.759 W/chromium( 6466): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+12-31 13:57:35.027 W/chromium( 6498): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+12-31 13:57:35.027 W/chromium( 6498): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+12-31 13:57:36.192 I/chromium( 6498): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+12-31 13:57:37.773 I/chromium( 6498): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 13:57:38.074 I/chromium( 6498): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 13:57:38.079 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint (unset) for first_image_paint 3.147 s
+12-31 13:57:41.380 E/chromium( 6466): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:57:41.381 E/chromium( 6466): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:57:41.381 E/chromium( 6466): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:57:41.382 E/chromium( 6466): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:57:41.382 E/chromium( 6466): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:57:41.383 E/chromium( 6466): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:57:41.383 E/chromium( 6466): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+12-31 13:57:41.397 E/chromium( 6466): [ERROR:gles2_cmd_decoder.cc(12248)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command
+12-31 13:57:41.435 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:57:41.435 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:57:41.436 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:57:41.436 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:57:41.436 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:57:41.436 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:57:41.436 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+12-31 13:57:41.436 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 13:57:41.436 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:41.436 I/LongShadow( 6466): started in 6506 ms
+12-31 13:57:41.440 I/chromium( 6498): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+12-31 13:57:42.793 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:43.119 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:43.363 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:43.363 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:43.956 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:43.959 I/LongShadow( 6466): page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+12-31 13:57:43.959 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:44.188 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:44.807 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:44.808 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:45.053 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:45.391 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:45.915 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:45.915 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:46.451 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:46.569 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:46.891 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:47.095 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:47.219 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:47.445 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:47.562 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:47.689 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:47.821 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:47.929 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:48.168 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:49.603 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:49.603 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:49.606 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:49.606 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:49.606 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:49.606 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:49.829 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:51.277 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:51.284 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:51.633 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:52.338 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:53.895 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:54.043 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:54.312 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:54.957 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:55.287 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:55.287 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:55.804 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:55.946 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:56.060 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:56.551 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:57.109 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:57:58.322 E/chromium( 6466): [ERROR:buffer_manager.cc(489)] [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command
+12-31 13:58:05.039 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:58:05.058 I/LongShadow( 6466): page: [.WebGL-0x34820051b800]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+12-31 13:58:20.976 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:58:20.977 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:58:26.076 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:58:31.666 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:58:36.756 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
+12-31 13:58:46.949 E/chromium( 6466): [ERROR:page_load_metrics_update_dispatcher.cc(179)] Invalid first_paint 3.637 s for first_image_paint 3.147 s
