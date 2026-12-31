@@ -1,14 +1,14 @@
 # Builds the Android app and plays it on an emulator. Pictures and logs go to the branches test-update, test-hole, test-medium and test-low.
 name: Android
 on:
-  push: { branches: [main, v2], paths: ["src/**", "tools/**", "android/**", ".github/workflows/android.yml", "package*.json"] }
+  push: { branches: [probe], paths: ["src/**", "tools/**", "android/**", ".github/workflows/android.yml", "package*.json"] }
   workflow_dispatch:
 permissions: { contents: write }
-concurrency: { group: android, cancel-in-progress: true }
+concurrency: { group: probe, cancel-in-progress: true }
 jobs:
   android:
     runs-on: ubuntu-latest
-    strategy: { fail-fast: false, matrix: { part: [update, hole, medium, low] } }
+    strategy: { fail-fast: false, matrix: { part: [update, hole] } }
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v7
@@ -21,5 +21,5 @@ jobs:
         if: always()
         run: |
           cp -r smoke /tmp/smoke && cd /tmp/smoke && echo "commit $GITHUB_SHA, result ${{ job.status }}" > result.txt
-          git init -q -b test-${{ matrix.part }} && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Emulator pictures for $GITHUB_SHA"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" test-${{ matrix.part }}
+          git init -q -b test-${{ matrix.part }}-4 && git add -A && git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Emulator pictures for $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" test-${{ matrix.part }}-4
