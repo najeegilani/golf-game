@@ -16,7 +16,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci && node tools/build.mjs
       - run: '{ yes || true; } | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0" > /dev/null'
-      - run: export PART=${{ matrix.part }}; bash android/emulator-test.sh dist || { [ -f smoke/emulator-died ] && pkill -f qemu-system; sleep 5; [ -f smoke/emulator-died ] && bash android/emulator-test.sh dist; }
+      - run: export PART=${{ matrix.part }}; bash android/emulator-test.sh dist || { [ -f smoke/emulator-died ] && { pkill -f qemu-system || true; sleep 5; cp -r smoke first-try; bash android/emulator-test.sh dist; }; }
       - name: Keep the pictures
         if: always()
         run: |

@@ -10,10 +10,10 @@ for v in 1 2; do TEST_BUILD=1 APP_CODE=$v APP_NAME=test$v bash android/build.sh 
 git fetch -q --depth 1 origin b005f0783f92025beb32ebdeaf24efe322270004; rm -rf /tmp/v101; mkdir -p /tmp/v101; git archive b005f0783f92025beb32ebdeaf24efe322270004 | tar x -C /tmp/v101; ln -s "$PWD/node_modules" /tmp/v101/node_modules; (cd /tmp/v101 && node tools/build.mjs && TEST_BUILD=1 APP_CODE=1 APP_NAME=1.0.1 bash android/build.sh dist "$OLDPWD/out/old.apk"); "$bt/apksigner" sign --ks /tmp/t.jks --ks-pass pass:testtest out/old.apk
 export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"; api="${API:-35}"
 img="system-images;android-$api;google_apis;x86_64"; { yes || true; } | sdkmanager "$img" emulator platform-tools > /dev/null; echo no | avdmanager create avd -n t -k "$img" -d pixel_6 --force
-emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > smoke/emulator.log 2>&1 & emu=$!
+emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu ${GPU:-swiftshader_indirect} -memory 4096 > smoke/emulator.log 2>&1 & emu=$!
 sleep 20; if ! kill -0 $emu; then cat smoke/emulator.log; exit 1; fi
-# the drawing happens in this machine's memory: keep a record of it, and stop at once if the emulator itself dies
-(while kill -0 $emu 2>/dev/null; do echo "$(date +%T) $(free -m | awk 'NR==2{print "used",$3,"free",$7} NR==3{print "swap",$3}' | tr '\n' ' ') disk $(df -m --output=avail / | tail -1) emulator $(ps -o rss= -p $emu | awk '{print int($1/1024)}') MB"; sleep 5; done > smoke/host.log; touch smoke/emulator-died; tail -3 smoke/host.log; sudo dmesg | tail -8; kill $$; sleep 1; pkill -x adb; pkill -f emulator-play.mjs; true) & watch=$!
+ulimit -c 0; # the drawing happens in this machine's memory: keep a record of it, and stop at once if the emulator itself dies
+(while kill -0 $emu 2>/dev/null; do echo "$(date +%T) $(free -m | awk 'NR==2{print "used",$3,"free",$7} NR==3{print "swap",$3}' | tr '\n' ' ') disk $(df -m --output=avail / | tail -1) emulator $(ps -o rss= -p $emu | awk '{print int($1/1024)}') MB"; sleep 5; done > smoke/host.log; touch smoke/emulator-died; tail -3 smoke/host.log; sudo dmesg | grep -i 'segfault\|oom\|trap' | tail -5; kill $$; sleep 1; pkill -x adb; pkill -f emulator-play.mjs; true) & watch=$!
 timeout 400 adb wait-for-device; timeout 400 bash -c 'until [ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 3; done'; sleep 15
 adb shell settings put secure immersive_mode_confirmations confirmed; adb shell wm size 540x1200; adb shell wm density 210; sleep 5
 app=com.najeegilani.longshadowgolf; adb shell am set-debug-app --persistent $app || true; log() { adb logcat -d -s LongShadow:* AndroidRuntime:E; }; shot() { adb exec-out screencap -p > "smoke/$1.png"; }
@@ -22,6 +22,7 @@ until_log() { for _ in $(seq 70); do log | grep -q "$1" && return 0; sleep 3; do
 # fails when the middle of the screen, where the 3D view is, is black or one flat colour
 lit() { shot "$1"; adb exec-out screencap | python3 -c 'import sys;d=sys.stdin.buffer.read();n=540*1200*4;d=d[-n:];p=[sum(d[540*4*y+4*x+c] for c in range(3))/3 for y in range(300,900,9) for x in range(20,520,9)];m=sum(p)/len(p);s=(sum((a-m)**2 for a in p)/len(p))**.5;print("'"$1"' brightness",round(m),"spread",round(s));sys.exit(m<22 or s<4)' || { echo "the 3D view is black or empty: $1"; exit 1; }; }
 start() { adb shell am set-debug-app --persistent $app || true; adb logcat -c; adb shell am start -W -n $app/.MainActivity; until_log "started in"; }
+(while :; do adb logcat -v time -s LongShadow:* chromium:* AndroidRuntime:E libEGL:* 2>/dev/null; sleep 2; done >> smoke/stream.log) &
 part="${PART:-all}"; has() { [ "$part" = all ] || [ "$part" = "$1" ]; }; put() { timeout 240 adb install "$1" || { sleep 20; timeout 240 adb install -r "$1"; }; }
 if has update; then # the real 1.0.1 with a played round, then this version over it, then the locker
   put out/old.apk; start; sleep 8; [ -z "${PROBE:-}" ] || { node android/probe.mjs "$app"; exit 0; }; node android/emulator-play.mjs "$app" seed; adb shell am force-stop $app; adb install -r out/t2.apk; start; sleep 8; node android/emulator-play.mjs "$app" migrated; lit 0-from-1.0.1
