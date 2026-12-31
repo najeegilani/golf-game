@@ -1,20 +1,20 @@
-// What stars unlock. Colours are data so graphics can apply them directly.
-export const COURSE_NEED = [0, 8, 22]; // stars to open course 1, 2, 3
-export const ITEMS = [
-  { id: 'ball-white', type: 'ball', name: 'Classic white', need: 0, color: '#ffffff' },
-  { id: 'ball-lemon', type: 'ball', name: 'Lemon', need: 3, color: '#f4e04d' },
-  { id: 'ball-coral', type: 'ball', name: 'Coral', need: 9, color: '#ff7a59' },
-  { id: 'ball-mint', type: 'ball', name: 'Mint', need: 20, color: '#8fe3c0' },
-  { id: 'ball-night', type: 'ball', name: 'Midnight', need: 45, color: '#2b3150' },
-  { id: 'trail-sun', type: 'trail', name: 'First light', need: 0, color: '#ffd9a0', color2: '#ff9d5c' },
-  { id: 'trail-sea', type: 'trail', name: 'Sea spray', need: 6, color: '#c9f3ff', color2: '#4bb7d8' },
-  { id: 'trail-ember', type: 'trail', name: 'Ember', need: 24, color: '#ffb35c', color2: '#e0412f' },
-  { id: 'trail-aurora', type: 'trail', name: 'Aurora', need: 54, color: '#a9ffcb', color2: '#7b6cff' },
-  { id: 'outfit-dawn', type: 'outfit', name: 'Dawn', need: 0, shirt: '#e8dcc8', trousers: '#3d4a5c', cap: '#c8553d', trim: '#c8553d' },
-  { id: 'outfit-heather', type: 'outfit', name: 'Heather', need: 12, shirt: '#7d5a86', trousers: '#e6e0d4', cap: '#4b3552', trim: '#d9b8e0' },
-  { id: 'outfit-harbour', type: 'outfit', name: 'Harbour', need: 30, shirt: '#24506b', trousers: '#d8cdb8', cap: '#f0ead9', trim: '#f0ead9' },
-  { id: 'outfit-canyon', type: 'outfit', name: 'Canyon', need: 42, shirt: '#d27a45', trousers: '#4a3329', cap: '#4a3329', trim: '#f4d9a8' },
-  { id: 'outfit-gold', type: 'outfit', name: 'Champion', need: 66, shirt: '#1f2a26', trousers: '#1f2a26', cap: '#e3b04b', trim: '#e3b04b' },
-];
-export const DEFAULT_LOOK = { ball: 'ball-white', trail: 'trail-sun', outfit: 'outfit-dawn' };
+// Levels, prizes and unlock rules. No DOM, no storage: save.js keeps the numbers.
+import { ITEMS, LEVEL_PRIZES, itemById } from '../packs/index.js';
+export { ITEMS, itemById };
+export const COURSE_NEED = [0, 8, 22, 34, 52, 74]; // stars, when a course brings no rule of its own
+export const DEFAULT_LOOK = { golfer: 'wren', outfit: 'outfit-dawn', clubs: 'clubs-steel', ball: 'ball-white', trail: 'trail-sun' };
 export const starsFor = (strokes, par) => strokes === 1 || strokes <= par - 1 ? 3 : strokes === par ? 2 : strokes === par + 1 ? 1 : 0;
+
+export const MAX_LEVEL = LEVEL_PRIZES.length + 1;
+export const needFor = level => Math.min(900, 70 + (level - 1) * 26); // XP from this level to the next: about a level a round early on
+export function levelOf(xp) { let level = 1; while (level < MAX_LEVEL && xp >= needFor(level)) { xp -= needFor(level); level++; } return { level, xpInto: level >= MAX_LEVEL ? needFor(level) : Math.floor(xp), xpNeed: needFor(level) }; }
+export const prizeOf = level => itemById(LEVEL_PRIZES[level - 2]) || null;
+
+// XP for a finished hole, as lines the menus can show
+export const HOLE_XP = { ace: ['Hole in one', 250], albatross: ['Albatross', 200], eagle: ['Eagle', 80], birdie: ['Birdie', 35], par: ['Par', 15], bogey: ['Bogey', 6] };
+
+// What clubs and golfers do to a shot. Small on purpose: it should feel different, not decide the round.
+export function gearOf(look) {
+  const c = (itemById(look.clubs) || {}).stats || { distance: 3, forgiveness: 3, spin: 3 }, g = (itemById(look.golfer) || {}).traits || { power: 3, control: 3, touch: 3 };
+  return { dist: 1 + (c.distance - 3) * 0.012 + (g.power - 3) * 0.013, err: 1 - (c.forgiveness - 3) * 0.05 - (g.control - 3) * 0.05, spin: 1 + (c.spin - 3) * 0.05, touch: 1 - (g.touch - 3) * 0.07 };
+}

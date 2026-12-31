@@ -2,11 +2,11 @@
 const sand = (x, d, rx, rd, rot = 0, depth = 1.05) => ({ blob: [x, d, rx, rd, rot], wob: 0.24, depth });
 export default {
   id: 'mesa', name: 'Vermilion Rim', tagline: 'Mesas, chasms and the last light of the day',
-  unlockStars: 20,
+  unlock: { stars: 22 }, map: { x: 0.68, y: 0.56 },
   // light.azimuth is a yaw in radians: 0 straight ahead of play, positive to the right
   theme: { id: 'mesa', light: { azimuth: -1.12, elevation: 0.24 }, time: 'last light' },
   holes: [
-    { id: 'mesa-1', name: 'Threshold', si: 8, par: 4, tip: 'Thirty metres straight down. The ball hangs forever, and so does the wind.',
+    { crowd: 5, id: 'mesa-1', name: 'Threshold', si: 8, par: 4, tip: 'Thirty metres straight down. The ball hangs forever, and so does the wind.',
       line: [[0, 0], [6, 150], [10, 245], [-12, 356]], elev: [[0, 36], [8, 35.6], [58, 7], [240, 4], [356, 8]],
       tees: [[0, 0, null, 0.6], [-13, 1, null, 0], [13, 2, null, -0.6]],
       fairways: [{ path: [[5, 122, 15], [8, 180, 22], [10, 245, 23], [2, 296, 17], [-7, 332, 13]] }],
@@ -14,9 +14,9 @@ export default {
       pins: [[-6, -5], [5, -6], [-5, 6], [8, 2]], winds: [[2, 0], [3.5, 90], [5, 200]],
       bunkers: [sand(30, 232, 5, 10), sand(-16, 252, 5, 9), sand(5, 344, 6, 4.5, -30), sand(-30, 352, 4.5, 8)],
       plats: [{ blob: [-92, 210, 34, 70], h: 18, wall: 14, keep: 1 }, { blob: [92, 250, 32, 80], h: 22, wall: 14, keep: 1 }],
-      props: [['hoodoo', 38, 150, 0, 1.2], ['hoodoo', 45, 160, 40, 0.8]] },
+      props: [['headframe', 50, 183, [0, 60]], ['clubhouse', -42, -28, [0, 0]], ['starterhut', -24, -10, [0, 0]], ['flagpoles', -26, -20, 0], ['ranch', 66, 352, [0, 340]], ['watertower', 72, 374, 0], ['windpump', 54, 366, 40], ['hoodoo', 38, 150, 0, 1.2], ['hoodoo', 45, 160, 40, 0.8]] },
 
-    { id: 'mesa-2', name: 'The Leap', si: 4, par: 3, tip: 'Mesa to mesa with nothing in between. Short is gone; the back slope is your friend.',
+    { crowd: 5, id: 'mesa-2', name: 'The Leap', si: 4, par: 3, tip: 'Mesa to mesa with nothing in between. Short is gone; the back slope is your friend.',
       line: [[0, 0], [-6, 172]], elev: [[0, 22], [172, 21]], corridor: 74,
       tees: [[0, 0], [8, 10], [16, 22]],
       chasms: [{ poly: [[-120, 50], [-40, 46], [10, 38], [44, 40], [120, 60], [120, 138], [50, 132], [18, 136], [-20, 134], [-50, 126], [-120, 142]], floor: -10, wall: 11 }],
@@ -25,7 +25,7 @@ export default {
       pins: [[-9, -4], [-7, 4], [8, -4], [10, 3]], winds: [[2, 90], [4, 180], [6, 270]],
       bunkers: [sand(-28, 177, 4.5, 8), sand(16, 184, 4.5, 6)],
       hills: [[-6, 214, 9, 40, 16]],
-      props: [['ropebridge', 44, 95, 0, 1, { span: 112, y: 20 }], ['arch', -70, 180, 60, 1.4]] },
+      props: [['balloon', -34, 240, 0, 1, { up: 12 }], ['balloon', 52, 300, 0, 1, { up: 30 }], ['balloon', 0, 420, 0, 1, { up: 46 }], ['trestle', 82, 90, 0, 1, { y: 22, run: [[84, -30], [84, 60], [82, 130], [74, 230]] }], ['ropebridge', 44, 95, 0, 1, { span: 112, y: 20 }], ['arch', -70, 180, 60, 1.4]] },
 
     { id: 'mesa-3', name: 'Dry River', si: 2, par: 5, tip: 'The river bed snakes across twice. Cut the bends and you can be home in two.',
       line: [[0, 0], [-26, 130], [-34, 225], [16, 322], [34, 410], [8, 508]], elev: [[0, 15], [120, 8], [300, 8], [430, 9], [508, 13]],
@@ -35,7 +35,7 @@ export default {
       bunkers: [{ path: [[60, 150, 7], [14, 206, 8], [-2, 250, 8], [-12, 290, 7.5], [-52, 330, 8], [-84, 372, 8]], depth: 0.9 }, { path: [[84, 424, 6], [58, 446, 6], [54, 478, 5]], depth: 0.8 }, sand(-58, 218, 5, 10), sand(10, 396, 4.5, 9), sand(-12, 502, 4.5, 8), sand(26, 514, 4.5, 8)],
       green: { blob: [8, 508, 15, 15, 0], tilt: [195, 1.9], tiers: [[0, 3, 0, 0.35, 7]], lift: 0.9 },
       pins: [[-5, -6], [7, -4], [-3, 9], [6, 8]], winds: [[2, 180], [4, 0], [5.5, 90]],
-      props: [['boulder', -4, 330, 0, 1.5], ['hoodoo', 62, 200, 0, 1.3]] },
+      props: [['watertower', -64, 147, 0, 1.2], ['boulder', -4, 330, 0, 1.5], ['hoodoo', 62, 200, 0, 1.3], ['ranch', 76, 510, [10, 505]], ['windpump', 62, 528, 30], ['watertower', 80, 532, 0]] },
 
     { corridor: 76, id: 'mesa-4', name: "Needle's Eye", si: 5, par: 4, tip: 'The stone arch frames the bold line. Through the eye is short; around it is safe.',
       line: [[0, 0], [-16, 130], [-26, 225], [10, 310], [22, 374]], elev: [[0, 13], [120, 7], [374, 9]],
@@ -46,7 +46,7 @@ export default {
       pins: [[2, -9], [-4, -2], [5, 4], [1, 10]], winds: [[2, 0], [3, 180], [4.5, 45]],
       bunkers: [sand(-48, 226, 4.5, 9), sand(6, 236, 5, 12, 0, 1.3), sand(4, 378, 4, 9), sand(39, 366, 4, 8)],
       clear: [[16, 130, 24], [26, 200, 24]],
-      props: [['arch', 19, 142, 8, 1.6, { gap: 24 }], ['hoodoo', 50, 190, 0, 1.3]] },
+      props: [['headframe', -70, 229, [-20, 60]], ['arch', 19, 142, 8, 1.6, { gap: 24 }], ['hoodoo', 50, 190, 0, 1.3], ['watertower', -48, 398, 0], ['windpump', -58, 384, 60]] },
 
     { id: 'mesa-5', name: 'Stepping Stones', si: 1, par: 5, tip: 'Three islands of grass in a sea of sand. Pick your stones and count your metres.',
       line: [[0, 0], [14, 130], [18, 215], [-22, 330], [-16, 420], [12, 492]], elev: [[0, 19], [110, 9], [250, 7], [380, 8], [492, 12]],
@@ -56,9 +56,9 @@ export default {
       pins: [[-8, -4], [8, -5], [-7, 6], [8, 5]], winds: [[2, 90], [4, 180], [5.5, 320]],
       bunkers: [sand(18, 262, 24, 9, 10), sand(-14, 370, 22, 8, -8), sand(4, 459, 20, 7, 10), sand(-7, 494, 4.5, 9), sand(30, 497, 4.5, 9), sand(13, 510, 8, 4), sand(40, 214, 5, 10)],
       plats: [{ blob: [106, 170, 26, 60, 10], h: 26, wall: 14, keep: 1 }, { blob: [-96, 420, 24, 50, -12], h: 20, wall: 14, keep: 1 }],
-      props: [['boulder', 6, 283, 0, 1.6], ['boulder', -38, 372, 50, 1.2], ['hoodoo', 60, 260, 0, 1.4]], skirt: 5 },
+      props: [['ranch', 53, 172, [0, 60], 1.1], ['boulder', 6, 283, 0, 1.6], ['boulder', -38, 372, 50, 1.2], ['hoodoo', 60, 260, 0, 1.4], ['ranch', 72, 432, [0, 420]], ['windpump', 60, 448, 20], ['watertower', 78, 452, 0]], skirt: 5 },
 
-    { id: 'mesa-6', name: 'Freefall', si: 7, par: 3, tip: 'Thirty metres down. Take two clubs less, then wait for it.',
+    { crowd: 4, id: 'mesa-6', name: 'Freefall', si: 7, par: 3, tip: 'Thirty metres down. Take two clubs less, then wait for it.',
       line: [[0, 0], [4, 138]], elev: [[0, 33], [5, 32.7], [40, 10], [138, 6]], corridor: 66,
       tees: [[0, 0, null, 0.8, 5], [-13, 0, null, -0.2, 5], [13, 0, null, -1.2, 5]],
       waters: [{ blob: [24, 122, 13, 20, 30], level: 4.4, bank: 8, depth: 2 }],
@@ -67,7 +67,7 @@ export default {
       pins: [[-8, -3], [0, -6], [7, 1], [3, 8]], winds: [[2, 270], [4, 90], [6, 0]],
       bunkers: [sand(-14, 138, 4, 8), sand(0, 161, 9, 4)],
       plats: [{ blob: [-92, 130, 34, 60], h: 19, wall: 14, keep: 1 }, { blob: [90, 150, 32, 56], h: 34, wall: 14, keep: 1 }],
-      props: [['hoodoo', -34, 156, 0, 1.3], ['boulder', 40, 150, 0, 1.5]] },
+      props: [['ranch', -10, 200, [3, 141]], ['watertower', 10, 204, 0], ['windpump', -28, 192, 45], ['hoodoo', -34, 156, 0, 1.3], ['boulder', 40, 150, 0, 1.5]] },
 
     { id: 'mesa-7', name: 'Along the Rim', si: 9, par: 4, tip: 'Driveable, just. The green leans on the edge and so does the line to it.',
       line: [[0, 0], [-16, 120], [-18, 200], [16, 298]], elev: [[0, 26], [80, 22], [298, 20]], corridor: 72,
@@ -78,9 +78,9 @@ export default {
       pins: [[-5, -6], [4, -5], [-4, 6], [5, 7]], winds: [[2.5, 180], [5, 270], [7, 80]],
       bunkers: [sand(-42, 200, 4.5, 10), sand(-18, 236, 7, 5, 20), sand(-2, 301, 4.5, 9), sand(12, 317, 8, 4), sand(11, 279, 6, 3.6, 10)],
       hills: [[-66, 180, 12, 20, 70], [0, 350, 9, 30, 16]],
-      props: [['arch', 96, 260, 100, 2.2, { y: -8 }]] },
+      props: [['balloon', -30, 240, 0, 1, { up: 46 }], ['balloon', -120, 330, 0, 1, { up: 60 }], ['arch', 96, 260, 100, 2.2, { y: -8 }], ['trestle', 66, 200, 0, 1, { y: 21, run: [[72, -40], [68, 60], [64, 180], [66, 300], [78, 420]] }]] },
 
-    { id: 'mesa-8', name: 'Amphitheatre', si: 6, par: 3, tip: 'A long iron into a stone bowl. Use the slopes: they feed everything to the floor.',
+    { crowd: 10, id: 'mesa-8', name: 'Amphitheatre', si: 6, par: 3, tip: 'A long iron into a stone bowl. Use the slopes: they feed everything to the floor.',
       line: [[0, 0], [2, 192]], elev: [[0, 20], [60, 9], [192, 9]],
       tees: [[0, 0], [-4, 18], [6, 38]],
       fairways: [{ path: [[1, 118, 12], [1, 150, 18], [2, 196, 26]] }],
@@ -88,9 +88,9 @@ export default {
       pins: [[0, -9], [-8, -2], [8, 0], [0, 11]], winds: [[2.5, 0], [5, 270], [7, 180]],
       bunkers: [sand(-14, 172, 7, 5, 25), sand(17, 173, 7, 5, -25), sand(24, 194, 4, 8)],
       plats: [{ path: [[-66, 120, 12], [-66, 170, 14], [-56, 214, 13]], h: 15, wall: 22, keep: 1 }, { path: [[-34, 250, 13], [0, 262, 14], [42, 246, 15], [64, 186, 16], [66, 120, 14]], h: 27, wall: 22, keep: 1 }],
-      props: [['hoodoo', -34, 128, 0, 1.2], ['hoodoo', 36, 126, 60, 1.4]] },
+      props: [['headframe', 38, 227, [0, 100]], ['hoodoo', -34, 128, 0, 1.2], ['hoodoo', 36, 126, 60, 1.4]] },
 
-    { id: 'mesa-9', name: 'Last Light', si: 3, par: 5, tip: 'Finish on the mesa across the gap. Lay up to the edge, or chase the sun and go.',
+    { crowd: 14, id: 'mesa-9', name: 'Last Light', si: 3, par: 5, tip: 'Finish on the mesa across the gap. Lay up to the edge, or chase the sun and go.',
       line: [[0, 0], [16, 140], [10, 245], [-22, 350], [-30, 430], [-14, 534]], elev: [[0, 14], [130, 12], [300, 16], [430, 20], [534, 24]], corridor: 74,
       tees: [[0, 0], [1, 24], [3, 52]],
       chasms: [{ path: [[-130, 462, 15], [-60, 474, 16], [-20, 478, 17], [40, 470, 16], [130, 490, 16]], floor: -8, wall: 12 }],
@@ -99,6 +99,6 @@ export default {
       pins: [[-7, -7], [7, -6], [-6, 8], [7, 8]], winds: [[2, 0], [4, 180], [6, 270]],
       bunkers: [sand(-14, 232, 5, 11), sand(36, 250, 5, 10), sand(0, 368, 5, 9), sand(-54, 386, 5, 9), sand(-36, 534, 4.5, 8), sand(7, 540, 4.5, 8)],
       plats: [{ path: [[100, 100, 22], [96, 220, 24], [92, 340, 22]], h: 34, wall: 15, keep: 1 }],
-      props: [['ropebridge', 34, 471, 0, 1, { span: 40, y: 22 }], ['arch', -84, 540, 40, 2], ['hoodoo', 60, 390, 0, 1.4]] },
+      props: [['windpump', 50, 163, 0, 1.2], ['ropebridge', 34, 471, 0, 1, { span: 40, y: 22 }], ['arch', -84, 540, 40, 2], ['clubhouse', 36, 582, [-10, 540]], ['flagpoles', 18, 580, 0], ['grandstand', 40, 542, [-10, 535]], ['scoreboard', -52, 576, [-14, 530]], ['tvtower', 32, 520, [-14, 535]], ['hoodoo', 60, 390, 0, 1.4]] },
   ],
 };

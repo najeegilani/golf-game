@@ -3,7 +3,7 @@
 const pot = (x, d, r = 3, depth = 1.35) => ({ blob: [x, d, r, r * 0.94], wob: 0.06, depth, pot: true });
 export default {
   id: 'links', name: 'Saltmarrow', tagline: 'Dunes, sea wind and a very old wall',
-  unlockStars: 0,
+  unlock: { start: true }, map: { x: 0.2, y: 0.78 },
   // light.azimuth is a yaw in radians: 0 straight ahead of play, positive to the right
   theme: { id: 'links', light: { azimuth: -1.26, elevation: 0.23 }, time: 'early morning' },
   holes: [
@@ -16,7 +16,7 @@ export default {
       bunkers: [pot(5, 214, 3.6), pot(38, 338, 3.2), pot(34, 326, 2.8), pot(5, 336, 3)],
       hills: [[-40, 190, 7, 20, 60], [48, 150, 8, 18, 55], [50, 392, 7, 26, 20], [-18, 382, 8, 26, 18]],
       waters: [{ poly: [[84, -120], [92, 0], [86, 120], [98, 240], [92, 350], [120, 460], [300, 700], [640, 700], [640, -400], [140, -300]], level: 0, bank: 12, cliff: true, depth: 4 }],
-      props: [['wall', -34, 120, 0, 1, { len: 60 }], ['lighthouse', 74, 430, 0, 1]] },
+      crowd: 6, props: [['wall', -34, 120, 0, 1, { len: 60 }], ['lighthouse', 74, 430, 0, 1.35], ['clubhouse', -42, -26, [0, 0]], ['starterhut', -17, 5, [0, 0]], ['flagpoles', -24, -17, 0], ['cottage', -64, 252, [0, 240]], ['cottage', -74, 274, [-40, 262], 0.9], ['cottage', -62, 294, [0, 300], 1.05], ['fishingboat', 122, 250, 200, 1, { afloat: true }], ['fishingboat', 138, 330, 160, 1.1, { afloat: true }]] },
 
     { id: 'links-2', name: 'The Chapel', si: 3, par: 4, tip: 'Carry the ruined chapel on the right and the hole gets seventy metres shorter.',
       line: [[0, 0], [-6, 110], [2, 205], [50, 292], [92, 352]], elev: [[0, 8], [130, 5], [210, 4], [360, 8]],
@@ -27,7 +27,7 @@ export default {
       bunkers: [pot(-20, 212, 3.6), pot(-14, 232, 3.2), pot(76, 346, 3), pot(104, 338, 3.2), pot(26, 222, 3)],
       hills: [[44, 178, 6, 22, 26], [-46, 200, 9, 20, 60], [112, 385, 10, 28, 20, 40]],
       trees: [['scots', 34, 186, 4.6], ['scots', 52, 172, 4], ['scots', 40, 150, 3.6]],
-      props: [['chapel', 46, 194, 30, 1], ['wall', 24, 168, 20, 1, { len: 46 }]] },
+      props: [['windmill', -42, 175, [0, 60]], ['chapel', 46, 194, 30, 1], ['wall', 24, 168, 20, 1, { len: 46 }], ['standingstones', 122, 236, 0], ['cottage', 136, 256, [90, 250]], ['wall', 106, 214, 60, 1, { len: 44 }], ['cottage', -66, 262, [0, 250]]] },
 
     { id: 'links-3', name: 'Gull Cove', si: 5, par: 3, tip: 'All carry over the cove. Long and left is dry land; the front edge is not.',
       line: [[0, 0], [6, 152]], elev: [[0, 14], [60, 12], [152, 11]], corridor: 70,
@@ -37,8 +37,8 @@ export default {
       green: { blob: [8, 153, 16, 12.5, -12], tilt: [215, 1.7], bumps: [[8, 3, 0.25, 7]], lift: 0.2, apron: 9, h: 11.2 },
       pins: [[-9, 1], [0, 4], [9, 0], [6, -5]], winds: [[2.5, 270], [5, 200], [7, 90]],
       bunkers: [pot(-2, 171, 3.2), pot(14, 170, 3.2)],
-      hills: [[-44, 130, 8, 20, 42], [0, 200, 8, 40, 18]],
-      props: [['wall', -34, 60, 10, 1, { len: 34 }], ['boat', 34, 92, 40, 1, { afloat: true }]] },
+      hills: [[-44, 130, 8, 20, 42], [-10, 208, 7, 40, 24]], crowd: 5,
+      props: [['castle', -12, 210, [0, 0]], ['wall', -34, 60, 10, 1, { len: 34 }], ['fishingboat', 58, 118, 230, 1, { afloat: true }], ['pier', 52, 26, [60, 90], 1, { len: 26 }], ['boat', 34, 92, 40, 1, { afloat: true }]] },
 
     { id: 'links-4', name: 'Long Shore', si: 1, par: 5, tip: 'The sea runs all the way up the left. Hug it and the green is on in two.',
       line: [[0, 0], [16, 130], [22, 240], [4, 350], [-22, 440], [-30, 498]], elev: [[0, 11], [140, 7], [260, 8], [400, 6], [500, 9]],
@@ -49,7 +49,7 @@ export default {
       pins: [[-1, -9], [3, 7], [-4, 11], [6, -3]], winds: [[3, 0], [5, 180], [6, 90]],
       bunkers: [pot(6, 244, 3.4), pot(14, 256, 3.4), pot(23, 268, 3.4), pot(16, 372, 3.2), pot(-28, 428, 3.2), pot(-12, 488, 3.4), pot(-14, 503, 3)],
       hills: [[62, 120, 10, 18, 50], [60, 260, 11, 18, 46], [44, 380, 10, 20, 44], [0, 540, 9, 40, 16]],
-      props: [['boat', -80, 210, 70, 1, { afloat: true }], ['wall', 56, 200, 5, 1, { len: 80 }]] },
+      props: [['sailboat', -20, 199, 60, 1, { afloat: true }], ['boat', -80, 210, 70, 1, { afloat: true }], ['wall', 56, 200, 5, 1, { len: 80 }], ['fishingboat', -96, 330, 20, 1.1, { afloat: true }], ['fishingboat', -112, 130, 310, 1, { afloat: true }], ['pier', -24, 44, [-90, 50], 1, { len: 30 }], ['cottage', 78, 322, [0, 330]], ['cottage', 88, 344, [40, 340], 0.9], ['cottage', 76, 366, [0, 370], 1.05], ['windmill', 66, 498, [-20, 440]]] },
 
     { id: 'links-5', name: 'Punchbowl', si: 9, par: 4, tip: 'Big hitters can go for it: anything over the front dune gathers to the hole.',
       line: [[0, 0], [-14, 130], [-20, 205], [6, 292]], elev: [[0, 8], [200, 5], [292, 6]],
@@ -58,7 +58,8 @@ export default {
       green: { blob: [6, 292, 15, 15], tilt: [180, 0.5], bowl: 0.24, wob: 0.08, apron: 20, h: 4.4 },
       pins: [[0, -5], [-6, 4], [6, 5], [0, 9]], winds: [[2, 180], [4, 90], [6, 20]],
       bunkers: [pot(16, 222, 3.6), pot(24, 240, 3.6), pot(-36, 196, 3.2), pot(8, 200, 3)],
-      hills: [[14, 262, 4.5, 12, 8, 0], [30, 292, 7.5, 9, 24], [-20, 296, 7, 9, 22], [6, 322, 8, 26, 10], [40, 160, 8, 20, 44], [-52, 150, 8, 18, 50]] },
+      hills: [[14, 262, 4.5, 12, 8, 0], [30, 292, 7.5, 9, 24], [-20, 296, 7, 9, 22], [6, 322, 8, 26, 10], [40, 160, 8, 20, 44], [-52, 150, 8, 18, 50]],
+      props: [['cottage', 64, 262, [0, 250]], ['wall', 50, 232, 12, 1, { len: 56 }], ['wall', -58, 236, 170, 1, { len: 40 }]] },
 
     { corridor: 84, id: 'links-6', name: 'Two Roads', si: 2, par: 4, tip: 'High left is narrow with a clear view. Low right is wide, but the approach is blind.',
       line: [[0, 0], [-20, 140], [-26, 235], [-12, 330], [4, 408]], elev: [[0, 10], [120, 4], [250, 4], [408, 7]],
@@ -69,7 +70,8 @@ export default {
       pins: [[-8, -4], [7, -6], [-6, 7], [8, 6]], winds: [[3, 320], [4.5, 180], [6.5, 110]],
       bunkers: [pot(-14, 216, 3), pot(-42, 232, 3), pot(40, 222, 3.4), pot(-13, 398, 3.2), pot(20, 397, 3.2)],
       hills: [[22, 372, 5, 14, 8, -10], [70, 200, 9, 18, 60], [-66, 230, 6, 16, 60], [4, 442, 9, 36, 14]],
-      woods: { count: 190 } },
+      woods: { count: 190 },
+      props: [['castle', -74, 398, [-10, 330], 1.1], ['cottage', 102, 116, [30, 130]], ['cottage', 114, 138, [80, 130], 0.9], ['wall', 84, 150, 8, 1, { len: 70 }]] },
 
     { id: 'links-7', name: 'The Thimble', si: 8, par: 3, tip: 'The shortest shot on the course, to the smallest green. Trust the wind, not your eyes.',
       line: [[0, 0], [-4, 116]], elev: [[0, 13], [60, 5], [116, 7]],
@@ -79,7 +81,7 @@ export default {
       green: { blob: [-4, 116, 8.6, 10.5], wob: 0.06, tilt: [180, 1.3], bumps: [[0, 1, 0.12, 5]], h: 10.2, apron: 6 },
       pins: [[0, -5], [-3.5, 2], [3.5, 3], [0, 6.5]], winds: [[4, 90], [6, 200], [8, 280]],
       bunkers: [pot(-18, 112, 3.4, 1.7), pot(-15, 124, 3, 1.7), pot(10, 110, 3.4, 1.7), pot(9, 122, 3.2, 1.7), pot(-6, 100, 3.2, 1.7)],
-      hills: [[-46, 80, 12, 20, 50], [46, 60, 5, 14, 30], [0, 156, 10, 40, 16]],
+      hills: [[-46, 80, 12, 20, 50], [46, 60, 5, 14, 30], [0, 156, 10, 40, 16]], crowd: 5, props: [['wreck', -36, 146, 250], ['cottage', -62, 146, [0, 100]], ['pier', 74, 62, [120, 66], 1, { len: 30 }], ['fishingboat', 104, 96, 150, 1, { afloat: true }], ['fishingboat', 124, 170, 40, 1.1, { afloat: true }]],
       waters: [{ poly: [[82, -140], [76, -20], [70, 60], [78, 120], [70, 190], [110, 300], [640, 500], [640, -400], [140, -300]], level: 0, bank: 11, cliff: true, depth: 4 }] },
 
     { id: 'links-8', name: 'Bite the Bay', si: 4, par: 4, tip: 'Aim further right to carry more bay. Every ten metres you dare is a club less.',
@@ -91,9 +93,9 @@ export default {
       pins: [[-6, -7], [4, -6], [2, 5], [8, 8]], winds: [[3, 270], [5, 60], [6.5, 200]],
       bunkers: [pot(-14, 212, 3.4), pot(4, 252, 3.4), pot(24, 280, 3.4), pot(98, 374, 3.2), pot(108, 390, 3.2)],
       hills: [[-54, 170, 10, 18, 50], [0, 300, 10, 22, 34, 40], [84, 410, 10, 34, 18, 40]],
-      props: [['boat', 92, 170, 120, 1, { afloat: true }]] },
+      props: [['wreck', -34, 258, 60], ['sailboat', 17, 136, 300, 0.9, { afloat: true }], ['boat', 92, 170, 120, 1, { afloat: true }], ['fishingboat', 128, 236, 80, 1.1, { afloat: true }], ['cottage', 34, 398, [70, 340]], ['cottage', 18, 382, [60, 330], 0.9], ['windmill', 152, 428, [80, 300]]] },
 
-    { id: 'links-9', name: 'Lantern Home', si: 6, par: 5, tip: 'A burn guards the front of the last green. Lay back to a full wedge, or fly it all.',
+    { crowd: 14, id: 'links-9', name: 'Lantern Home', si: 6, par: 5, tip: 'A burn guards the front of the last green. Lay back to a full wedge, or fly it all.',
       line: [[0, 0], [-10, 130], [4, 240], [34, 345], [28, 432], [18, 486]], elev: [[0, 13], [120, 6], [300, 5], [430, 4], [490, 7]],
       tees: [[0, 0], [0, 20], [2, 46]],
       waters: [{ path: [[-70, 420, 3], [-20, 436, 2.8], [20, 446, 3], [60, 438, 2.8], [110, 446, 3]], level: 2.6, bank: 6, depth: 0.9, kind: 'burn', flow: 1 },
@@ -103,6 +105,6 @@ export default {
       pins: [[-13, -2], [0, 2], [16, 5], [18, 0]], winds: [[3, 0], [5, 180], [7, 260]],
       bunkers: [pot(-24, 226, 3.6), pot(18, 256, 3.6), pot(-2, 290, 3.4), pot(52, 366, 3.4), pot(14, 356, 3.2), pot(20, 503, 3.2), pot(2, 499, 3)],
       hills: [[-50, 180, 11, 18, 60], [54, 200, 10, 18, 60], [76, 340, 10, 18, 50], [-10, 380, 8, 18, 34], [60, 525, 8, 30, 16]],
-      props: [['footbridge', 24, 446, 90, 1], ['lighthouse', 62, 540, 0, 1.3], ['wall', -36, 330, 15, 1, { len: 70 }]] },
+      props: [['cottage', -50, 173, [-20, 100]], ['footbridge', 24, 446, 0, 1], ['lighthouse', 70, 548, 0, 1.3], ['clubhouse', 8, 552, [18, 487]], ['flagpoles', 30, 534, 0], ['grandstand', -36, 506, [16, 487]], ['scoreboard', 56, 508, [26, 470]], ['tvtower', 66, 474, [18, 470]], ['wall', -36, 330, 15, 1, { len: 70 }]] },
   ],
 };

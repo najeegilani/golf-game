@@ -1,6 +1,7 @@
 // Menus, in-round display and first lesson. DOM over the live scene; all rules and saves stay in the engine.
 import { icon, clubIcon, STAR } from './ui_icons.js';
 import { logoSVG } from './ui_logo.js';
+import { createMeta } from './ui_meta.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -16,7 +17,7 @@ const MODES = [
   ['range', 'Practice range', 'bucket', () => 'Every club, no score'],
 ];
 
-export function createUX({ root, api }) {
+export function createUX({ root, api, assets }) {
   const on = f => api[f] ? api[f].bind(api) : () => {};
   const tick = k => { try { api.ui && api.ui(k); } catch (e) { /* sound is optional */ } };
   const el = (html, parent) => { const t = document.createElement('template'); t.innerHTML = html.trim(); const n = t.content.firstElementChild; if (parent) parent.append(n); return n; };
@@ -45,6 +46,10 @@ export function createUX({ root, api }) {
   const ctpBest = () => { const c = ((api.records && api.records()) || {}).ctp, v = c && typeof c === 'object' ? c.dist : c; return typeof v === 'number' ? v : null; };
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
+  const meta = createMeta({ el, $, tap, press, tick, esc, api, over, root, preview: i => preview(i), plural, toast: t => toast(t), later, start: (m, c) => start(m, c), records: () => records(),
+    push: me => { stack.push(me); root.classList.add('under'); }, pop: me => { stack = stack.filter(x => x !== me); root.classList.toggle('under', stack.length > 0); }, asset: f => assets && assets.url ? assets.url(f) : 'assets/' + f });
+  const deep = meta.has('levels'); // the engine keeps levels, missions and events
+
   /* ---------- sheets ---------- */
   function sheet(title, body, { onClose, cls = '', head = '' } = {}) {
     const n = el(`<section class="layer sheet ${view === 'start' ? 'deep' : ''} ${cls}" role="dialog" aria-label="${esc(title)}"><header><button class="glass rnd" aria-label="Back">${icon.left}</button><h1 class="shr">${esc(title)}</h1>${head}</header>${body}</section>`, over);
@@ -58,35 +63,38 @@ export function createUX({ root, api }) {
     clearTimers(); closeAll(); base.innerHTML = ''; msgs.innerHTML = ''; hud = null; view = 'start';
     root.classList.toggle('lefty', !!cfg().leftHanded);
     const cs = api.courses();
-    const n = el(`<main class="layer start"><div class="foot"></div>${api.sceneLogo ? '' : logoSVG('logo fallback')}<div class="space"></div>
+    const nav = (a, ic, t, extra = '') => `<button class="glass" data-a="${a}">${ic}<span>${t}</span>${extra}</button>`, news = deep ? meta.newItems() : unseen.length, wait = deep ? meta.waiting() : 0;
+    const n = el(`<main class="layer start"><div class="foot"></div><div class="top0">${deep ? meta.badge() : '<span></span>'}<button class="glass rnd" data-a="settings" aria-label="Settings">${icon.sliders}</button></div>${api.sceneLogo ? '' : logoSVG('logo fallback')}<div class="space"></div>
       <div class="pick"><button class="glass rnd" data-a="prev" aria-label="Previous course">${icon.left}</button><div class="mid" aria-live="polite"></div><button class="glass rnd" data-a="next" aria-label="Next course">${icon.right}</button></div>
       <div class="dots">${cs.map(() => '<i></i>').join('')}</div><button class="go" data-a="go"></button>
-      <div class="row"><button class="glass pill" data-a="modes"></button><button class="glass rnd" data-a="locker" aria-label="Locker${unseen.length ? ', new gear' : ''}">${icon.shirt}${unseen.length ? '<i class="new"></i>' : ''}</button><button class="glass rnd" data-a="records" aria-label="Records">${icon.trophy}</button><button class="glass rnd" data-a="settings" aria-label="Settings">${icon.sliders}</button></div></main>`, base);
+      <div class="nav">${deep ? nav('map', icon.pin, 'Map', cs.some(c => c.isNew) ? '<i class="new"></i>' : '') : nav('records', icon.trophy, 'Records')}${deep ? nav('missions', icon.check2, 'Missions', wait ? `<i class="cnt">${wait}</i>` : '') : ''}${nav('locker', icon.shirt, 'Locker', news ? '<i class="new"></i>' : '')}${nav('modes', icon.nine, 'Modes')}</div></main>`, base);
     let goAct = () => {}; tap($(n, '.go'), () => goAct(), 'confirm');
     const paint = dx => {
       const c = cs[courseIx], saved = api.hasSave && api.hasSave(), mid = $(n, '.mid');
       mid.innerHTML = `<div class="swap" style="--dx:${dx * 26}px"><h1 class="shr lit">${esc(c.name)}</h1><p class="lit">${esc(c.tagline)}</p><div class="meta lit"><span>${icon.star}${c.stars} of ${c.maxStars}</span>${c.best != null ? `<span>Best ${typeof c.best === 'object' ? signed(c.best.toPar) : signed(c.best - c.par)}</span>` : `<span>Par ${c.par}</span>`}</div></div>`;
       n.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i === courseIx));
       const go = $(n, '.go'), short = Math.max(0, (c.need || 0) - ((api.progress && api.progress().stars) || 0));
-      go.classList.toggle('off', !c.unlocked && !saved); go.innerHTML = saved ? 'Resume round' : c.unlocked ? 'Play' : `${icon.lock}<span>Earn ${plural(short, 'more star')} to open</span>`;
-goAct = () => { if (saved) return api.resumeRound(); if (!c.unlocked) return tick('deny'); start('round', c.id); };
-      $(n, '[data-a=modes]').textContent = saved ? 'New round' : 'Ways to play';
+      go.classList.toggle('off', !c.unlocked && !saved); go.innerHTML = saved ? 'Resume round' : c.unlocked ? 'Play' : `${icon.lock}<span>${short || !c.how ? `Earn ${plural(short, 'more star')} to open` : esc(c.how.text)}</span>`; goAct = () => { if (saved) return api.resumeRound(); if (!c.unlocked) return tick('deny'); start('round', c.id); };
       if (dx) on('previewCourse')(c.id);
     };
     const move = d => { courseIx = (courseIx + d + cs.length) % cs.length; paint(d); tick('swipe'); };
     press($(n, '[data-a=prev]'), () => move(-1)); press($(n, '[data-a=next]'), () => move(1));
     let x0 = null; n.style.pointerEvents = 'auto';
     n.addEventListener('pointerdown', e => { x0 = e.clientX; }); n.addEventListener('pointerup', e => { if (x0 != null && Math.abs(e.clientX - x0) > 48) move(e.clientX < x0 ? 1 : -1); x0 = null; });
-    tap($(n, '[data-a=modes]'), modes); tap($(n, '[data-a=locker]'), locker); tap($(n, '[data-a=records]'), records); tap($(n, '[data-a=settings]'), settings);
+    tap($(n, '[data-a=modes]'), modes); tap($(n, '[data-a=locker]'), () => deep ? meta.locker() : locker()); tap($(n, '[data-a=map]'), () => meta.map(courseIx, i => { const d = Math.sign(i - courseIx); courseIx = i; paint(d); })); tap($(n, '[data-a=missions]'), meta.missions); tap($(n, '[data-a=level]'), meta.levels); tap($(n, '[data-a=records]'), records); tap($(n, '[data-a=settings]'), settings);
     paint(0);
   }
-  function start(mode, courseId) { lesson.reset(); rangeLast = null; closeAll(); loading(); Promise.resolve(api.startRound({ mode, courseId })).catch(() => { showStart(); toast('That hole did not load. Try again.'); }); }
-  function loading() { clearTimers(); msgs.innerHTML = ''; if (view === 'load') return; view = 'load'; hud = null; base.innerHTML = ''; el(`<div class="layer load">${logoSVG()}<div class="sunbar" role="progressbar" aria-label="Loading"></div></div>`, base); }
+  function start(mode, courseId) { lesson.reset(); rangeLast = null; closeAll(); loading(courseId, mode); Promise.resolve(api.startRound({ mode, courseId })).catch(() => { showStart(); toast('That hole did not load. Try again.'); }); }
+  function loading(courseId, mode) {
+    clearTimers(); msgs.innerHTML = ''; if (view === 'load') return; view = 'load'; hud = null; base.innerHTML = '';
+    const c = courseId && mode !== 'daily' ? api.courses().find(x => x.id === courseId) : S && S.phase !== 'menu' && S.course && S.course.theme ? S.course : null; base.append(el(meta.loadHTML(c, logoSVG(), S && S.loadTip)));
+  }
   function modes() {
     const cs = api.courses(); let c = cs[courseIx]; if (!c.unlocked) c = cs.filter(x => x.unlocked).pop() || cs[0];
     const p = (api.progress && api.progress()) || {};
     const side = { daily: p.daily && p.daily.days && p.daily.days[today()] != null ? `Today: ${signed(p.daily.days[today()])}` : '', ctp: ctpBest() != null ? `Your closest is ${short(ctpBest())}` : '' };
-    const n = sheet('Ways to play', `<div class="scroll">${MODES.map(([id, name, ic, d]) => `<button class="mode" data-m="${id}"><span class="badge">${icon[ic]}</span><span><b>${name}</b><small>${esc(d({ ...c, holes: Array.isArray(c.holes) ? c.holes.length : c.holes }))}</small>${side[id] ? `<em>${esc(side[id])}</em>` : ''}</span></button>`).join('')}</div>`, { cls: 'modes' });
+    const ev = deep && meta.has('event') && api.event(), list = ev ? [['event', ev.name, 'trophy', () => ev.text], ...MODES] : MODES; if (ev) side.event = 'This week’s event';
+    const n = sheet('Ways to play', `<div class="scroll">${list.map(([id, name, ic, d]) => `<button class="mode" data-m="${id}"><span class="badge">${icon[ic]}</span><span><b>${esc(name)}</b><small>${esc(d({ ...c, holes: Array.isArray(c.holes) ? c.holes.length : c.holes }))}</small>${side[id] ? `<em>${esc(side[id])}</em>` : ''}</span></button>`).join('')}</div>`, { cls: 'modes' });
     n.querySelectorAll('.mode').forEach(b => tap(b, () => start(b.dataset.m, c.id), 'confirm'));
   }
 
@@ -122,7 +130,8 @@ goAct = () => { if (saved) return api.resumeRound(); if (!c.unlocked) return tic
     const lvl = v => v === true ? 1 : v === false || v == null ? 0 : +v;
     const rng = (k, name) => `<div class="set"><span>${name}</span><input type="range" min="0" max="100" data-r="${k}" aria-label="${name}" value="${lvl(s[k]) * 100}" style="--v:${lvl(s[k]) * 100}%"></div>`;
     const about = { easy: 'Straightens your swing and shows the full putting line.', normal: 'Small mistakes are softened.', pro: 'The ball goes exactly where you hit it.' };
-    const n = sheet('Settings', `<div class="scroll">${seg('assist', 'Swing help', [['easy', 'Easy'], ['normal', 'Normal'], ['pro', 'Pro']], about[s.assist] || ' ')}${seg('units', 'Distances', [['yd', 'Yards'], ['m', 'Metres']])}${rng('sound', 'Shots')}${rng('ambience', 'Birds and wind')}${rng('music', 'Music')}${sw('vibration', 'Vibration')}${sw('leftHanded', 'Left-handed controls', 'Clubs sit under your left thumb')}${sw('flyover', 'Fly over each hole')}${sw('fastPlay', 'Faster ball flight')}${seg('quality', 'Picture quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Lower it if the game stutters or the phone gets warm.')}<p class="note">Lettering: Shrikhand by Jonny Pinhorn and Gabarito by Naipe Foundry, SIL Open Font License. 3D: three.js, MIT.</p></div>`);
+    const n = sheet('Settings', `<div class="scroll">${seg('assist', 'Swing help', [['easy', 'Easy'], ['normal', 'Normal'], ['pro', 'Pro']], about[s.assist] || ' ')}${seg('units', 'Distances', [['yd', 'Yards'], ['m', 'Metres']])}${rng('sound', 'Shots')}${rng('ambience', 'Birds and wind')}${rng('music', 'Music')}${sw('vibration', 'Vibration')}${sw('leftHanded', 'Left-handed controls', 'Clubs sit under your left thumb')}${sw('flyover', 'Fly over each hole')}${sw('fastPlay', 'Faster ball flight')}${seg('quality', 'Picture quality', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Lower it if the game stutters or the phone gets warm.')}<p class="note">Lettering: Shrikhand by Jonny Pinhorn and Gabarito by Naipe Foundry, SIL Open Font License. 3D: three.js, MIT.</p><button class="glass pill" style="width:100%;margin:1.2rem 0 .5rem" data-a="credits">Pictures, models and sounds</button></div>`);
+    tap($(n, '[data-a=credits]'), async () => { let l = []; try { l = (await assets.json('manifest.json')).credits || []; } catch (e) { /* no list in this build */ } sheet('Credits', `<div class="scroll">${l.map(c => `<div class="rec"><b>${esc(c.title)}<small>${esc(c.author)}, ${esc(c.licence)}</small></b></div>`).join('') || '<p class="note">Everything here was made for this game.</p>'}</div>`); });
     n.querySelectorAll('[data-k]').forEach(b => tap(b, () => { set({ [b.dataset.k]: b.dataset.v }); b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-checked', x === b)); if (b.dataset.k === 'assist') $(b.closest('.set'), 'small').textContent = about[b.dataset.v]; }, 'toggle'));
     n.querySelectorAll('[data-t]').forEach(b => tap(b, () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); set({ [b.dataset.t]: v }); if (hud) { base.innerHTML = ''; view = ''; } }, 'toggle'));
     n.querySelectorAll('[data-r]').forEach(i => { i.oninput = () => { i.style.setProperty('--v', i.value + '%'); set({ [i.dataset.r]: i.value / 100 }); }; i.onchange = () => tick('tap'); });
@@ -204,12 +213,13 @@ goAct = () => { if (saved) return api.resumeRound(); if (!c.unlocked) return tic
   function update(s) {
     S = s; const ph = s.phase;
     if (ph !== lastPhase) { const was = lastPhase; lastPhase = ph; phase(ph, was); }
+    if (view === 'load' && s.loadPct != null) { const b = $(base, '.sunbar'); if (b) { b.classList.add('real'); b.firstChild.style.width = `${Math.max(3, s.loadPct * 100)}%`; } }
     if (ph === 'menu') { if (view !== 'start') loading(); return; } // the engine calls showStart() once the menu scene stands
     if (ph === 'loading' || ph === 'flyover' || ph === 'holed' || ph === 'summary') { if (ph === 'loading' && view !== 'load' && view !== 'result') loading(); return; }
     if (view !== 'hud') buildHud();
     if (s.paused && !stack.length) paused();
     const h = hud, aim = ph === 'aim' || ph === 'swing', sw = s.swing, busy = ph === 'swing' && sw.active;
-    const line = s.mode === 'range' ? '<b>Practice range</b>' : s.mode === 'ctp' ? '<b>Closest to the pin</b>' : `<b>Hole ${s.hole.n}</b>, par ${s.hole.par}<span class="tp">${signed(s.toPar)}</span>`;
+    const line = s.mode === 'range' ? '<b>Practice range</b>' : s.mode === 'ctp' ? '<b>Closest to the pin</b>' : `<b>Hole ${s.hole.n}</b>, par ${s.hole.par}<span class="tp">${s.event ? plural(s.event.points || 0, 'point') : signed(s.toPar)}</span>`;
     put('hole', line, v => { h.hole.innerHTML = v; });
     const range = s.mode === 'range';
     put('dist', range ? rangeLast ? unit(rangeLast.carry || rangeLast.total) : s.club.carryText : s.distText, v => { const m = String(v).match(/^([\d.,]+)\s*(.*)$/); h.dist.innerHTML = m ? `${m[1]}<small>${esc(m[2])}</small>` : esc(v); });
@@ -261,7 +271,7 @@ goAct = () => { if (saved) return api.resumeRound(); if (!c.unlocked) return tic
   }
   function fly() {
     view = 'fly'; hud = null; base.innerHTML = ''; msgs.innerHTML = ''; const h = S.hole;
-    const n = el(`<div class="layer fly" style="pointer-events:auto"><div class="foot"></div><div class="no lit">${S.mode === 'ctp' ? 'Closest to the pin' : S.mode === 'range' ? 'Practice range' : `Hole ${h.n}${S.mode === 'daily' ? ' of today' : ` at ${esc(S.course.name)}`}`}</div><h1 class="shr solid">${esc(h.name)}</h1>${S.mode === 'range' ? '' : `<div class="nums lit"><span>Par ${h.par}</span><span>${unit(h.length).replace(/ (\w+)$/, '<small>$1</small>')}</span></div>`}<p class="tip lit">${esc(h.tip)}</p><button class="go">Tee off</button></div>`, base);
+    const n = el(`<div class="layer fly" style="pointer-events:auto"><div class="foot"></div><div class="no lit">${S.mode === 'ctp' ? 'Closest to the pin' : S.mode === 'range' ? 'Practice range' : `Hole ${h.n}${S.mode === 'daily' ? ' of today' : S.mode === 'event' ? `, ${esc(S.course.name)}` : ` at ${esc(S.course.name)}`}`}</div><h1 class="shr solid">${esc(h.name)}</h1>${S.mode === 'range' ? '' : `<div class="nums lit"><span>Par ${h.par}</span><span>${unit(h.length).replace(/ (\w+)$/, '<small>$1</small>')}</span></div>`}<p class="tip lit">${esc(h.tip)}</p><button class="go">Tee off</button></div>`, base);
     const go = () => on('skipFlyover')(); press(n, go); tap($(n, '.go'), go, 'confirm');
   }
   function say(big, small = '', ms = 1500) {
@@ -277,17 +287,20 @@ goAct = () => { if (saved) return api.resumeRound(); if (!c.unlocked) return tic
     for (let i = 0; i < (d.stars || 0); i++) later(() => tick('count'), 380 + i * 160);
     let done = false; tap($(n, '.go'), () => { if (done) return; done = true; api.nextHole(); }, 'confirm');
   }
+  // The last page of a round hands over to one sequence: points, levels, missions, prizes.
+  const onward = (n, d, again) => { const g = d.gains; if (!g || !g.xp || !deep) return false; const box = $(n, '.btns'); box.innerHTML = '<button class="go">Carry on</button>'; let done = false; tap($(box, '.go'), () => { if (done) return; done = true; meta.gains(g, (b, me) => { b.innerHTML = `<button class="go">${again}</button><div class="row"><button class="glass pill">Main menu</button></div>`; tap($(b, '.go'), () => { me.close(); loading(); on('restart')(); }, 'confirm'); tap($(b, '.pill'), () => { me.close(); api.quit(); }, 'back'); }); }, 'confirm'); return true; };
   function roundEnd(d) {
     if (d.mode === 'ctp') return ctp(d);
     view = 'result'; hud = null; clearTimers(); lesson.end(); closeAll(); msgs.innerHTML = ''; base.innerHTML = ''; const t = signed(d.toPar), rec = d.records || [];
-    const n = el(`<div class="layer res"><div class="foot"></div><h1 class="shr solid huge num" data-t="${t}">${t}</h1><p class="line lit after">${plural(d.total, 'shot')} ${d.mode === 'daily' ? 'over today’s three holes' : `at ${esc(S.course.name)}`}, par ${d.par}</p>${d.mode === 'daily' && d.daily && d.daily.streak > 1 ? `<p class="rcd">${d.daily.streak} days in a row</p>` : ''}<p class="line2">${d.best != null && !rec.length ? `Your best here is ${signed(typeof d.best === 'object' ? d.best.toPar : d.best)}` : `${icon.star.replace('class="ic"', 'class="ic" style="display:inline-block;width:1.200rem;height:1.200rem;vertical-align:-.200rem;color:var(--gold)"')} ${plural(d.stars || 0, 'star')} this round`}</p>${rec.length ? `<p class="rcd">${esc(rec.map(r => r.text || r.label || r.name || r).join('. '))}</p>` : ''}${cardHTML(d.card || S.card)}<div class="btns"><button class="go">Play again</button><div class="row"><button class="glass pill">Main menu</button></div></div></div>`, base);
-    tap($(n, '.go'), () => { loading(); on('restart')(); }, 'confirm'); tap($(n, '.pill'), () => api.quit(), 'back');
+    const n = el(`<div class="layer res"><div class="foot"></div><h1 class="shr solid huge num" data-t="${t}">${t}</h1><p class="line lit after">${plural(d.total, 'shot')} ${d.mode === 'daily' ? 'over today’s three holes' : `${d.mode === 'event' ? 'in' : 'at'} ${esc(S.course.name)}`}, par ${d.par}</p>${d.mode === 'daily' && d.daily && d.daily.streak > 1 ? `<p class="rcd">${d.daily.streak} days in a row</p>` : ''}<p class="line2">${d.best != null && !rec.length ? `Your best here is ${signed(typeof d.best === 'object' ? d.best.toPar : d.best)}` : `${icon.star.replace('class="ic"', 'class="ic" style="display:inline-block;width:1.200rem;height:1.200rem;vertical-align:-.200rem;color:var(--gold)"')} ${plural(d.stars || 0, 'star')} this round`}</p>${rec.length ? `<p class="rcd">${esc(rec.map(r => r.text || r.label || r.name || r).join('. '))}</p>` : ''}${cardHTML(d.card || S.card)}<div class="btns"><button class="go">Play again</button><div class="row"><button class="glass pill">Main menu</button></div></div></div>`, base);
+    if (onward(n, d, 'Play again')) return; tap($(n, '.go'), () => { loading(); on('restart')(); }, 'confirm'); tap($(n, '.pill'), () => api.quit(), 'back');
     if (unseen.length) unlT = later(unlocks, 2600);
   }
   // New gear is announced in one line after a hole, and shown properly once, at the end of the round.
-  const KIND = { ball: 'New ball', trail: 'New ball trail', outfit: 'New outfit', course: 'New course' };
+  const KIND = { golfer: 'New golfer', clubs: 'New clubs', ball: 'New ball', trail: 'New ball trail', outfit: 'New outfit', course: 'New course' };
   const full = i => (i.kind || i.type) === 'course' ? { ...i, type: 'course' } : { type: i.kind, ...((api.progress().items || []).find(x => x.id === i.id) || {}), ...(i.item || {}), id: i.id, name: i.name };
   function unlocks() {
+    if (deep) return meta.present(unseen.splice(0).map(i => ({ type: i.type || i.kind, id: i.id, name: i.name })));
     const list = unseen.splice(0).map(full); if (!list.length) return; const one = list.length === 1 && list[0], gear = one && one.type !== 'course';
     const flag = `<svg class="pv" viewBox="0 0 64 64"><g transform="translate(17 14) scale(1.4)" fill="#ff7d40">${icon.flag.replace(/<\/?svg[^>]*>/g, '')}</g></svg>`;
     const n = el(`<section class="layer sheet res" role="dialog" aria-label="Unlocked"><div class="space"></div>${one ? `<div class="unl">${gear ? preview(one) : flag}<h1 class="shr solid">${esc(one.name)}</h1><p class="line">${gear ? `${KIND[one.type]} in your locker` : 'A new course is open'}</p></div>` : `<div class="unl"><h1 class="shr solid">New for you</h1><div class="many">${list.map(i => `<div>${i.type === 'course' ? flag : preview(i)}<b>${esc(i.name)}</b><span>${KIND[i.type].slice(4).replace(/^./, c => c.toUpperCase())}</span></div>`).join('')}</div></div>`}<div class="space"></div><div class="btns"><button class="go">${gear ? 'Use it now' : 'Carry on'}</button>${gear ? '<div class="row"><button class="glass pill">Keep my own</button></div>' : ''}</div></section>`, over);
@@ -303,7 +316,7 @@ goAct = () => { if (saved) return api.resumeRound(); if (!c.unlocked) return tic
     view = 'result'; hud = null; clearTimers(); closeAll(); msgs.innerHTML = ''; base.innerHTML = '';
     const sh = (d.shots || []).map(x => x && x.dist !== undefined ? x.dist : x), ok = sh.filter(x => x != null), near = ok.length ? Math.min(...ok) : null, v = near == null ? 'No luck' : short(near), rec = d.records || [];
     const n = el(`<div class="layer res"><div class="foot"></div><h1 class="shr solid huge mid" data-t="${v}">${v}</h1><p class="line lit after">${near == null ? 'No ball finished in play' : `Closest of your ${plural(sh.length, 'ball')}`}</p>${rec.length ? `<p class="rcd">${esc(rec.map(r => r.text || r.name || r).join('. '))}</p>` : ''}${balls(sh, sh.length)}<div class="btns"><button class="go">Go again</button><div class="row"><button class="glass pill">Main menu</button></div></div></div>`, base);
-    tap($(n, '.go'), () => { loading(); on('restart')(); }, 'confirm'); tap($(n, '.pill'), () => api.quit(), 'back'); if (unseen.length) unlT = later(unlocks, 2600);
+    if (onward(n, d, 'Go again')) return; tap($(n, '.go'), () => { loading(); on('restart')(); }, 'confirm'); tap($(n, '.pill'), () => api.quit(), 'back'); if (unseen.length) unlT = later(unlocks, 2600);
   }
 
   /* ---------- first round: learn by playing ---------- */
@@ -352,5 +365,5 @@ goAct = () => { if (saved) return api.resumeRound(); if (!c.unlocked) return tic
     on('pause')(); paused(); return true;
   }
   root.classList.toggle('lefty', !!cfg().leftHanded);
-  return { showStart, showHud(s) { S = s; }, update, event, back, setSafeArea(a) { for (const [k, v] of [['--sat', a.top], ['--sar', a.right], ['--sab', a.bottom], ['--sal', a.left]]) document.documentElement.style.setProperty(k, (v || 0) + 'px'); }, _: { clubTray: () => clubTray(), shapeTray: () => shapeTray(), paused, settings, locker, records, modes, scorecard, unlock: i => { unseen.push(...[].concat(i)); unlocks(); } } };
+  return { rewards: deep, showStart, showHud(s) { S = s; }, update, event, back, setSafeArea(a) { for (const [k, v] of [['--sat', a.top], ['--sar', a.right], ['--sab', a.bottom], ['--sal', a.left]]) document.documentElement.style.setProperty(k, (v || 0) + 'px'); }, _: { meta, clubTray: () => clubTray(), shapeTray: () => shapeTray(), paused, settings, locker, records, modes, scorecard, unlock: i => { unseen.push(...[].concat(i)); unlocks(); } } };
 }

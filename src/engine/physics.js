@@ -27,7 +27,8 @@ export const STIMP_DECEL = GROUND.green.roll * G;
 export function buildObstacles(hole) {
   const C = 12, map = new Map(), put = o => { const r = Math.max(o.r, o.trunk) + 0.3; for (let i = Math.floor((o.x - r) / C); i <= Math.floor((o.x + r) / C); i++) for (let j = Math.floor((o.z - r) / C); j <= Math.floor((o.z + r) / C); j++) { const k = i * 4096 + j; let l = map.get(k); if (!l) map.set(k, l = []); l.push(o); } };
   for (const t of hole.trees || []) { const k = TREE_KINDS[t.kind] || TREE_KINDS.oak; put({ x: t.x, z: t.z, y: hole.heightAt(t.x, t.z), h: t.h, r: t.r, trunk: t.trunk ?? t.h * k.trunk, base: t.h * k.base, shape: k.shape, dense: k.dense, kind: t.kind, solid: k.shape === 'none' }); }
-  for (const p of hole.props || []) if (p.solid) put({ x: p.x, z: p.z, y: hole.heightAt(p.x, p.z), h: p.h ?? 2, r: p.solid, trunk: p.solid, base: 0, shape: 'none', dense: 1, kind: p.kind, solid: true });
+  for (const p of hole.props || []) if (p.solid && !p.box) put({ x: p.x, z: p.z, y: hole.heightAt(p.x, p.z), h: p.h ?? 2, r: p.solid, trunk: p.solid, base: 0, shape: 'none', dense: 1, kind: p.kind, solid: true });
+  for (const p of hole.props || []) if (p.box) { const { w, d, h } = p.box; put({ x: p.x, z: p.z, y: hole.heightAt(p.x, p.z), h, r: Math.hypot(w, d) / 2, trunk: 0, base: 0, shape: 'none', dense: 1, kind: p.kind, solid: true, box: { hw: w / 2, hd: d / 2, c: Math.cos(p.rot || 0), s: Math.sin(p.rot || 0) } }); }
   return { near: (x, z) => map.get(Math.floor(x / C) * 4096 + Math.floor(z / C)) };
 }
 // Is (dy above tree foot, dr from the axis) inside the foliage?
@@ -38,8 +39,8 @@ function inFoliage(o, dy, dr) {
 }
 
 export class Ball {
-  constructor(hole, { pin = null, wind = { speed: 0, dir: 0 }, obstacles = null, seed = 1, flagIn = true, preview = false } = {}) {
-    Object.assign(this, { hole, pin, wind, obstacles, flagIn, preview }); this.rand = rng(seed);
+  constructor(hole, { pin = null, wind = { speed: 0, dir: 0 }, obstacles = null, seed = 1, flagIn = true, preview = false, cup = 1 } = {}) {
+    Object.assign(this, { hole, pin, wind, obstacles, flagIn, preview, cupR: CUP_R * cup }); this.rand = rng(seed);
     this.p = { x: 0, y: 0, z: 0 }; this.v = { x: 0, y: 0, z: 0 }; this.w = { x: 0, y: 0, z: 0 };
     this.mode = 'rest'; this.events = []; this.t = 0; this.n = { x: 0, y: 1, z: 0 }; this.lastDry = null; this.cupT = 0; this.surface = 'tee'; this.hitTree = null; this.apex = 0; this.carryPos = null; this.holed = false; this.result = null; this.rollT = 0;
     this.windX = Math.sin(wind.dir) * wind.speed; this.windZ = -Math.cos(wind.dir) * wind.speed;
@@ -90,6 +91,7 @@ export class Ball {
   trees(dt) {
     const { p, v } = this, L = this.obstacles.near(p.x, p.z); if (!L) return; const sp = this.speed; let inside = null;
     for (const o of L) { const dx = p.x - o.x, dz = p.z - o.z, dy = p.y - o.y; if (dy > o.h || dy < -1) continue; const d = Math.hypot(dx, dz);
+      if (o.box) { if (this.wall(o, dx, dz, dy, sp)) return; continue; }
       if (o.trunk > 0 && d < o.trunk + R + sp * dt * 0.4 && dy < (o.solid ? o.h : Math.max(o.base, o.h * 0.75))) { const nx = dx / (d || 1), nz = dz / (d || 1), vn = v.x * nx + v.z * nz;
         if (vn < 0) { const j = -(1.35 + 0.15 * this.rand()) * vn; v.x += nx * j; v.z += nz * j; const a = (this.rand() - 0.5) * 0.7, c = Math.cos(a), s = Math.sin(a), x = v.x; v.x = (x * c - v.z * s) * 0.55; v.z = (x * s + v.z * c) * 0.55; v.y *= 0.6; this.w.x *= 0.2; this.w.y *= 0.2; this.w.z *= 0.2; this.hitTree = o.kind; this.emit('tree', { kind: 'trunk', tree: o.kind, speed: sp }); return; } }
       if (inFoliage(o, dy, d)) { inside = o; } }
@@ -99,11 +101,18 @@ export class Ball {
       if (this.rand() < inside.dense * 0.20 * sp * dt) { this.hitTree = inside.kind; const q = 0.35 + 0.4 * this.rand(), a = (this.rand() - 0.5) * 1.3, c = Math.cos(a), s = Math.sin(a), x = v.x; v.x = (x * c - v.z * s) * q; v.z = (x * s + v.z * c) * q; v.y = v.y * q - 1.5 * this.rand(); this.w.x *= 0.4; this.w.y *= 0.4; this.w.z *= 0.4; } }
     else this.inTree = null;
   }
+  // Buildings: a turned box. Walls send the ball back, a roof lets it hop off towards the nearest edge.
+  wall(o, dx, dz, dy, sp) {
+    const { v } = this, b = o.box, m = R + 0.02, lx = dx * b.c - dz * b.s, lz = dx * b.s + dz * b.c, ox = b.hw + m - Math.abs(lx), oz = b.hd + m - Math.abs(lz); if (ox < 0 || oz < 0) return false;
+    let nx = 0, nz = 0; if (ox < oz) nx = Math.sign(lx) || 1; else nz = Math.sign(lz) || 1; const wx = nx * b.c + nz * b.s, wz = -nx * b.s + nz * b.c, top = o.h - dy, vn = v.x * wx + v.z * wz;
+    if (top < 0.5 && v.y < 0 && top < Math.min(ox, oz) + 0.3) { v.y = Math.max(1.2, -v.y * 0.45); v.x = v.x * 0.7 + wx * 1.2; v.z = v.z * 0.7 + wz * 1.2; this.p.y += Math.max(0, top); } else { this.p.x += wx * Math.min(ox, oz); this.p.z += wz * Math.min(ox, oz); if (vn >= 0) return false; const j = -1.4 * vn; v.x = (v.x + wx * j) * 0.7; v.z = (v.z + wz * j) * 0.7; v.y *= 0.8; }
+    this.w.x *= 0.3; this.w.y *= 0.3; this.w.z *= 0.3; this.hitTree = o.kind; this.emit('tree', { kind: 'wall', tree: o.kind, speed: sp }); return true;
+  }
   bounce() {
     const { p, v, w, hole } = this, n = hole.normalAt(p.x, p.z, this.n), sf = this.surface = hole.surfaceAt(p.x, p.z), g = GROUND[sf] || GROUND.rough;
     if (!this.carryPos) this.carryPos = { ...p };
     let vn = v.x * n.x + v.y * n.y + v.z * n.z; if (vn >= 0) return;
-    if (this.pin && Math.hypot(p.x - this.pin.x, p.z - this.pin.z) < CUP_R * 0.95 && Math.hypot(v.x, v.z) < 7) { if (vn > -9 || this.rand() < 0.5) return this.hole_(); }
+    if (this.pin && Math.hypot(p.x - this.pin.x, p.z - this.pin.z) < this.cupR * 0.95 && Math.hypot(v.x, v.z) < 7) { if (vn > -9 || this.rand() < 0.5) return this.hole_(); }
     const imp = -vn, sp = this.speed, tx = v.x - n.x * vn, ty = v.y - n.y * vn, tz = v.z - n.z * vn;
     const e = Math.max(0.04, g.e * (1 - Math.min(0.55, imp * 0.017))), dig = 1 - g.soft * Math.min(1, imp / 16);
     // contact slip: tangential speed plus the spin at the bottom of the ball
@@ -134,7 +143,7 @@ export class Ball {
     const b = hole.bounds; if (p.x < b.minX || p.x > b.maxX || p.z < b.minZ || p.z > b.maxZ) return this.end('ob');
     if (this.obstacles && s > 0.4) { const L = this.obstacles.near(p.x, p.z); if (L) for (const o of L) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), rr = o.trunk > 0 ? o.trunk : o.r * 0.75; if (d < rr + R) { const nx = dx / (d || 1), nz = dz / (d || 1), vn = v.x * nx + v.z * nz; if (vn < 0) { if (o.trunk > 0) { v.x -= nx * vn * 1.4; v.z -= nz * vn * 1.4; } else { v.x *= 0.9; v.z *= 0.9; } if (!this.preview && s > 1 && this.inTree !== o) { this.inTree = o; this.emit('tree', { kind: o.trunk > 0 ? 'trunk' : 'leaves', tree: o.kind, speed: s }); } } } } }
     if (pin) { const dx = p.x - pin.x, dz = p.z - pin.z, d = Math.hypot(dx, dz);
-      if (d < CUP_R) { if (!this.cupT) this.cupIn = Math.hypot(v.x, v.z); this.cupT += dt; const fall = 0.5 * G * this.cupT * this.cupT; if (fall > R * 1.02 || this.cupIn < 0.35 || this.flagIn && d < 0.05 && this.cupIn < 3.2) return this.hole_(); }
+      if (d < this.cupR) { if (!this.cupT) this.cupIn = Math.hypot(v.x, v.z); this.cupT += dt; const fall = 0.5 * G * this.cupT * this.cupT; if (fall > R * 1.02 || this.cupIn < 0.35 || this.flagIn && d < 0.05 && this.cupIn < 3.2) return this.hole_(); }
       else if (this.cupT) { const fall = 0.5 * G * this.cupT * this.cupT, sp = Math.hypot(v.x, v.z); this.cupT = 0;
         if (fall > R * 0.10) { // caught the edge: bends round the hole and loses pace
           const side = Math.sign(dx * v.z - dz * v.x) || 1, a = -side * Math.min(1.5, 0.35 + fall / R * 1.3), c = Math.cos(a), q = Math.sin(a), x = v.x, l = 1 - Math.min(0.55, 0.2 + fall / R * 0.4); v.x = (x * c - v.z * q) * l; v.z = (x * q + v.z * c) * l; this.emit('lip', { speed: sp }); } } }

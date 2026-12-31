@@ -2,20 +2,21 @@
 const sand = (x, d, rx, rd, rot = 0, depth = 0.95) => ({ blob: [x, d, rx, rd, rot], wob: 0.2, depth });
 export default {
   id: 'pines', name: 'Emberwood', tagline: 'Autumn valley, still lakes, one deep gorge',
-  unlockStars: 9,
+  unlock: { stars: 8 }, map: { x: 0.36, y: 0.52 },
   // light.azimuth is a yaw in radians: 0 straight ahead of play, positive to the right
   theme: { id: 'pines', light: { azimuth: 1.19, elevation: 0.26 }, time: 'late afternoon' },
   holes: [
-    { id: 'pines-1', name: 'Leaf Fall', si: 7, par: 4, tip: 'A long drop from the tee. Favour the left half to see past the front bunker.',
+    { crowd: 5, id: 'pines-1', name: 'Leaf Fall', si: 7, par: 4, tip: 'A long drop from the tee. Favour the left half to see past the front bunker.',
       line: [[0, 0], [-4, 130], [-6, 230], [6, 360]], elev: [[0, 25], [45, 23], [170, 8], [260, 6], [360, 10]],
       tees: [[0, 0], [0, 16], [1, 36]],
       fairways: [{ path: [[-3, 108, 13], [-5, 170, 18], [-6, 235, 19], [-2, 290, 16], [4, 334, 12]] }],
       green: { blob: [6, 360, 14, 15], tilt: [185, 1.8], tiers: [[0, 2, 0, 0.28, 7]], lift: 0.7 },
       pins: [[-3, -7], [6, -4], [-6, 8], [5, 9]], winds: [[1, 0], [2, 90], [3.5, 200]],
       bunkers: [sand(17, 224, 5, 10, 8), sand(14, 341, 8, 4.5, -20), sand(-12, 362, 4.5, 8)],
-      hills: [[-58, 180, 9, 24, 80], [58, 200, 10, 24, 80]] },
+      hills: [[-58, 180, 9, 24, 80], [58, 200, 10, 24, 80]],
+      props: [['balloon', -36, 216, 0, 1, { up: 44 }], ['balloon', 74, 330, 0, 1, { up: 70 }], ['clubhouse', -42, -28, [0, 0]], ['starterhut', 17, 3, [0, 0]], ['flagpoles', -24, -18, 0], ['cabin', 66, 296, [0, 290]], ['cabin', 74, 320, [20, 330], 0.9], ['woodpile', 58, 310, 20]] },
 
-    { id: 'pines-2', name: 'Mirror Lake', si: 5, par: 3, tip: 'The green runs away from you along the water. The further back the pin, the more lake you carry.',
+    { crowd: 4, id: 'pines-2', name: 'Mirror Lake', si: 5, par: 3, tip: 'The green runs away from you along the water. The further back the pin, the more lake you carry.',
       line: [[0, 0], [4, 164]], elev: [[0, 9], [70, 4], [164, 4.5]], corridor: 66,
       tees: [[0, 0], [-6, 16], [-12, 36]],
       waters: [{ poly: [[-4, 60], [2, 118], [8, 140], [20, 160], [32, 186], [70, 200], [92, 150], [84, 80], [50, 44], [16, 42]], level: 1.6, bank: 10, depth: 2.6 }],
@@ -24,7 +25,7 @@ export default {
       pins: [[-11, -14], [-2, -1], [6, 10], [12, 19]], winds: [[1, 270], [2.5, 90], [4, 180]],
       bunkers: [sand(-14, 170, 4.5, 9, 35), sand(2, 190, 7, 4, 30)],
       hills: [[-50, 140, 10, 22, 60], [20, 232, 9, 40, 18]],
-      props: [['boathouse', 62, 188, 200, 1]] },
+      props: [['mill', -22, 189, [0, 60]], ['boathouse', 62, 188, 200, 1], ['dock', 90, 128, [60, 122], 1, { len: 14 }], ['canoe', 44, 92, 40, 1, { afloat: true }], ['canoe', 74, 118, 100, 1, { afloat: true }], ['cabin', 106, 134, [60, 120]], ['woodpile', 102, 122, 80]] },
 
     { id: 'pines-3', name: "Stag's Bend", si: 3, par: 4, tip: 'Turn the corner in the air over the low birches, or go the long way round and see it all.',
       line: [[0, 0], [8, 130], [4, 215], [-44, 296], [-92, 352]], elev: [[0, 12], [120, 8], [230, 7], [352, 11]],
@@ -34,7 +35,8 @@ export default {
       pins: [[4, -7], [-6, -3], [6, 5], [-8, 4]], winds: [[1.5, 300], [2.5, 60], [4, 180]],
       bunkers: [sand(27, 218, 5, 10, -10), sand(14, 246, 7, 4.5, -35), sand(-74, 352, 4.5, 8, -40), sand(-98, 334, 7, 4)],
       hills: [[60, 220, 11, 22, 60], [-60, 200, 7, 26, 40]],
-      trees: [['birch', -20, 200, 10], ['birch', -26, 212, 11], ['birch', -34, 224, 10], ['birch', -30, 200, 11], ['birch', -42, 236, 10], ['birch', -40, 214, 11]] },
+      trees: [['birch', -20, 200, 10], ['birch', -26, 212, 11], ['birch', -34, 224, 10], ['birch', -30, 200, 11], ['birch', -42, 236, 10], ['birch', -40, 214, 11]],
+      props: [['firetower', 32, 238, [0, 0]], ['cabin', -66, 172, [0, 170]], ['woodpile', -58, 184, 40]] },
 
     { id: 'pines-4', name: 'Twin Streams', si: 1, par: 5, tip: 'Two streams, three shots. Decide which one you are laying up to before you pick a club.',
       line: [[0, 0], [6, 140], [-6, 240], [-30, 345], [-14, 440], [6, 512]], elev: [[0, 14], [130, 8], [260, 5], [345, 6], [440, 6], [512, 9]],
@@ -46,7 +48,7 @@ export default {
       pins: [[-9, -2], [6, -5], [0, 6], [10, 3]], winds: [[1.5, 180], [3, 0], [4, 90]],
       bunkers: [sand(26, 212, 5, 10), sand(-52, 356, 5, 10, -8), sand(-7, 384, 4.5, 8, 10), sand(25, 507, 4.5, 8), sand(6, 531, 9, 4)],
       hills: [[60, 160, 10, 22, 70], [-66, 190, 10, 22, 60], [-80, 380, 10, 18, 50], [44, 400, 9, 22, 50]],
-      props: [['bridge', 0, 276, 0, 1], ['bridge', -10, 470, 0, 1]] },
+      props: [['watertower', -26, 148, 0, 1.2], ['bridge', 0, 276, 0, 1], ['bridge', -10, 470, 0, 1], ['mill', -68, 465, [-66, 450]], ['cabin', 74, 330, [0, 330]], ['woodpile', 64, 338, 70]] },
 
     { id: 'pines-5', name: 'Old Sentinel', si: 8, par: 4, tip: 'The great maple stands in the middle. Go left, go right, or stop short and go over.',
       line: [[0, 0], [2, 130], [-4, 230], [0, 328]], elev: [[0, 10], [150, 7], [328, 9]],
@@ -57,9 +59,9 @@ export default {
       bunkers: [sand(-32, 236, 4.5, 9), sand(33, 226, 4.5, 9), sand(0, 310, 10, 4)],
       trees: [['maple', 1, 212, 17]], clear: [[1, 212, 26]],
       hills: [[-64, 200, 9, 20, 70], [66, 200, 9, 20, 70], [0, 372, 8, 50, 18]],
-      props: [['bench', 40, 318, 220, 1]] },
+      props: [['firetower', 39, 247, [0, 0]], ['bench', 40, 318, 220, 1], ['cabin', -70, 118, [0, 130]], ['woodpile', -62, 130, 10], ['cabin', 70, 306, [0, 300], 1.1]] },
 
-    { id: 'pines-6', name: 'The Gorge', si: 2, par: 4, tip: 'The second is all or nothing across the gorge. Leave yourself a number you trust.',
+    { crowd: 4, id: 'pines-6', name: 'The Gorge', si: 2, par: 4, tip: 'The second is all or nothing across the gorge. Leave yourself a number you trust.',
       line: [[0, 0], [-10, 130], [-14, 225], [4, 378]], elev: [[0, 20], [60, 16], [200, 14], [378, 16]],
       tees: [[0, 0], [2, 18], [3, 40]], corridor: 70,
       chasms: [{ path: [[-130, 312, 16], [-60, 300, 18], [0, 306, 20], [50, 296, 17], [130, 316, 18]], floor: -8, wall: 11 }],
@@ -69,9 +71,9 @@ export default {
       pins: [[-7, -5], [7, -5], [0, 8], [-9, 5]], winds: [[1.5, 0], [3, 180], [4, 270]],
       bunkers: [sand(-36, 206, 4.5, 10), sand(8, 226, 4.5, 9), sand(-15, 380, 4.5, 8), sand(23, 374, 4.5, 8)],
       hills: [[-66, 170, 9, 22, 60], [50, 190, 9, 22, 60], [4, 424, 10, 50, 20]],
-      props: [['waterfall', -30, 311, 90, 1, { drop: 22 }], ['bridge', 44, 297, 0, 1.6, { span: 40, y: 13 }]] },
+      props: [['balloon', 26, 226, 0, 1, { up: 40 }], ['balloon', -50, 300, 0, 1, { up: 66 }], ['cabin', 66, 366, [10, 330], 1.1], ['woodpile', 58, 376, 20], ['waterfall', -30, 311, 90, 1, { drop: 22 }], ['bridge', 44, 297, 0, 1.6, { span: 40, y: 13 }]] },
 
-    { id: 'pines-7', name: 'Boathouse', si: 6, par: 3, tip: 'An island and nothing else. Middle of the green is always a good shot here.',
+    { crowd: 6, id: 'pines-7', name: 'Boathouse', si: 6, par: 3, tip: 'An island and nothing else. Middle of the green is always a good shot here.',
       line: [[0, 0], [0, 132]], elev: [[0, 8], [40, 4], [170, 4]], corridor: 72,
       tees: [[0, 0], [8, 12], [-8, 24]],
       waters: [{ poly: [[-60, 58], [-20, 46], [24, 48], [62, 66], [72, 120], [58, 170], [10, 184], [-40, 176], [-70, 130]], level: 1.5, bank: 10, depth: 2.6 }],
@@ -80,7 +82,7 @@ export default {
       pins: [[0, -5], [-8, 3], [8, 4], [2, 7]], winds: [[1, 180], [2.5, 90], [4.5, 330]],
       bunkers: [sand(-2, 150.5, 6.5, 3, 0, 0.7)],
       hills: [[0, 226, 10, 80, 20]],
-      props: [['boathouse', -52, 172, 150, 1], ['footbridge', 13, 163, 12, 1, { span: 36, y: 3 }]], woods: { count: 170 } },
+      props: [['sailboat', -26, 148, 70, 0.8, { afloat: true }], ['dock', 30, 51, [30, 80], 1, { len: 12 }], ['canoe', 40, 72, 60, 1, { afloat: true }], ['canoe', -42, 150, 140, 1, { afloat: true }], ['cabin', 88, 146, [40, 130]], ['boathouse', -52, 172, 150, 1], ['footbridge', 13, 163, 12, 1, { span: 36, y: 3 }]], woods: { count: 170 } },
 
     { id: 'pines-8', name: 'The Staircase', si: 4, par: 4, tip: 'Uphill all the way, one flat step at a time. Take an extra club, then one more.',
       line: [[0, 0], [10, 130], [14, 225], [-4, 372]], elev: [[0, 4], [110, 5], [140, 5.5], [180, 11], [238, 11.8], [285, 18], [330, 18.6], [372, 23]],
@@ -89,9 +91,10 @@ export default {
       green: { path: [[-2, 360, 10.5], [-5, 374, 11.5], [-9, 388, 9.5]], tilt: [185, 1.2], tiers: [[0, -4, -15, 0.32, 5], [0, 7, -15, 0.32, 5]], lift: 0.4 },
       pins: [[2, -13], [2, 1], [-5, 2], [-3, 13]], winds: [[1.5, 180], [2.5, 90], [4, 0]],
       bunkers: [sand(-7, 206, 4.5, 9), sand(36, 222, 4.5, 9), sand(-15, 312, 4.5, 8), sand(12, 366, 4, 9, -10)],
-      hills: [[-54, 200, 8, 20, 80], [64, 220, 8, 20, 80], [-6, 424, 9, 50, 20]] },
+      hills: [[-54, 200, 8, 20, 80], [64, 220, 8, 20, 80], [-6, 424, 9, 50, 20]],
+      props: [['firetower', 45, 174, [0, 0]], ['cabin', 52, 398, [0, 360], 1.1], ['woodpile', 42, 404, 30], ['cabin', -62, 330, [0, 320]]] },
 
-    { id: 'pines-9', name: 'Ember Lake', si: 9, par: 5, tip: 'The fairway walks around the lake. Your second shot decides whether you do.',
+    { crowd: 14, id: 'pines-9', name: 'Ember Lake', si: 9, par: 5, tip: 'The fairway walks around the lake. Your second shot decides whether you do.',
       line: [[0, 0], [-24, 130], [-34, 230], [-18, 340], [40, 428], [108, 441]], elev: [[0, 14], [130, 7], [240, 4.5], [445, 5.5]],
       tees: [[0, 0], [-1, 20], [-3, 44]], corridor: 70,
       waters: [{ poly: [[4, 214], [-4, 270], [8, 330], [44, 384], [86, 410], [130, 409], [152, 350], [128, 260], [80, 216], [34, 200]], level: 1.8, bank: 11, depth: 3 }],
@@ -100,6 +103,6 @@ export default {
       pins: [[-8, 2], [2, -6], [8, 4], [3, 8]], winds: [[1.5, 90], [3, 0], [4, 270]],
       bunkers: [sand(-57, 238, 4.5, 11), sand(-14, 192, 4.5, 8), sand(-34, 366, 5, 9, 25), sand(100, 461, 9, 4, 5), sand(127, 449, 4, 7)],
       hills: [[-88, 220, 10, 20, 70], [-4, 452, 9, 26, 18, 30], [116, 494, 10, 50, 18]],
-      props: [['boathouse', 132, 268, 260, 1]] },
+      props: [['cabin', -56, 128, [0, 20], 1.05], ['boathouse', 132, 268, 260, 1], ['clubhouse', 162, 458, [108, 441]], ['flagpoles', 146, 474, 0], ['grandstand', 60, 480, [104, 442]], ['scoreboard', 128, 482, [100, 430]], ['tvtower', 86, 484, [100, 440]], ['canoe', 60, 300, 20, 1, { afloat: true }], ['canoe', 96, 372, 130, 1, { afloat: true }], ['dock', 152, 336, [110, 330], 1, { len: 14 }]] },
   ],
 };

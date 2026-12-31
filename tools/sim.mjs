@@ -1,6 +1,6 @@
 // node tools/sim.mjs [rounds=20] [skill=mid] [courseId] : plays every hole with a simulated thumb and prints scores.
 const [rounds = 20, skill = 'mid', only] = process.argv.slice(2);
-const { COURSES, getHole } = await import('../src/courses/index.js'); const { Ball, buildObstacles } = await import('../src/engine/physics.js');
+const C = await import('../src/courses/index.js'), getHole = C.getHole, COURSES = [...C.COURSES, ...(C.COMING || [])]; const { Ball, buildObstacles } = await import('../src/engine/physics.js');
 const S = await import('../src/engine/shot.js'); const { rng } = await import('../src/engine/rng.js');
 const SK = { pure: [0, 0, 0, 'normal'], pro: [0.10, 0.012, 0.08, 'normal'], mid: [0.28, 0.035, 0.25, 'normal'], new: [0.5, 0.08, 0.5, 'easy'] }[skill];
 const drain = g => { let r; do r = g.next(); while (!r.done); return r.value; };

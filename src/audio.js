@@ -1,10 +1,15 @@
-// audio.js: every sound in the game, made from scratch when it is first needed. No sound files. See CONTRACT.md for the calls.
-// Struck things are modelled as a short impact plus the notes the object rings at; wind, sea, grass and sand are shaped noise;
-// the music is plucked strings and mallets. Nothing here may ever throw into the game loop.
+// audio.js: every sound in the game. See CONTRACT.md for the calls.
+// The recordings are in assets/audio (made by audio-dev/): strikes for each club set, the ground, water and trees, crowds, the places,
+// the fanfares and the music. Where a recording is missing or not loaded yet, the same call falls back to a sound made on the spot below.
+// Nothing here may ever throw into the game loop.
 const KEY = 'lsg-muted', TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x || 0), hz = (m) => 440 * 2 ** ((m - 69) / 12);
 // the mix: how loud each made sample sits, set from measured recordings (android/audio-check)
 const MIX = { 'strike-driver': 2, 'strike-wood': 2.1, 'strike-iron': 2.1, 'strike-wedge': 2.8, 'strike-putter': 4.4, 'strike-poor': 1.7, 'dig-sand': 1.8, 'dig-rough': 1.3, whoosh: 0.5, 'land-fairway': 2.4, 'land-green': 2.6, 'land-rough': 1.8, 'land-bunker': 2, 'land-path': 6, 'land-rock': 5.5, 'land-wood': 5, trunk: 3.4, leaves: 0.7, pin: 2.2, lip: 1.7, club: 2.4, tick: 3.2, swipe: 0.8 };
+// loudness of the recordings, so each lands where the made-up one it replaces did
+const REC = { driver: 2.5, wood: 2.6, iron: 2.6, wedge: 2, putter: 3.8, 'strike-poor': 1.1, 'dig-sand': 1.2, 'dig-rough': 1.2, whoosh: 1.1, 'land-fairway': 1.5, 'land-green': 2, 'land-rough': 1.1, 'land-bunker': 1.3, 'land-path': 3, 'land-rock': 2.6, 'land-wood': 3.4, cup: 0.75, lip: 1.2, pin: 1.6, leaves: 0.45, trunk: 1.4, splash: 1.2, pure: 1, tap: 2.2, back: 2.2, swipe: 0.6, toggle: 1.5, club: 1.6, count: 3, deny: 2.2, confirm: 1.6, equip: 1.2, coin: 2 };
+const SETS = ['steel', 'titanium', 'wood', 'copper', 'carbon', 'crystal', 'thunder'];
+const LONG = new Set(['ace', 'eagle', 'record', 'roundEnd', 'unlock', 'levelUp', 'reveal', 'challenge']); // read when first needed
 const rnd = (a = 0, b = 1) => a + Math.random() * (b - a), pick = (l) => l[(Math.random() * l.length) | 0];
 
 // Makes the samples. It uses nothing from outside itself, so the same code also runs in a background worker and never stalls a frame.
@@ -92,12 +97,12 @@ export function createAudio(opts = {}) {
     const g = (v, to) => { const n = ctx.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.16; lim.connect(ctx.destination);
     const master = g(muted ? 0 : 0.9, lim);
-    B = { master, sfx: g(vol.sfx, master), amb: g(vol.ambience, master), music: g(vol.music, master) };
+    B = { master, sfx: g(vol.sfx, master), amb: g(vol.ambience, master), music: g(vol.music, master) }; B.duck = g(1, B.music);
     // two outdoor spaces: open ground with a faint slap back from the trees, and a softer, longer one for music
     const air = ctx.createConvolver(); air.buffer = space(1.1, 0.16, 5200, [0.043, 0.071, 0.118]); air.connect(g(0.55, B.sfx));
     const hall = ctx.createConvolver(); hall.buffer = space(2.6, 0.55, 3800, []); hall.connect(g(0.5, B.music)); const far = ctx.createConvolver(); far.buffer = hall.buffer; far.connect(g(0.7, B.amb));
     B.air = air; B.hall = hall; B.far = far;
-    if (!opts.context) { startWorker(); if (worker) for (const n of ['strike-driver', 'strike-iron', 'strike-wedge', 'strike-putter', 'whoosh', 'grass', 'land-fairway', 'land-green', 'cup', 'strike-wood', 'strike-poor', 'pure', 'dig-rough', 'dig-sand', 'land-rough', 'land-bunker', 'leaves', 'trunk', 'splash', 'lip', 'pin', 'claps', 'cheer', 'aww']) ask(n); }
+    if (!opts.context) { startWorker(); if (worker && has('sfx/world.ogg')) ask('grass'); else if (worker) for (const n of ['strike-driver', 'strike-iron', 'strike-wedge', 'strike-putter', 'whoosh', 'grass', 'land-fairway', 'land-green', 'cup', 'strike-wood', 'strike-poor', 'pure', 'dig-rough', 'dig-sand', 'land-rough', 'land-bunker', 'leaves', 'trunk', 'splash', 'lip', 'pin', 'claps', 'cheer', 'aww']) ask(n); }
   }
 
   function make(sec, fn, ch = 1) {
@@ -111,6 +116,18 @@ export function createAudio(opts = {}) {
       let e = 0; for (let i = 0; i < n; i++) e += d[i] * d[i]; e = 0.9 / Math.sqrt(e); for (let i = 0; i < n; i++) d[i] *= e;
     }, 2);
   }
+  // ---------- recordings
+  const A = opts.assets, rec = new Map(), sprites = {}, coming = new Map(), P = 'audio/', turn = {};
+  const has = (f) => !!A && A.has(P + f);
+  /** Reads one file at a chosen sample rate: birds and strikes keep their treble, wind needs far less. */
+  function fetchRec(file, rate = 32000) {
+    if (rec.has(file)) return Promise.resolve(rec.get(file)); if (coming.has(file)) return coming.get(file); if (!A) return Promise.resolve(null);
+    const job = Promise.resolve(A.data(P + file)).then((d) => d && new OfflineAudioContext(1, 1, rate).decodeAudioData(d)).then((b) => { if (b) rec.set(file, b); coming.delete(file); return b || null; }).catch((e) => { coming.delete(file); console.warn('audio', file, e && e.message); return null; });
+    coming.set(file, job); return job;
+  }
+  function sprite(name) { return Promise.all([fetchRec('sfx/' + name + '.ogg', 44100), A.json(P + 'sfx/' + name + '.json')]).then(([b, j]) => { if (!b || !j) return; const t = {}; for (const k in j) (t[k.split('.')[0]] = t[k.split('.')[0]] || []).push(j[k]); sprites[name] = { b, t }; }); }
+  /** One of the takes of a recorded sound, never the same one twice running. */
+  function take(sheet, name) { const s = sprites[sheet], l = s && s.t[name]; if (!l) return null; const k = sheet + name; let i = (Math.random() * l.length) | 0; if (l.length > 1 && i === turn[k]) i = (i + 1) % l.length; turn[k] = i; return { b: s.b, at: l[i][0], len: l[i][1] }; }
   // ---------- samples: asked for early from the worker; a short one that is needed at once is made on the spot
   let here = null, worker = null; const asked = new Set();
   const BIG = new Set(['claps', 'cheer', 'aww', 'wind', 'needles', 'surf', 'lap', 'crickets', 'grass']);
@@ -124,17 +141,26 @@ export function createAudio(opts = {}) {
   function buf(name, now) { const b = cache.get(name); if (b) return b; if (!now && worker && BIG.has(name)) { ask(name); return null; } here = here || synth(); return keep(name, here(name, ctx.sampleRate)); }
   const on = () => { if (!ctx || muted || (ctx.state !== 'running' && !opts.context)) return false; boot(); return live < 40; };
   /** Plays one sound. v loudness, r pitch, pan, lp muffles (Hz), send how much of the space around it, at a delay in seconds. */
-  function play(name, { v = 1, r = 1, pan = 0, lp = 0, send = 0.12, at = 0, bus = 'sfx', room } = {}) {
+  function play(name, { v = 1, r = 1, pan = 0, lp = 0, send = 0.12, at = 0, bus = 'sfx', room, sheet = 'world', key } = {}) {
     if (v <= 0.002 || !on()) return;
-    const sample = buf(name); if (!sample) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sample; s.playbackRate.value = r; g.gain.value = v * (MIX[name] || (room === 'hall' && bus === 'sfx' ? 0.6 : 1)); let n = s; const used = [s, g];
+    const t = take(sheet, key || name), sample = t ? t.b : buf(name); if (!sample) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = sample; s.playbackRate.value = r; g.gain.value = v * (t ? REC[key || name] ?? 1 : MIX[name] || (room === 'hall' && bus === 'sfx' ? 0.6 : 1)); let n = s; const used = [s, g];
     if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; f.Q.value = 0.4; n.connect(f); n = f; used.push(f); }
     n.connect(g); n = g;
     if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); n.connect(p); n = p; used.push(p); }
     n.connect(B[bus]); if (send) { const w = ctx.createGain(); w.gain.value = send; n.connect(w); w.connect(B[room || (bus === 'music' ? 'hall' : bus === 'amb' ? 'far' : 'air')]); used.push(w); }
-    live++; s.onended = () => { live--; for (const u of used) u.disconnect(); }; s.start(ctx.currentTime + at);
+    live++; s.onended = () => { live--; for (const u of used) u.disconnect(); }; t ? s.start(ctx.currentTime + at, t.at, t.len) : s.start(ctx.currentTime + at);
+  }
+  /** A whole file played once: crowds and fanfares. Waits for it if it is still being read, unless that takes too long. */
+  function playFile(file, { v = 1, r = 1, pan = 0, send = 0, at = 0, room = 'air' } = {}, other) {
+    if (!on()) return; if (!has(file)) return other && other(); const b = rec.get(file), t0 = performance.now();
+    if (!b) { fetchRec(file).then((b) => { if (b && performance.now() - t0 < 900) playFile(file, { v, r, pan, send, at: Math.max(0, at - (performance.now() - t0) / 1000), room }); }); return; }
+    const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner(), w = ctx.createGain(); s.buffer = b; s.playbackRate.value = r; g.gain.value = v; p.pan.value = pan; w.gain.value = send; s.connect(g); g.connect(p); p.connect(B.sfx); if (send) { p.connect(w); w.connect(B[room]); }
+    live++; s.onended = () => { live--; for (const n of [s, g, p, w]) n.disconnect(); }; s.start(ctx.currentTime + at); return b.duration / r;
   }
   // sound falls off and dulls with distance
   const away = (dist = 0) => ({ k: 1 / (1 + Math.max(0, dist) / 42), lp: Math.max(900, 15000 / (1 + Math.max(0, dist) / 45)), send: 0.12 + Math.min(0.35, dist / 420) });
+  const UI = { tap: ['tap', 0.4, 1], back: ['back', 0.4, 1], swipe: ['swipe', 0.3, 1], toggle: ['toggle', 0.4], club: ['club', 0.4, 1], confirm: ['confirm', 0.4], deny: ['deny', 0.35], count: ['count', 0.22, 1], sweet: ['toggle', 0.3, 1.5], equip: ['equip', 0.5], coin: ['coin', 0.3, 1] };
+  const STV = 0.68, CRV = { clap: 0.5, cheer: 0.6, roar: 0.75, aww: 0.4 };
   const guard = (f) => (...a) => { try { return f(...a); } catch (e) { if (!last.err) { last.err = 1; console.warn('audio', e); } } };
 
   // ---------- steady sounds: rolling ball, ball in the air, the club going back
@@ -175,8 +201,19 @@ export function createAudio(opts = {}) {
   };
   const PATTERN = [[0, 3, 2, 4, 1, 3, 2, 3], [0, 2, 3, 4, 3, 2, 1, 2], [0, null, 3, 2, 4, null, 3, 2], [0, 2, 1, 3, 0, 4, 3, 2]];
   let bar = 0, barAt = 0;
+  // the recorded pieces are streamed, not held in memory; each plays through, rests a while, and starts again
+  let song = null; const spots = {};
+  const songFile = (t) => (has('music/' + t + '.ogg') ? 'music/' + t + '.ogg' : null);
+  function songStop(fade = 0.7) { if (!song) return; const o = song; song = null; clearTimeout(o.rest); if (o.el) { spots[o.name] = o.el.currentTime; const t = ctx.currentTime; o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, fade / 2.5); setTimeout(() => { o.el.pause(); o.src.disconnect(); o.g.disconnect(); o.el.removeAttribute('src'); o.el.load(); URL.revokeObjectURL(o.url); }, fade * 1000 + 300); } }
+  function songGo(name) {
+    if (opts.context || !B || held || (song && song.name === name)) return; songStop(); const me = (song = { name });
+    Promise.resolve(A.data(P + songFile(name))).then((d) => { if (!d || song !== me) return; const el = new Audio(); me.url = URL.createObjectURL(new Blob([d], { type: 'audio/ogg' })); el.src = me.url; el.preload = 'auto'; me.el = el; me.src = ctx.createMediaElementSource(el); me.g = ctx.createGain(); me.g.gain.value = 0; me.src.connect(me.g); me.g.connect(B.duck);
+      el.onended = () => { spots[name] = 0; me.rest = setTimeout(() => { if (song === me && !held) { el.currentTime = 0; el.play().catch(() => {}); } }, 9000); }; const at = spots[name] || 0; if (at > 4 && at < 90) el.currentTime = at - 1;
+      me.g.gain.setTargetAtTime(1, ctx.currentTime + 0.05, at ? 0.5 : 0.12); el.play().catch(() => { me.wait = true; }); }).catch((e) => console.warn('music', e && e.message));
+  }
+  const songWake = () => { if (song?.el && !held && song.el.paused && !song.el.ended) song.el.play().then(() => { song && (song.wait = false); }).catch(() => {}); };
   function musicStep() {
-    musicTimer = 0; if (!wantMusic || held) return; if (!on()) { musicTimer = setTimeout(musicStep, 400); return; }
+    musicTimer = 0; if (!wantMusic || held) return; if (songFile(wantMusic)) return songGo(wantMusic); if (!on()) { musicTimer = setTimeout(musicStep, 400); return; }
     const now = ctx.currentTime, beat = 0.36, set = CHORDS[wantMusic] || CHORDS.links; if (barAt < now) barAt = now + 0.12;
     while (barAt < now + 1.6) { const c = set[(bar >> 1) % 4], p = PATTERN[bar % 2 ? (Math.random() * 4) | 0 : 0], at = barAt - now;
       p.forEach((s, i) => { if (s === null || (i && Math.random() < 0.08)) return; play(string(c[s]), { v: (s ? 0.3 : 0.42) * rnd(0.75, 1), at: at + i * beat + rnd(0, 0.014), pan: s ? rnd(-0.25, 0.3) : 0, send: 0.4, bus: 'music' }); });
@@ -206,8 +243,21 @@ export function createAudio(opts = {}) {
     pines: { beds: { wind: 0.18, needles: 0.15 }, water: ['lap', 0.18], day: ['thrush', 'tit', 'thrush', 'wren'], eve: ['thrush', 'loon', 'owl', 'thrush'], gap: [4, 11] },
     mesa: { beds: { wind: 0.4 }, water: ['lap', 0.14], day: ['wren', 'hawk', 'wren'], eve: ['wren', 'hawk', 'owl'], gap: [9, 20] },
   };
+  // recorded places. Each bed: file, sample rate, loudness, how much of it hangs on the wind (0 not at all, 1 fully), when (day, eve or both)
+  const REAL = {
+    links: [['wind', 24000, 0.9, 0.7], ['gusts', 24000, 0.9, 1], ['birds-links', 32000, 0.6, 0, 'day'], ['birds-links', 32000, 0.3, 0, 'eve'], ['crickets', 32000, 0.22, 0, 'eve']], pines: [['trees', 32000, 0.8, 0.6], ['wind', 24000, 0.3, 1], ['birds-pines', 32000, 0.7, 0, 'day'], ['birds-pines', 32000, 0.3, 0, 'eve'], ['crickets', 32000, 0.5, 0, 'eve'], ['frogs', 32000, 0.4, 0, 'eve']],
+    mesa: [['desert', 24000, 1, 0.6], ['gusts', 24000, 0.6, 1], ['birds-mesa', 32000, 0.6, 0], ['cicadas', 32000, 0.18, 0, 'day'], ['crickets', 32000, 0.45, 0, 'eve']], tropic: [['trees', 32000, 0.6, 0.8], ['beach', 24000, 0.5, 0], ['birds-tropic', 32000, 0.75, 0, 'day'], ['birds-tropic', 32000, 0.3, 0, 'eve'], ['cicadas', 32000, 0.25, 0], ['frogs', 32000, 0.55, 0, 'eve']],
+    alpine: [['wind', 24000, 0.8, 0.7], ['gusts', 24000, 0.7, 1], ['birds-alpine', 32000, 0.8, 0], ['crickets', 32000, 0.25, 0, 'eve']], garden: [['trees', 32000, 0.45, 0.8], ['birds-garden', 32000, 0.75, 0, 'day'], ['birds-garden', 32000, 0.35, 0, 'eve'], ['crickets', 32000, 0.4, 0, 'eve'], ['frogs', 32000, 0.25, 0, 'eve']],
+  }, WATER = { links: ['surf', 24000, 1], tropic: ['surf', 24000, 0.6], pines: ['lake', 24000, 0.8], mesa: ['lake', 24000, 0.6], alpine: ['stream', 32000, 0.8], garden: ['stream', 32000, 0.8] }, beds = new Map();
+  function realPlace(a) {
+    const t = ctx.currentTime, want = new Map(), w = a ? clamp((a.wind || 0) / 11) : 0;
+    if (a) { for (const [f, sr, v, k, when] of REAL[a.theme] || REAL.links) if (!when || (when === 'eve') === !!a.evening) want.set(f, [sr, v * AMB * (1 - k + k * (0.1 + 1.25 * w ** 1.2))]); const q = WATER[a.theme] || WATER.links; if (a.water > 0) want.set(q[0], [q[1], q[2] * AMB * (0.25 + 0.75 * clamp(a.water))]); }
+    for (const [f, [sr, v]] of want) { let b = beds.get(f); if (!b) { beds.set(f, (b = { v })); fetchRec('amb/' + f + '.ogg', sr).then((buf) => { if (!buf || beds.get(f) !== b) return; const s = ctx.createBufferSource(), g = ctx.createGain(), n = ctx.currentTime; if (!buf.closed) { buf.closed = 1; for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c), n = d.length, gap = d[0] - d[n - 1]; for (let i = 0; i < 400; i++) d[n - 400 + i] += gap * (i / 399) ** 2; } } s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(B.amb); s.start(n, rnd(0, buf.duration * 0.95)); g.gain.setTargetAtTime(b.v, n, 1.3); b.s = s; b.g = g; }); } else { b.v = v; clearTimeout(b.end); b.end = 0; if (b.g) { b.g.gain.cancelScheduledValues(t); b.g.gain.setTargetAtTime(v, t, 1.3); } } }
+    for (const [f, b] of beds) if (!want.has(f) && !b.end) { if (b.g) { b.g.gain.cancelScheduledValues(t); b.g.gain.setTargetAtTime(0, t, 0.9); } b.end = setTimeout(() => { if (beds.get(f) === b) beds.delete(f); rec.delete('amb/' + f + '.ogg'); try { b.s?.stop(); b.g?.disconnect(); } catch {} }, 5000); }
+  }
+  const AMB = 0.9;
   function setAmbience(a) {
-    wantAmb = a; if (!ctx || !B) return; const t = ctx.currentTime, want = {};
+    wantAmb = a; if (!ctx || !B) return; if (has('amb/wind.ogg')) return realPlace(a); const t = ctx.currentTime, want = {};
     if (a) { const p = PLACE[a.theme] || PLACE.links, w = clamp((a.wind || 0) / 11); for (const [n, v] of Object.entries(p.beds)) want[n] = v * (n === 'surf' ? 1 : n === 'needles' ? 0.35 + 1.5 * w : 0.22 + 1.1 * w); if (a.water > 0) want[p.water[0]] = (want[p.water[0]] || 0) + p.water[1] * clamp(a.water); if (a.evening) want.crickets = a.theme === 'links' ? 0.035 : 0.1; amb = p; } else amb = null;
     for (const n of new Set([...Object.keys(want), ...Object.keys(loops).filter((k) => k.startsWith('bed-')).map((k) => k.slice(4))])) { const v = want[n] || 0; if (!v && !loops['bed-' + n]) continue; if (!cache.has(n)) { ask(n, () => setAmbience(wantAmb)); continue; } const l = loop('bed-' + n, n, { wind: 760, surf: 4200, needles: 5200, lap: 2600 }[n] || 9000, 0.2, 'lowpass', 'amb'); l.g.gain.cancelScheduledValues(t); l.g.gain.setTargetAtTime(v, t, 1.1);
       if (!v) setTimeout(() => { const wants = wantAmb && loops['bed-' + n] !== l; if (wants || (l.g.gain.value > 0.01)) return; try { l.s.stop(); l.g.disconnect(); } catch {} if (loops['bed-' + n] === l) delete loops['bed-' + n]; }, 9000); }
@@ -218,9 +268,11 @@ export function createAudio(opts = {}) {
   // ---------- what the game calls
   const landName = { tee: 'fairway', fairway: 'fairway', semi: 'fairway', rough: 'rough', deep: 'rough', ob: 'rough', bunker: 'bunker', waste: 'bunker', green: 'green', fringe: 'green', path: 'path', rock: 'rock', wood: 'wood' };
   const api = {
-    unlock() { if (held) return; boot(); if (ctx.state !== 'running' && ctx.resume) ctx.resume().then(() => { setAmbience(wantAmb); if (wantMusic && !musicTimer) musicStep(); }).catch(() => {}); else if (!last.first) { last.first = 1; setAmbience(wantAmb); if (wantMusic && !musicTimer) musicStep(); } },
-    suspend() { held = true; clearTimeout(musicTimer); clearTimeout(birdTimer); musicTimer = birdTimer = 0; ctx?.suspend?.().catch(() => {}); },
-    resume() { held = false; if (!B) return; ctx.resume().then(() => { barAt = 0; setAmbience(wantAmb); if (wantMusic && !musicTimer) musicStep(); }).catch(() => {}); },
+    /** Reads what every hole needs. Fanfares and crowds follow quietly; the places and the music come when they are asked for. */
+    preload() { if (!has('sfx/world.ogg')) return Promise.resolve(); return Promise.all([sprite('world'), sprite('strike-steel')]).then(() => { const late = async () => { for (const n of SETS) if (!sprites['strike-' + n]) await sprite('strike-' + n); for (const n of ['holeIntro', 'par', 'bogey', 'birdie', 'star', 'claim']) await fetchRec('sting/' + n + '.ogg'); for (const n of ['clap', 'clap2', 'aww', 'cheer']) await fetchRec('crowd/' + n + '.ogg'); }; api.rest = late().catch(() => {}); }).catch((e) => console.warn('audio', e && e.message)); },
+    unlock() { if (held) return; boot(); songWake(); if (ctx.state !== 'running' && ctx.resume) ctx.resume().then(() => { setAmbience(wantAmb); if (wantMusic && !musicTimer) musicStep(); }).catch(() => {}); else if (!last.first) { last.first = 1; setAmbience(wantAmb); if (wantMusic && !musicTimer) musicStep(); } },
+    suspend() { held = true; song?.el?.pause(); clearTimeout(musicTimer); clearTimeout(birdTimer); musicTimer = birdTimer = 0; ctx?.suspend?.().catch(() => {}); },
+    resume() { held = false; if (!B) return; ctx.resume().then(() => { barAt = 0; setAmbience(wantAmb); if (song) songWake(); else if (wantMusic && !musicTimer) musicStep(); }).catch(() => {}); },
     setVolumes(v = {}) { for (const k in vol) if (v[k] != null) { vol[k] = clamp(v[k]); if (B) B[k === 'ambience' ? 'amb' : k].gain.setTargetAtTime(vol[k], ctx.currentTime, 0.04); } },
     setMuted(m) { muted = !!m; try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch {} if (B) B.master.gain.setTargetAtTime(muted ? 0 : 0.9, ctx.currentTime, 0.02); if (!muted && B) setAmbience(wantAmb); return muted; },
     isMuted: () => muted,
@@ -229,10 +281,10 @@ export function createAudio(opts = {}) {
       drive('back', () => loop('back', 'grass', 500, 0.7), k <= 0 ? 0 : 0.03 + last.bv * 0.3, 380 + k * 500, 0.05); clearTimeout(last.bs); last.bs = setTimeout(() => drive('back', null, 0), 120);
     },
     whoosh(p = 1) { p = clamp(p, 0, 1.1); play('whoosh', { v: 0.1 + 0.42 * p * p, r: 0.72 + 0.5 * p, lp: 1900 + 2400 * p, send: 0.05 }); },
-    strike({ club = 'iron', lie = 'fairway', power = 1, quality = 1 } = {}) {
+    strike({ club = 'iron', lie = 'fairway', power = 1, quality = 1, set = 'steel' } = {}) {
       const p = clamp(power, 0, 1.1), q = clamp(quality), putt = club === 'putter'; drive('back', null, 0);
       const base = club === 'hybrid' ? 'strike-wood' : ['driver', 'wood', 'iron', 'wedge', 'putter'].includes(club) ? 'strike-' + club : 'strike-iron', v = putt ? 0.22 + 0.5 * p : 0.3 + 0.66 * p ** 0.8, bright = 2600 + 13000 * (0.25 + 0.75 * p) * (0.35 + 0.65 * q), bad = clamp((0.62 - q) / 0.6);
-      play(base, { v: v * (1 - bad * 0.5), r: rnd(0.985, 1.015) * (club === 'hybrid' ? 1.08 : 1) * (0.93 + 0.07 * p), lp: bright, send: putt ? 0.03 : 0.1 + 0.2 * p });
+      play(base, { sheet: 'strike-' + (sprites['strike-' + set] ? set : 'steel'), key: base.slice(7), v: (set === 'thunder' ? 0.6 : 1) * v * (1 - bad * 0.5), r: rnd(0.985, 1.015) * (club === 'hybrid' ? 1.08 : 1) * (0.93 + 0.07 * p), lp: bright, send: putt ? 0.03 : 0.1 + 0.2 * p });
       if (bad > 0 && !putt) play('strike-poor', { v: v * (0.3 + bad * 0.6), r: rnd(0.95, 1.05), send: 0.12 });
       if (q > 0.93 && !putt && p > 0.35) play('pure', { v: 0.045 + 0.04 * p, r: club === 'driver' ? 1.12 : 1, send: 0.5 });
       if (!putt && (lie === 'bunker' || lie === 'waste')) play('dig-sand', { v: 0.3 + 0.5 * p, r: rnd(0.92, 1.06) }); else if (!putt && (lie === 'rough' || lie === 'deep' || lie === 'semi')) play('dig-rough', { v: (lie === 'deep' ? 0.6 : lie === 'rough' ? 0.42 : 0.2) * (0.4 + 0.6 * p), r: rnd(0.9, 1.1) });
@@ -248,17 +300,19 @@ export function createAudio(opts = {}) {
     flag(speed = 5) { play('pin', { v: 0.25 + 0.5 * clamp(speed / 20), r: rnd(0.96, 1.05), send: 0.2 }); },
     lip() { play('lip', { v: 0.6, r: rnd(0.95, 1.05), send: 0.08 }); },
     cup() { play('cup', { v: 0.85, r: rnd(0.96, 1.04), send: 0.1 }); },
-    crowd(kind = 'clap') { const c = (n, o) => play(n, { send: 0.45, lp: 7000, ...o }); if (kind === 'aww') c('aww', { v: 0.24, r: rnd(0.95, 1.05) }); else if (kind === 'cheer') { c('cheer', { v: 0.27, r: rnd(0.97, 1.06) }); c('claps', { v: 0.36, at: 0.25 }); } else if (kind === 'roar') { c('cheer', { v: 0.36, r: 0.93 }); c('cheer', { v: 0.32, r: 1.09, at: 0.22 }); c('cheer', { v: 0.22, r: 1, at: 1.3 }); c('claps', { v: 0.5, at: 0.3 }); c('claps', { v: 0.42, r: 1.05, at: 1.9 }); } else c('claps', { v: 0.32, r: rnd(0.96, 1.04) }); },
-    sting(kind) { if (on()) (STING[kind] || STING.par)(); },
+    crowd(kind = 'clap') { if (has('crowd/clap.ogg')) { const f = kind === 'clap' && Math.random() < 0.5 ? 'clap2' : kind; return void playFile('crowd/' + (has('crowd/' + f + '.ogg') ? f : 'clap') + '.ogg', { v: CRV[kind] || 0.4, r: rnd(0.97, 1.03), send: 0.12, at: kind === 'aww' ? 0 : 0.12 }); } const c = (n, o) => play(n, { send: 0.45, lp: 7000, ...o }); if (kind === 'aww') c('aww', { v: 0.24, r: rnd(0.95, 1.05) }); else if (kind === 'cheer') { c('cheer', { v: 0.27, r: rnd(0.97, 1.06) }); c('claps', { v: 0.36, at: 0.25 }); } else if (kind === 'roar') { c('cheer', { v: 0.36, r: 0.93 }); c('cheer', { v: 0.32, r: 1.09, at: 0.22 }); c('cheer', { v: 0.22, r: 1, at: 1.3 }); c('claps', { v: 0.5, at: 0.3 }); c('claps', { v: 0.42, r: 1.05, at: 1.9 }); } else c('claps', { v: 0.32, r: rnd(0.96, 1.04) }); },
+    sting(kind) { if (!on()) return; const len = playFile('sting/' + kind + '.ogg', { v: STV }, () => (STING[kind] || STING.par)()); if (LONG.has(kind) && B) { const g = B.duck.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(0.25, t, 0.08); g.setTargetAtTime(1, t + (len || 4) * 0.75, 0.9); } },
     ui(kind = 'tap') {
+      if (kind === 'claim' || kind === 'reveal' || kind === 'levelUp') return api.sting(kind);
+      if (sprites.world) { const o = UI[kind] || UI.tap; return void play(o[0], { v: o[1], r: o[2] ? o[2] * rnd(0.98, 1.02) : 1, send: 0.03 }); }
       if (kind === 'club') play('club', { v: 0.2, r: rnd(0.95, 1.08), send: 0.04 }); else if (kind === 'swipe') play('swipe', { v: 0.12, r: rnd(0.95, 1.1), send: 0 }); else if (kind === 'confirm') { play('tick', { v: 0.26, send: 0 }); play(mallet(69), { v: 0.2, send: 0.25, room: 'hall' }); play(mallet(74), { v: 0.24, at: 0.07, send: 0.3, room: 'hall' }); }
       else if (kind === 'deny') { play(mallet(57), { v: 0.12, send: 0.1 }); play(mallet(56), { v: 0.1, at: 0.09, send: 0.1 }); } else if (kind === 'sweet') play('tick', { v: 0.13, r: 1.7, send: 0 }); else if (kind === 'count') play(mallet(81), { v: 0.12, r: rnd(0.995, 1.005), send: 0.1 }); else play('tick', { v: 0.26, r: kind === 'back' ? 0.78 : kind === 'toggle' ? 1.22 : 1, send: 0 });
     },
     ambience(a) { setAmbience(a || null); },
     /** Music for menus and flyovers: links, pines, mesa, or null to fade out. */
-    music(theme) { theme = theme || null; if (theme === wantMusic) return; const was = wantMusic; wantMusic = theme; if (!theme) { clearTimeout(musicTimer); musicTimer = 0; if (B) { const t = ctx.currentTime, g = B.music.gain; g.setTargetAtTime(0, t, 0.5); } return; } bar = 0; if (B) { const t = ctx.currentTime, g = B.music.gain; g.cancelScheduledValues(t); g.setTargetAtTime(vol.music, t, 0.1); } if (!was && B && !musicTimer) musicStep(); },
+    music(theme) { theme = theme || null; if (theme === wantMusic) return; const was = wantMusic; wantMusic = theme; if (theme && songFile(theme)) { clearTimeout(musicTimer); musicTimer = 0; if (B) { const t = ctx.currentTime; B.music.gain.cancelScheduledValues(t); B.music.gain.setTargetAtTime(vol.music, t, 0.05); } return songGo(theme); } if (song) { songStop(1.4); if (!theme) return; } if (!theme) { clearTimeout(musicTimer); musicTimer = 0; if (B) { const t = ctx.currentTime, g = B.music.gain; g.setTargetAtTime(0, t, 0.5); } return; } bar = 0; if (B) { const t = ctx.currentTime, g = B.music.gain; g.cancelScheduledValues(t); g.setTargetAtTime(vol.music, t, 0.1); } if (!was && B && !musicTimer) musicStep(); },
   };
-  for (const k of Object.keys(api)) if (k !== 'isMuted') api[k] = guard(api[k]);
+  for (const k of Object.keys(api)) if (k !== 'isMuted' && k !== 'rest') api[k] = guard(api[k]);
   if (!opts.context && typeof document !== 'undefined') document.addEventListener('visibilitychange', () => (document.hidden ? api.suspend() : api.resume()));
   return api;
 }

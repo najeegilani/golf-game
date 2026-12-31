@@ -5,6 +5,8 @@
 <link rel="stylesheet" href="ux.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#1c2b24;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none}</style></head>
-<body><canvas id="view"></canvas><div id="ui"></div>
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}#ui{position:fixed;inset:0;pointer-events:none}
+#boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 0 18vh;background:radial-gradient(120% 70% at 50% 100%,#c8683c 0,#5b3a3f 42%,#1c2b24 100%);color:#f4ecd8;z-index:50;transition:opacity .5s}#boot.done{opacity:0;pointer-events:none}
+#boot-track{width:44vw;max-width:220px;height:5px;border-radius:9px;background:#0004;overflow:hidden}#boot-bar{display:block;height:100%;border-radius:9px;background:#ffd9a0;transform:scaleX(.03);transform-origin:0 50%;transition:transform .25s}</style></head>
+<body><canvas id="view"></canvas><div id="ui"></div><div id="boot"><div id="boot-track"><i id="boot-bar"></i></div></div>
 <script type="module" src="main.js"></script></body></html>

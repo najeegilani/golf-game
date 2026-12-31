@@ -10,6 +10,8 @@ export const SURFACES = ['tee', 'fairway', 'semi', 'rough', 'deep', 'bunker', 'w
 // base: height of the lowest foliage as a share of h. trunk: trunk radius as a share of h.
 // shape: 'cone' | 'ball' | 'umbrella' | 'column' | 'none'. dense: how much foliage stops a ball, 0..1.
 export const TREE_KINDS = {
+  // tropic, alpine, garden
+  frond: { base: 0, trunk: 0, shape: 'ball', dense: 0.7 }, larch: { base: 0.15, trunk: 0.016, shape: 'cone', dense: 0.55 }, cherry: { base: 0.32, trunk: 0.03, shape: 'ball', dense: 0.6 }, willow: { base: 0.1, trunk: 0.035, shape: 'ball', dense: 0.6 }, bamboo: { base: 0, trunk: 0, shape: 'column', dense: 0.9 },
   pine:    { base: 0.18, trunk: 0.016, shape: 'cone',     dense: 0.75 },
   scots:   { base: 0.55, trunk: 0.016, shape: 'umbrella', dense: 0.7 },
   oak:     { base: 0.28, trunk: 0.030, shape: 'ball',     dense: 0.8 },

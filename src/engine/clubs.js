@@ -19,6 +19,11 @@ export const CLUBS = [
   { id: 'putter', name: 'Putter', short: 'P', kind: 'putter', carry: 30, la: 0, spin: 0, disp: 1 },
 ];
 export const clubById = id => CLUBS.find(c => c.id === id);
+// What the equipped clubs and golfer do (progress.js gearOf), and which clubs an event allows.
+export const gear = { dist: 1, err: 1, spin: 1, touch: 1, speed: 1 }; const BASE = new Map(CLUBS.map(c => [c.id, c.carry])); let bag = null;
+export function setGear(g = {}) { Object.assign(gear, { dist: 1, err: 1, spin: 1, touch: 1 }, g); gear.speed = Math.pow(gear.dist, 0.7); for (const c of CLUBS) c.carry = c.kind === 'putter' || c.kind === 'wedge' ? BASE.get(c.id) : BASE.get(c.id) * gear.dist; }
+export const setBag = ids => { bag = ids ? new Set(ids) : null; };
+export const inBag = c => !bag || bag.has(c.id);
 export const SHOTS = {
   full:  { id: 'full', name: 'Full' }, punch: { id: 'punch', name: 'Punch' }, pitch: { id: 'pitch', name: 'Pitch' },
   chip:  { id: 'chip', name: 'Chip' }, flop: { id: 'flop', name: 'Flop' }, putt: { id: 'putt', name: 'Putt' },
@@ -37,7 +42,7 @@ export function shotsFor(club, dist, lie) {
 }
 // Ball speed for a wanted carry, from the calibrated table (tools/calibrate.mjs)
 export function speedFor(club, shot, power) {
-  const t = CARRY[club.id + ':' + shot], x = Math.max(0, Math.min(power, 1.1)) * 10, i = Math.min(10, Math.floor(x)); return t[i] + (t[i + 1] - t[i]) * (x - i);
+  const k = club.kind === 'wedge' ? 1 : gear.speed, t = CARRY[club.id + ':' + shot], x = Math.max(0, Math.min(power, 1.1)) * 10, i = Math.min(10, Math.floor(x)); return (t[i] + (t[i + 1] - t[i]) * (x - i)) * k;
 }
 export const rad = d => d * D;
 export const fmtDist = (m, units) => units === 'm' ? Math.round(m) + ' m' : Math.round(m * M2YD) + ' yd';

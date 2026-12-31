@@ -5,3 +5,4 @@ out/
 *.jks
 *.keystore
 signing/
+__pycache__/

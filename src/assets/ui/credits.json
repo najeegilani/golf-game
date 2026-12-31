@@ -1,0 +1,7 @@
+[
+  {"files": "coast.webp", "title": "Map of the coast", "author": "Najee and Claude", "licence": "Own work", "url": "", "how": "Rendered from a generated height field by ui-dev/coast.py"},
+  {"files": "road*", "title": "Road of levels", "author": "Najee and Claude", "licence": "Own work", "url": "", "how": "Rendered from a generated height field by ui-dev/road.py"},
+  {"files": "load-*", "title": "Courses from the air", "author": "Najee and Claude", "licence": "Own work", "url": "", "how": "Rendered from a generated height field by ui-dev/coast.py"},
+  {"files": "boot.webp", "title": "Cinder Lagoon from the air", "author": "Najee and Claude", "licence": "Own work", "url": "", "how": "Rendered from a generated height field by ui-dev/coast.py"},
+  {"files": "logo.svg", "title": "Long Shadow Golf lettering", "author": "Najee and Claude, set in Shrikhand by Jonny Pinhorn", "licence": "OFL-1.1", "url": "https://github.com/jonpinhorn/shrikhand", "how": "Outlines of the title, drawn by src/ui_logo.js"}
+]

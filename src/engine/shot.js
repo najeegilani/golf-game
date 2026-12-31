@@ -1,6 +1,6 @@
 // From a swing to a launch, plus everything that looks ahead: preview, power needed, caddie, drops.
 import { Ball, GROUND } from './physics.js';
-import { CLUBS, clubById, recipe, shotsFor, speedFor, rad } from './clubs.js';
+import { CLUBS, clubById, recipe, shotsFor, speedFor, rad, gear, inBag } from './clubs.js';
 import { CUP_R } from './constants.js';
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
@@ -13,7 +13,7 @@ export const LIES = {
 };
 export const ASSIST = { easy: { err: 0.6, vary: 0.8, wind: true, line: 1, putt: 1, read: false }, normal: { err: 0.85, vary: 1, wind: true, line: 1, putt: 0.65, read: false }, pro: { err: 1.1, vary: 1.2, wind: false, line: 0.75, putt: 0.25, read: false } };
 
-export function lieAt(hole, x, z) { let s = hole.surfaceAt(x, z); const l = LIES[s] || LIES.rough; return { kind: s, ...l }; }
+export function lieAt(hole, x, z) { let s = hole.surfaceAt(x, z); const l = LIES[s] || LIES.rough; return s === 'waste' && hole.theme === 'tropic' ? { kind: s, ...l, label: 'Cooled lava' } : { kind: s, ...l }; }
 export function lieFor(lie, club) { // long clubs suffer more from sand and deep grass
   let p = lie.power; if (lie.kind === 'bunker' && ['driver', 'wood', 'hybrid'].includes(club.kind)) p = 0.6; if (lie.kind === 'deep' && ['driver', 'wood'].includes(club.kind)) p = 0.55; if (lie.kind === 'rough' && club.kind === 'driver') p = 0.78; if (lie.kind === 'fairway' && club.kind === 'driver') p = 0.92; if (lie.kind === 'bunker' && club.kind === 'wedge') p = 0.95; return p;
 }
@@ -31,7 +31,7 @@ export const puttRange = d => d < 2.2 ? 4 : d < 5 ? 8 : d < 10 ? 15 : d < 20 ? 2
 export function makeLaunch(hole, pos, c) {
   const { club, shot, yaw, power, path = 0, tempo = 0, lie, side = 0, spin = 0, assist = 'normal', range = 15, yawOff = 0, rand = null } = c, as = ASSIST[assist] || ASSIST.normal;
   const g = () => rand ? (rand() + rand() + rand() - 1.5) / 0.5 * as.vary : 0; // small honest variation, about one standard deviation
-  const over = Math.max(0, power - 1), e = as.err * (shot === 'putt' ? 1 : lie.err) * (1 + over * 7);
+  const over = Math.max(0, power - 1), e = as.err * (shot === 'putt' ? gear.touch : lie.err * gear.err) * (1 + over * 7);
   if (shot === 'putt') { const pe = path * e, onG = lie.kind === 'green' || lie.kind === 'fringe'; const slow = tempo < 0 ? 1 + tempo * 0.12 * as.err : 1 + tempo * 0.06 * as.err; const q = clamp(1 - Math.abs(path) * 0.8 - Math.abs(tempo) * 0.15, 0, 1); return { yaw: yaw + pe * rad(2.1) + g() * rad(0.16), speed: puttSpeed(range * power * (1 + g() * 0.012)) * Math.sqrt(slow) * (onG ? 1 : 1.12), la: 0, spin: 0, tilt: 0, quality: q }; }
   const r = recipe(club, shot), fx = Math.sin(yaw), fz = -Math.cos(yaw), n = hole.normalAt(pos.x, pos.z, {}), up = -(n.x * fx + n.z * fz) / n.y, right = -(n.x * -fz + n.z * fx) / n.y; // rise per metre ahead, and to the right
   const flat = lie.kind === 'tee' ? 0 : 1, hill = as === ASSIST.easy ? 0.5 : 1;
@@ -40,7 +40,7 @@ export function makeLaunch(hole, pos, c) {
   const k = lieFor(lie, club) * (1 - miss * miss * 0.10 * e + slowLoss);
   const speed = speedFor(club, shot, clamp(eff * k * (1 + g() * 0.011 * lie.err), 0, 1.1));
   let la = r.la + spin * -2.2 + clamp(up, -0.3, 0.3) * 57.3 * 0.55 * flat - quick * 2.5; if (lie.kind === 'bunker' && club.kind === 'wedge') la += 4;
-  const sp = r.spin * (0.45 + 0.55 * Math.min(power, 1)) * lie.spin * (1 - 0.4 * spin);
+  const sp = r.spin * (0.45 + 0.55 * Math.min(power, 1)) * lie.spin * gear.spin * (1 - 0.4 * spin);
   const tilt = side * rad(club.kind === 'wedge' ? 9 : 13) + pathE * rad(11) * club.disp - quick * rad(5) * club.disp - clamp(right, -0.25, 0.25) * 0.35 * flat * hill;
   const q = clamp(1 - Math.abs(path) * 0.85 - Math.abs(tempo) * 0.3 - over * 1.5, 0, 1);
   return { yaw: yaw + yawOff + pathE * rad(4.2) * club.disp - quick * rad(1.8) + g() * rad(0.55) * lie.err * club.disp, speed, la: rad(clamp(la, 4, 66)), spin: sp, tilt, quality: q };
@@ -76,18 +76,23 @@ const SCORE = { green: -14, fringe: -6, fairway: 0, tee: 3, semi: 6, path: 14, w
 const lineLen = (hole, x, z) => { // metres still to go, along the hole's route
   const L = hole.line, g = hole.green; let best = 1e9, at = 0, t0 = 0; for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1), d = Math.hypot(x - a[0] - ex * t, z - a[1] - ez * t); if (d < best - 0.01) { best = d; at = i; t0 = t; } }
   let s = Math.hypot(L[at + 1][0] - L[at][0], L[at + 1][1] - L[at][1]) * (1 - t0); for (let i = at + 1; i < L.length - 1; i++) s += Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]); return Math.max(s, Math.hypot(x - g.x, z - g.z)); };
+// The point m metres further along the hole's route, or null past its end.
+export function routePoint(hole, pos, m) {
+  const L = hole.line, go = lineLen(hole, pos.x, pos.z), total = L.reduce((s, p, i) => i ? s + Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) : 0, 0), s = clamp(total - go + m, 0, total); let acc = 0;
+  for (let i = 0; i < L.length - 1; i++) { const q = Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]); if (acc + q >= s) { const t = (s - acc) / q; return { x: L[i][0] + (L[i + 1][0] - L[i][0]) * t, z: L[i][1] + (L[i + 1][1] - L[i][1]) * t }; } acc += q; } return null;
+}
 export const yawTo = (a, b) => Math.atan2(b.x - a.x, -(b.z - a.z));
 // Generator: yields between simulations so the game can spread the work over frames.
 export function* caddie({ hole, pos, pin, wind, obstacles, lie, assist = 'normal' }) {
   const d = Math.hypot(pin.x - pos.x, pin.z - pos.z), yaw = yawTo(pos, pin), putter = clubById('putter'), elev = hole.heightAt(pin.x, pin.z) - hole.heightAt(pos.x, pos.z);
   if (lie.kind === 'green' || (lie.kind === 'fringe' && d < 14)) return yield* readPutt({ hole, pos, pin, assist });
   const cand = [], lp = c => lieFor(lie, c) * 1.0; const add = (club, shot, y, dist) => cand.push({ club, shot, yaw: y, dist });
-  const W = CLUBS.filter(c => c.kind !== 'putter' && (c.kind !== 'driver' || lie.kind === 'tee') && !((lie.kind === 'deep' || lie.kind === 'bunker') && ['driver', 'wood'].includes(c.kind)));
+  const W = CLUBS.filter(c => inBag(c) && c.kind !== 'putter' && (c.kind !== 'driver' || lie.kind === 'tee') && !((lie.kind === 'deep' || lie.kind === 'bunker') && ['driver', 'wood'].includes(c.kind)));
   const reach = Math.max(...W.map(c => c.carry * lp(c))) * 1.07;
-  if (d < 45) { const sand = lie.kind === 'bunker'; for (const id of ['sw', 'lw', 'gw', 'pw', '9i']) { const c = clubById(id); for (const s of shotsFor(c, d, lie.kind)) { if (s === 'full' && c.carry * lp(c) > d * 1.6 || s === 'punch') continue; const m = recipe(c, s).max * lp(c); if (m * 1.7 < d || m < d * 0.62) continue; if (!sand && s === 'flop' && d > 25) continue; add(c, s, yaw, d); } } }
+  if (d < 45) { const sand = lie.kind === 'bunker'; for (const id of ['sw', 'lw', 'gw', 'pw', '9i']) { const c = clubById(id); if (!inBag(c)) continue; for (const s of shotsFor(c, d, lie.kind)) { if (s === 'full' && c.carry * lp(c) > d * 1.6 || s === 'punch') continue; const m = recipe(c, s).max * lp(c); if (m * 1.7 < d || m < d * 0.62) continue; if (!sand && s === 'flop' && d > 25) continue; add(c, s, yaw, d); } } }
   else if (d <= reach + 12) { const need = d + elev * 0.9; const ok = W.filter(c => c.carry * lp(c) * 1.06 >= need * 0.97).slice(-3); for (const c of ok.length ? ok : [W[0]]) for (const o of [0, -0.035, 0.035]) add(c, 'full', yaw + o, d); }
   if (d > 150) { // place it along the route
-    const L = hole.line, target = m => { let g = m, i = 0; const go = lineLen(hole, pos.x, pos.z); let acc = 0; const total = L.reduce((s, p, i) => i ? s + Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) : 0, 0); let s = clamp(total - go + m, 0, total); for (i = 0; i < L.length - 1; i++) { const q = Math.hypot(L[i + 1][0] - L[i][0], L[i + 1][1] - L[i][1]); if (acc + q >= s) { const t = (s - acc) / q; return { x: L[i][0] + (L[i + 1][0] - L[i][0]) * t, z: L[i][1] + (L[i + 1][1] - L[i][1]) * t }; } acc += q; } return { x: pin.x, z: pin.z }; };
+    const target = m => routePoint(hole, pos, m) || { x: pin.x, z: pin.z };
     for (const c of W.filter((c, i) => c.carry > 100 && (c.kind !== 'iron' || i % 2 === 0))) { const m = c.carry * lp(c) * 1.07; if (m > d + 25) continue; const t = target(m), y = yawTo(pos, t); for (const o of c.carry > 170 ? [0, -0.06, 0.06, -0.13, 0.13] : [0]) add(c, 'full', y + o, 999); } }
   if (!cand.length) add(clubById('sw'), 'full', yaw, d);
   let best = null; const sol = new AimSolver();

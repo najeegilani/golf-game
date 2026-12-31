@@ -1,7 +1,7 @@
 # Builds the Android app and plays it on an emulator. Pictures and the log go to the test-results branch.
 name: Android
 on:
-  push: { branches: [main], paths: ["src/**", "tools/**", "android/**", ".github/workflows/android.yml", "package*.json"] }
+  push: { branches: [main, v2], paths: ["src/**", "tools/**", "android/**", ".github/workflows/android.yml", "package*.json"] }
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: android, cancel-in-progress: true }
