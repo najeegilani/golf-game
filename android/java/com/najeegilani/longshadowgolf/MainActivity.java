@@ -191,8 +191,9 @@ public class MainActivity extends Activity {
   }
 
   /** The screen stays on while someone is playing, and may sleep again five minutes after the last touch. */
-  private final Runnable drowsy = new Runnable() { @Override public void run() { getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } };
-  private void stayAwake() { getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); ui.removeCallbacks(drowsy); ui.postDelayed(drowsy, AWAKE_MS); }
+  private final Runnable drowsy = new Runnable() { @Override public void run() { awake = false; getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } };
+  private boolean awake;
+  private void stayAwake() { if (!awake) { awake = true; getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); } ui.removeCallbacks(drowsy); ui.postDelayed(drowsy, AWAKE_MS); }
   @Override public boolean dispatchTouchEvent(MotionEvent e) { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) stayAwake(); return super.dispatchTouchEvent(e); }
 
   @Override public void onWindowFocusChanged(boolean has) { super.onWindowFocusChanged(has); if (has) hideBars(); }
