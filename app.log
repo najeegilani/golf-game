@@ -1,0 +1,22 @@
+--------- beginning of main
+01-01 17:41:16.257  3230  3230 I LongShadow: started in 3664 ms
+01-01 17:41:17.668  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:17.668  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:17.668  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:17.668  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:17.668  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:17.668  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:17.668  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:17.668  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:20.002  3230  3230 I LongShadow: page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+01-01 17:41:37.786  3230  3230 I LongShadow: page: [.WebGL-0x227800502a00]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:58.774  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+01-01 17:41:58.774  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+01-01 17:41:58.775  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+01-01 17:41:58.775  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+01-01 17:41:58.775  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+01-01 17:41:58.775  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+01-01 17:41:58.775  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html?tier=medium:0
+01-01 17:41:58.775  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html?tier=medium:0
+01-01 17:41:59.862  3230  3230 I LongShadow: page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+01-01 17:42:16.881  3230  3230 I LongShadow: page: [.WebGL-0x227800ce0700]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html?tier=medium:0
