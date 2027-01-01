@@ -14,7 +14,9 @@ export async function checkForUpdate(root, { isMenu = () => true } = {}) {
     const n = document.createElement('div'); n.className = 'upd'; n.setAttribute('role', 'dialog'); n.setAttribute('aria-label', 'New version');
     n.innerHTML = `<div class="upd-in"><b>Version ${esc(f.name || f.code)} is out</b>${f.notes ? `<p>${esc(f.notes)}</p>` : ''}${f.fresh ? '<p class="upd-warn">Remove the old app first, then install this one. It starts fresh.</p>' : ''}<div class="upd-row"><button class="go upd-get">Get it</button><button class="glass pill upd-later">Later</button></div></div>`;
     root.append(n); n.style.pointerEvents = 'auto';
-    const close = () => { n.classList.add('bye'); setTimeout(() => n.remove(), 300); };
+    const close = () => { clearInterval(watch); n.classList.add('bye'); setTimeout(() => n.remove(), 300); };
+    // the card belongs to the start screen only: as soon as a round begins it goes
+    const watch = setInterval(() => { if (!isMenu()) close(); }, 300);
     n.querySelector('.upd-get').addEventListener('click', () => { try { app.open(f.url); } catch (e) { /* nothing to open */ } close(); });
     n.querySelector('.upd-later').addEventListener('click', close); // asks again next time the app starts
   };

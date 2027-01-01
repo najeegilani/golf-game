@@ -5,13 +5,13 @@ import * as THREE from 'three';
 import { U } from './materials.js';
 
 const AIR = {
-  links:   { cols: [0xfff3dc, 0xffe2b8], size: .040, op: .70, fall: .02, drift: 2.0, flutter: .35, shape: 0, add: 1 },
-  pines:   { cols: [0xf0a12c, 0xd8692a, 0xe8c24a], size: .085, op: .90, fall: -.50, drift: .8, flutter: .8, shape: 1, add: 0 },
-  mesa:    { cols: [0xffd7ad, 0xf3bf8f], size: .036, op: .65, fall: .03, drift: 1.2, flutter: .3, shape: 0, add: 1 },
-  tropic:  { cols: [0xfff7cf, 0xe4f4b4], size: .040, op: .70, fall: .04, drift: .8, flutter: .4, shape: 0, add: 1 },
-  alpine:  { cols: [0xffffff, 0xe6f1ff], size: .045, op: .95, fall: -.80, drift: .7, flutter: .5, shape: 0, add: 0 },
-  garden:  { cols: [0xffd3e0, 0xffffff, 0xf8b9cc], size: .075, op: .90, fall: -.38, drift: .5, flutter: .9, shape: 1, add: 0 },
-  _:       { cols: [0xfff3dc, 0xffe8c8], size: .04, op: .6, fall: .02, drift: 1.2, flutter: .3, shape: 0, add: 1 },
+  links:   { cols: [0xfff3dc, 0xffe2b8], size: .028, op: .55, fall: .02, drift: 2.0, flutter: .35, shape: 0, add: 1 },
+  pines:   { cols: [0xf0a12c, 0xd8692a, 0xe8c24a], size: .070, op: .85, fall: -.50, drift: .8, flutter: .8, shape: 1, add: 0 },
+  mesa:    { cols: [0xffd7ad, 0xf3bf8f], size: .026, op: .50, fall: .03, drift: 1.2, flutter: .3, shape: 0, add: 1 },
+  tropic:  { cols: [0xfff7cf, 0xe4f4b4], size: .028, op: .55, fall: .04, drift: .8, flutter: .4, shape: 0, add: 1 },
+  alpine:  { cols: [0xffffff, 0xe6f1ff], size: .036, op: .85, fall: -.80, drift: .7, flutter: .5, shape: 0, add: 0 },
+  garden:  { cols: [0xffd3e0, 0xffffff, 0xf8b9cc], size: .080, op: .88, fall: -.38, drift: .5, flutter: .9, shape: 1, add: 0 },
+  _:       { cols: [0xfff3dc, 0xffe8c8], size: .028, op: .5, fall: .02, drift: 1.2, flutter: .3, shape: 0, add: 1 },
 };
 const DEPTH = 16; // metres ahead of the camera
 
@@ -32,7 +32,7 @@ export function makeAir(tier = 'medium') {
         float dy = uTime * uFall * sp + sin(uTime * (.7 + seed.w) + seed.y * 6.28) * uFlutter * z * .08 + cos(uTime * (.4 + seed.w * .6) + seed.x * 12.) * uFlutter * .35;
         float x = mod((seed.x - .5) * 2. * wh + dx + wh, 2. * wh) - wh, y = mod((seed.y - .5) * 2. * hh + dy + hh, 2. * hh) - hh;
         vec3 wp = uCam + rt * x + up * y + fw * z;
-        vA = smoothstep(1.1, 2.6, z) * smoothstep(D + 1., D * .68, z) * smoothstep(1., .84, abs(x) / wh) * smoothstep(1., .84, abs(y) / hh);
+        vA = smoothstep(1.6, 3.4, z) * smoothstep(D + 1., D * .68, z) * smoothstep(1., .84, abs(x) / wh) * smoothstep(1., .84, abs(y) / hh);
         gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.);
         gl_PointSize = clamp(uSize * (.55 + seed.w * .9) * uPx / z, 1.2, 44.0);
         vR = uShape > .5 ? seed.x * 6.28 + uTime * (.6 + seed.w * 1.4) * (seed.z > .5 ? 1. : -1.) : 0.; vS = seed.w; }`,
