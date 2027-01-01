@@ -42,7 +42,7 @@ export class Ball {
   constructor(hole, { pin = null, wind = { speed: 0, dir: 0 }, obstacles = null, seed = 1, flagIn = true, preview = false, cup = 1 } = {}) {
     Object.assign(this, { hole, pin, wind, obstacles, flagIn, preview, cupR: CUP_R * cup }); this.rand = rng(seed);
     this.p = { x: 0, y: 0, z: 0 }; this.v = { x: 0, y: 0, z: 0 }; this.w = { x: 0, y: 0, z: 0 };
-    this.mode = 'rest'; this.events = []; this.t = 0; this.n = { x: 0, y: 1, z: 0 }; this.lastDry = null; this.cupT = 0; this.surface = 'tee'; this.hitTree = null; this.apex = 0; this.carryPos = null; this.holed = false; this.result = null; this.rollT = 0;
+    this.mode = 'rest'; this.events = []; this.t = 0; this.n = { x: 0, y: 1, z: 0 }; this.lastDry = null; this.cupT = 0; this.surface = 'tee'; this.hitTree = null; this.apex = 0; this.carryPos = null; this.holed = false; this.result = null; this.rollT = 0; this.gust = 1; this.gp = null; this.poleT = -9;
     this.windX = Math.sin(wind.dir) * wind.speed; this.windZ = -Math.cos(wind.dir) * wind.speed;
   }
   place(x, z) { this.p.x = x; this.p.z = z; this.p.y = this.hole.heightAt(x, z) + R; this.mode = 'rest'; return this; }
@@ -51,20 +51,24 @@ export class Ball {
     const c = Math.cos(la), fx = Math.sin(yaw), fz = -Math.cos(yaw), w = spin * Math.PI / 30, ct = Math.cos(tilt), st = Math.sin(tilt);
     this.v.x = fx * c * speed; this.v.y = Math.sin(la) * speed; this.v.z = fz * c * speed;
     this.w.x = -fz * ct * w; this.w.y = -st * w; this.w.z = fx * ct * w;
-    this.start = { ...this.p }; this.lastDry = { ...this.p }; this.t = 0; this.rollT = 0; this.result = null; this.holed = false; this.carryPos = null; this.apex = this.p.y; this.events.length = 0; this.hitTree = null; this.inTree = null;
+    this.start = { ...this.p }; this.lastDry = { ...this.p }; this.t = 0; this.rollT = 0; this.result = null; this.holed = false; this.carryPos = null; this.apex = this.p.y; this.events.length = 0; this.hitTree = null; this.inTree = null; this.gust = 1; this.poleT = -9;
+    if (this.wind.speed) { const r = this.rand; this.gp = [r() * 6.283, r() * 6.283, r() * 6.283]; } // gusts: same shot, same wind
     this.mode = la > 0.02 ? 'air' : 'roll'; if (this.mode === 'roll') { this.w.x = this.w.y = this.w.z = 0; } return this;
   }
   get speed() { return Math.hypot(this.v.x, this.v.y, this.v.z); }
   get moving() { return this.mode === 'air' || this.mode === 'roll'; }
   emit(type, d) { this.events.push({ type, x: this.p.x, y: this.p.y, z: this.p.z, ...d }); }
-  end(result) { this.mode = 'rest'; this.result = result; this.v.x = this.v.y = this.v.z = 0; }
+  end(result) { this.mode = 'rest'; this.result = result; this.v.x = this.v.y = this.v.z = 0; this.gust = 1; }
   // Runs to rest. Returns the result: 'rest' | 'holed' | 'water' | 'ob'
   run(max = 40) { while (this.moving && this.t < max) this.step(this.mode === 'air' ? 1 / 120 : 1 / 150); if (this.moving) this.end('rest'); return this.result; }
   step(dt) { this.t += dt; if (this.mode === 'air') this.air(dt); else if (this.mode === 'roll') this.roll(dt); }
 
   air(dt) {
     const { p, v, w, hole } = this, gh = hole.heightAt(p.x, p.z), above = Math.max(0, p.y - gh);
-    const wf = this.wind.speed ? Math.min(1.25, 0.45 + 0.8 * Math.pow(above / 30, 0.4)) : 0, rx = v.x - this.windX * wf, ry = v.y, rz = v.z - this.windZ * wf, s = Math.hypot(rx, ry, rz) || 1e-6;
+    // the wind breathes: a smooth zero-mean gust factor and a small meander of its direction (calm air is left exactly as it was)
+    let wgx = this.windX, wgz = this.windZ;
+    if (this.wind.speed) { const p = this.gp || (this.gp = [0, 0, 0]), t = this.t, gf = 1 + .25 * (.6 * Math.sin(t * 1.9 + p[0]) + .4 * Math.sin(t * 4.3 + p[1])), a = .12 * Math.sin(t * 1.1 + p[2]), c = Math.cos(a), sn = Math.sin(a); this.gust = gf; wgx = (this.windX * c - this.windZ * sn) * gf; wgz = (this.windX * sn + this.windZ * c) * gf; } else this.gust = 1;
+    const wf = this.wind.speed ? Math.min(1.25, 0.45 + 0.8 * Math.pow(above / 30, 0.4)) : 0, rx = v.x - wgx * wf, ry = v.y, rz = v.z - wgz * wf, s = Math.hypot(rx, ry, rz) || 1e-6;
     const om = Math.hypot(w.x, w.y, w.z), S = om * R / s, cd = 0.215 + 0.16 * Math.min(S, 0.8), cl = om > 1 ? Math.min(0.34, 0.5 * Math.pow(S, 0.45)) : 0;
     const k = K * s, L = om > 1 ? K * s * cl / om : 0;
     const lx = (w.y * rz - w.z * ry) * L, ly = (w.z * rx - w.x * rz) * L, lz = (w.x * ry - w.y * rx) * L;
@@ -142,7 +146,11 @@ export class Ball {
     if (sf !== 'water') { this.lastDry.x = p.x; this.lastDry.y = h; this.lastDry.z = p.z; }
     const b = hole.bounds; if (p.x < b.minX || p.x > b.maxX || p.z < b.minZ || p.z > b.maxZ) return this.end('ob');
     if (this.obstacles && s > 0.4) { const L = this.obstacles.near(p.x, p.z); if (L) for (const o of L) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), rr = o.trunk > 0 ? o.trunk : o.r * 0.75; if (d < rr + R) { const nx = dx / (d || 1), nz = dz / (d || 1), vn = v.x * nx + v.z * nz; if (vn < 0) { if (o.trunk > 0) { v.x -= nx * vn * 1.4; v.z -= nz * vn * 1.4; } else { v.x *= 0.9; v.z *= 0.9; } if (!this.preview && s > 1 && this.inTree !== o) { this.inTree = o; this.emit('tree', { kind: o.trunk > 0 ? 'trunk' : 'leaves', tree: o.kind, speed: s }); } } } } }
-    if (pin) { const dx = p.x - pin.x, dz = p.z - pin.z, d = Math.hypot(dx, dz);
+    // a firm ball on the ground meets the flagstick and is thrown back (slow ones are left to the cup)
+    if (this.flagIn && pin && !(this.poleHit > this.t - 0.15)) { const dx = p.x - pin.x, dz = p.z - pin.z, d = Math.hypot(dx, dz), pr = .012 + R, hv0 = Math.hypot(v.x, v.z);
+      if (d < pr && hv0 > 3.2) { const nx = dx / (d || 1), nz = dz / (d || 1), vn = v.x * nx + v.z * nz;
+        if (vn < 0) { this.poleHit = this.poleT = this.t; this.cupT = 0; const j = -(1.35 + 0.15 * this.rand()) * vn, a = (this.rand() - .5) * .5, c = Math.cos(a), sn = Math.sin(a), x = v.x + nx * j, z = v.z + nz * j; v.x = (x * c - z * sn) * .6; v.z = (x * sn + z * c) * .6; p.x = pin.x + nx * (pr + .002); p.z = pin.z + nz * (pr + .002); this.w.x *= .3; this.w.y *= .3; this.w.z *= .3; this.emit('flag', { speed: hv0 }); } } }
+    if (pin && !(this.poleT > this.t - 0.4)) { const dx = p.x - pin.x, dz = p.z - pin.z, d = Math.hypot(dx, dz);
       if (d < this.cupR) { if (!this.cupT) this.cupIn = Math.hypot(v.x, v.z); this.cupT += dt; const fall = 0.5 * G * this.cupT * this.cupT; if (fall > R * 1.02 || this.cupIn < 0.35 || this.flagIn && d < 0.05 && this.cupIn < 3.2) return this.hole_(); }
       else if (this.cupT) { const fall = 0.5 * G * this.cupT * this.cupT, sp = Math.hypot(v.x, v.z); this.cupT = 0;
         if (fall > R * 0.10) { // caught the edge: bends round the hole and loses pace

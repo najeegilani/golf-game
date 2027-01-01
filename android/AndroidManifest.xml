@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- No internet permission: the game is complete inside the app and nothing in it can reach the network. -->
+<!-- The game is complete inside the app. Internet is used for one thing only: reading a small file on the game's GitHub page that says whether a newer version is out (see Updates.java). No accounts, ads or tracking. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.najeegilani.longshadowgolf">
   <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.INTERNET" />
   <uses-feature android:glEsVersion="0x00030000" android:required="true" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="true" />
   <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"

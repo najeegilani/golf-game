@@ -14,11 +14,18 @@ export class Ball {
     // glint so that the ball can be found far away
     this.halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, c: { value: new THREE.Color(1, .95, .85) } }, vertexShader: 'varying vec2 v; void main(){ v = position.xy; vec4 c = modelViewMatrix * vec4(0.,0.,0.,1.); c.xy += position.xy * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * c; }', fragmentShader: 'varying vec2 v; uniform float a; uniform vec3 c; void main(){ float r = length(v); gl_FragColor = vec4(c, a * pow(max(1. - r, 0.), 2.2)); }' })); this.halo.renderOrder = 9; scene.add(this.halo);
     this.tee = null; this.lift = 0; this.peg = new THREE.Mesh(new THREE.CylinderGeometry(.0125, .004, .06, 10).translate(0, -.03, 0), patch(new THREE.MeshLambertMaterial({ color: 0xf6e7c8 }), { key: 'pole' })); this.peg.visible = false; this.peg.castShadow = true; scene.add(this.peg);
-    this.p = new THREE.Vector3(); this.last = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.trail = new Trail(scene); this.ground = null; this.vis = true;
+    this.p = new THREE.Vector3(); this.last = new THREE.Vector3(); this.q = new THREE.Quaternion(); this._ax = new THREE.Vector3(1, 0, 0); this.trail = new Trail(scene); this.ground = null; this.vis = true;
   }
   set(p, vis = true) {
     this.vis = vis; this.mesh.visible = this.halo.visible = this.blob.visible = vis; if (!vis) return; this.last.copy(this.p); this.p.set(p.x, p.y, p.z);
-    const dx = this.p.x - this.last.x, dz = this.p.z - this.last.z, d = Math.hypot(dx, dz); if (d > 1e-5 && d < 3) { const ax = new THREE.Vector3(dz / d, 0, -dx / d); this.q.setFromAxisAngle(ax, d / BALL_R * .5); this.mesh.quaternion.premultiply(this.q); }
+    const dx = this.p.x - this.last.x, dy = this.p.y - this.last.y, dz = this.p.z - this.last.z, d = Math.hypot(dx, dz);
+    if (d >= 3 || !(d > 1e-5 || Math.abs(dy) > 1e-4)) return; // teleport or still: no turn
+    const gy = this.ground ? this.ground(this.p.x, this.p.z) : this.p.y - BALL_R, air = this.p.y - BALL_R - gy > .06;
+    if (d > 1e-5) this._ax.set(dz / d, 0, -dx / d); // across the direction of travel: a forward roll about it, a backspin against it
+    if (air) { // in flight the ball carries backspin: the top runs back toward the player, and it turns faster the faster it flies
+      const a = Math.min(.85, Math.hypot(d, dy * .35) / BALL_R * .009); this.q.setFromAxisAngle(this._ax, d > 1e-5 ? -a : -Math.sign(dy) * a);
+    } else this.q.setFromAxisAngle(this._ax, d / BALL_R * .5);
+    this.mesh.quaternion.premultiply(this.q);
   }
   update(cam, hPx, inCup) {
     if (!this.vis) return; const d = cam.position.distanceTo(this.p), wpp = 2 * Math.tan(cam.fov * Math.PI / 360) * d / hPx; // metres per css pixel

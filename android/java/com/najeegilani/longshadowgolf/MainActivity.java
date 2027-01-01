@@ -86,6 +86,7 @@ public class MainActivity extends Activity {
     web.setHapticFeedbackEnabled(false);
     web.setOnLongClickListener(new View.OnLongClickListener() { @Override public boolean onLongClick(View v) { return true; } });
     web.addJavascriptInterface(haptics, "GolfNative");
+    web.addJavascriptInterface(new Updates(this), "GolfApp");
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onConsoleMessage(ConsoleMessage m) { Log.i(TAG, "page: " + m.message() + " @" + m.sourceId() + ":" + m.lineNumber()); return true; }
     });
@@ -115,6 +116,8 @@ public class MainActivity extends Activity {
   @Override public void onConfigurationChanged(android.content.res.Configuration c) { super.onConfigurationChanged(c); if (web != null) web.getSettings().setTextZoom(textZoom()); }
 
   private WebResourceResponse serve(WebResourceRequest r) {
+    // The only address outside the app that the page may reach: the small file that says which version is newest.
+    if (Updates.FEED_HOST.equals(r.getUrl().getHost()) && Updates.FEED_PATH.equals(r.getUrl().getPath())) return null;
     Map<String, String> h = new HashMap<>(); h.put("Cache-Control", "no-store");
     String path = r.getUrl().getPath(); if (path == null || path.length() < 2) path = "/index.html";
     if (HOST.equals(r.getUrl().getHost()) && !path.contains("..")) {

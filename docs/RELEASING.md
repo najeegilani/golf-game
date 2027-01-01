@@ -6,6 +6,6 @@
 4. `downloads/LongShadowGolf.apk` is over GitHub's 100 MB limit for plain files, so it is kept with Git LFS: run `git lfs install` before committing it. Push finished builds only; free LFS downloads are limited each month.
 5. Push to `v2` first. GitHub plays the app on four Android emulators and leaves pictures on the branches `test-update`, `test-hole`, `test-medium` and `test-low`. Move `main` when they are right.
 
-The signing key is not in this repo. Android refuses an update signed with any other key, so do not lose it. Never change `HOST` in `MainActivity.java`: saves live under that address.
+Since 3.0.0 the key is a new one (SHA-256 90424a53...bab6eb), kept outside this repo. Each release also updates `downloads/latest.json` (code, name, url, notes): the app reads it on start and offers the newer version. The signing key is not in this repo. Android refuses an update signed with any other key, so do not lose it. Never change `HOST` in `MainActivity.java`: saves live under that address.
 
 Commits are authored by Najee (`205471496+najeegilani@users.noreply.github.com`) with Claude as co-author.

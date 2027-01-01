@@ -4,11 +4,23 @@ A golf game for Android phones, played in the low sun of early morning and late 
 
 ## Download
 
-**[Download LongShadowGolf.apk](https://github.com/najeegilani/golf-game/raw/main/downloads/LongShadowGolf.apk)** on the phone (Android 8 or newer), open it, and allow installs from the browser when asked. While this repo is private, sign in to GitHub in that browser first.
+**[Download LongShadowGolf.apk](https://github.com/najeegilani/golf-game/raw/main/downloads/LongShadowGolf.apk)** on the phone (Android 8 or newer), open it, and allow installs from the browser when asked.
 
-Version 2.0.1, 207 MB, so use Wi-Fi. To update, install the newer file over the old one. Progress is kept.
+Version 3.0.0, 217 MB, so use Wi-Fi.
+
+**Coming from 2.0.1 or older: remove the old app first.** 3.0.0 is signed with a new key, so Android will not install it over the old one. Removing the old app erases its progress. From 3.0.0 on, the game tells you on the start screen when a newer version is out, and updates install over it with progress kept.
 
 This version has been played on simulated Android 15 phones only, so how fast it runs on a real phone is not known yet. On a slow phone it lowers its picture quality by itself. If it misbehaves, please report the phone's model. The [last small version, 1.0.1](https://github.com/najeegilani/golf-game/raw/main/downloads/LongShadowGolf-1.0.1.apk) is still here. Android does not install an older version over a newer one, so remove the app first. That erases progress.
+
+## What is new in 3.0
+
+- Cinematic light: soft bloom, sun shafts into the low sun, a film grade and fine grain (medium and high quality; the game turns it off by itself on a slow phone).
+- Air you can see: sea mist, autumn leaves, desert dust, pollen, snow and petals, different on every course.
+- The wind gusts during a shot, and the wind arrow shows each gust.
+- A firm rolling ball can hit the flagstick and bounce off it.
+- The ball spins backwards in flight.
+- After each shot, a card shows carry, total, distance to the pin and the lie.
+- The start screen says when a new version is out.
 
 ## What is new in 2.0.1
 
@@ -23,7 +35,7 @@ This version has been played on simulated Android 15 phones only, so how fast it
 - Recorded golf strikes, crowds and landscapes, and new music.
 - Stars, items and the round in progress carry over from 1.0.1.
 
-The game is complete inside the app: no internet permission, no accounts, no ads, no tracking.
+The game is complete inside the app: no accounts, no ads, no tracking. It uses the internet for one thing only: reading a small file here (`downloads/latest.json`) to see if a newer version is out.
 
 ## What is where
 

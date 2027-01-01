@@ -6,6 +6,7 @@ import { createHaptics } from './haptics.js';
 import * as Courses from './courses/index.js';
 import { createSave } from './engine/save.js';
 import { Game } from './engine/game.js';
+import { checkForUpdate } from './updates.js';
 const q = new URLSearchParams(location.search), { getHole: rawHole, getDaily: rawDaily } = Courses, COURSES = q.has('all') ? [...Courses.COURSES, ...(Courses.COMING || [])] : Courses.COURSES, canvas = document.getElementById('view'), boot = document.getElementById('boot'), bar = document.getElementById('boot-bar'), save = createSave({ courses: COURSES });
 const cache = new Map(), getHole = (c, i) => { const k = c + i; if (!cache.has(k)) { if (cache.size > 3) cache.delete(cache.keys().next().value); cache.set(k, rawHole(c, i)); } return cache.get(k); };
 const setting = save.settings.quality, tier = q.get('tier') || (q.get('safe') === '1' ? 'low' : setting !== 'auto' ? setting : 'medium'), manual = q.has('manual');
@@ -29,7 +30,7 @@ async function begin() {
     swing: (o = {}) => { game.solver.finish(); game.showPreview(); S.phase = 'swing'; game.strike({ power: o.power ?? S.swing.need, path: o.path ?? 0, tempo: o.tempo ?? 0 }); },
     place: (x, z) => { game.wipe(); game.live = null; game.pos = { x, z }; game.onTee = false; game.beginShot(true); } });
   addEventListener('resize', () => gfx.resize()); let last = performance.now(), frames = 0;
-  const open = () => { if (G.playable) return; G.playable = true; clearInterval(tick); show(1); if (boot) { boot.classList.add('done'); setTimeout(() => boot.remove(), 700); } };
+  const open = () => { if (G.playable) return; G.playable = true; checkForUpdate(document.getElementById('ui'), { isMenu: () => S.phase === 'menu' }); clearInterval(tick); show(1); if (boot) { boot.classList.add('done'); setTimeout(() => boot.remove(), 700); } };
   const loop = now => { if (!manual) requestAnimationFrame(loop); const dt = (now - last) / 1000; last = now; try { game.frame(Math.max(0, dt)); } catch (e) { console.error(e); } if (S.phase === 'menu' && !game.loading && game.staged && ++frames === 2) open(); };
   const menu = game.menu(); if (!manual) requestAnimationFrame(loop); await menu; ux.showStart(); if (manual) { G.step(0.05); open(); }
 }

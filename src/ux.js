@@ -42,6 +42,8 @@ export function createUX({ root, api, assets }) {
   const set = o => { api.settings.set(o); root.classList.toggle('lefty', !!cfg().leftHanded); };
   const unit = m => cfg().units === 'm' ? `${Math.round(m)} m` : `${Math.round(m * 1.09361)} yd`;
   const short = m => { if (m == null) return ''; if (cfg().units === 'm') return m < 10 ? `${m.toFixed(1)} m` : `${Math.round(m)} m`; const ft = m * 3.28084; return ft < 60 ? `${ft < 10 ? ft.toFixed(1) : Math.round(ft)} ft` : `${Math.round(m * 1.09361)} yd`; };
+  const numU = t => { const m = String(t).match(/^([\d.,]+)\s*(.*)$/); return m ? `${esc(m[1])}${m[2] ? `<u>${esc(m[2])}</u>` : ''}` : esc(t); };
+  const LIE = { fairway: 'Fairway', green: 'On the green', fringe: 'Fringe', semi: 'First cut', rough: 'Rough', deep: 'Deep rough', bunker: 'Bunker', waste: 'Waste', path: 'Path', rock: 'Rock', tee: 'Tee', hazard: 'Hazard' };
 
   const ctpBest = () => { const c = ((api.records && api.records()) || {}).ctp, v = c && typeof c === 'object' ? c.dist : c; return typeof v === 'number' ? v : null; };
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -56,7 +58,7 @@ export function createUX({ root, api, assets }) {
     const me = { n, close() { n.remove(); stack = stack.filter(x => x !== me); root.classList.toggle('under', stack.length > 0); onClose && onClose(); } };
     tap($(n, 'header button'), () => me.close(), 'back'); stack.push(me); root.classList.add('under'); return n;
   }
-  const closeAll = () => { const s = stack; stack = []; s.forEach(x => x.n.remove()); over.innerHTML = ''; root.classList.remove('under', 'trayed'); };
+  const closeAll = () => { const s = stack; stack = []; s.forEach(x => x.n.remove()); over.innerHTML = ''; root.classList.remove('under', 'trayed'); dropCard(); };
 
   /* ---------- start ---------- */
   function showStart() {
@@ -228,7 +230,15 @@ export function createUX({ root, api, assets }) {
     put('sub', aim ? (range ? [rangeLast ? `Last carry, ${Math.abs(rangeLast.offline) > 2 ? `${unit(Math.abs(rangeLast.offline))} ${rangeLast.offline > 0 ? 'right' : 'left'}` : 'dead straight'}` : `Full ${s.club.name.toLowerCase()}`] : [s.mode === 'ctp' ? `Ball ${s.hole.index + 1} of ${s.hole.count}` : s.onGreen ? '' : `Shot ${s.strokes + 1}`, el_]).filter(Boolean).join(', ') + (lie ? `<div>${lie}</div>` : '') : '', v => { h.sub.innerHTML = v; });
     const p = aim && s.putting && s.putt; show('readon', h.read, p); if (p) put('read', `${Math.round(p.breakIn * 2) / 2}|${Math.round(p.elev * 50)}|${cfg().units}`, () => { h.read.innerHTML = readHTML(p); });
     const wd = s.wind && !s.putting; show('windon', h.wind, wd);
-    if (wd) { put('windv', `${s.wind.text || s.wind.mph + ' mph'}`, v => { const m = v.match(/^([\d.]+)\s*(.*)$/); h.wind.innerHTML = `${s.wind.mph < 1 ? '' : icon.wind}<span>${m ? `${m[1]} <small>${esc(m[2])}</small>` : esc(v)}</span>`; h.c.ang = null; }); put('ang', Math.round(s.wind.angle * 57.3), v => { const i = $(h.wind, '.ic'); if (i) i.style.transform = `rotate(${v}deg)`; }); }
+    if (wd) {
+      put('windv', `${s.wind.text || s.wind.mph + ' mph'}`, v => { const m = v.match(/^([\d.]+)\s*(.*)$/); h.wind.innerHTML = `${s.wind.mph < 1 ? '' : icon.wind}<span>${m ? `${m[1]} <small>${esc(m[2])}</small>` : esc(v)}</span><i class="gst" aria-hidden="true">gust</i>`; h.c.ang = null; h.c.gust = null; });
+      const g = s.wind.gust != null ? +s.wind.gust : null, live = g != null && s.wind.mph >= 1, ang = s.wind.angle * 57.3;
+      if (live) { // the arrow leans and swells with each gust, and a small word says when one is blowing
+        const sway = Math.max(-16, Math.min(20, (g - 1) * 46)), sc = 1 + Math.max(-.12, Math.min(.22, (g - 1) * .45)), key = `${ang.toFixed(1)}|${sway.toFixed(1)}|${sc.toFixed(2)}`;
+        put('ang', key, () => { const i = $(h.wind, '.ic'); if (i) i.style.transform = `rotate(${(ang + sway).toFixed(1)}deg) scale(${sc.toFixed(2)})`; });
+        put('gust', g > 1.16 ? 1 : 0, v => h.wind.classList.toggle('gusty', !!v));
+      } else { put('ang', Math.round(ang), v => { const i = $(h.wind, '.ic'); if (i) i.style.transform = `rotate(${v}deg)`; }); put('gust', 0, v => h.wind.classList.toggle('gusty', false)); }
+    }
     const quiet = lesson.on && lesson.step < 4; show('ca', h.a, aim && !busy && !quiet); show('cz', h.z, aim && !busy && !quiet);
     put('club', s.club.id, () => { h.club.innerHTML = `${clubIcon(s.club.kind)}<b>${esc(s.club.short)}</b>`; h.club.setAttribute('aria-label', `${s.club.name}, change club`); });
     put('ccap', s.putting ? '' : s.club.carryText, v => { h.cap.textContent = v || ''; });
@@ -265,7 +275,7 @@ export function createUX({ root, api, assets }) {
 
   /* ---------- moments ---------- */
   function phase(ph, was) {
-    if (['flyover', 'holed', 'summary', 'loading', 'menu'].includes(ph)) closeAll();
+    if (['flyover', 'holed', 'summary', 'loading', 'menu'].includes(ph)) { dropCard(); closeAll(); }
     if (ph === 'flyover') fly(); if (ph === 'swing' && stack.length) closeAll();
     if (ph === 'aim' && was === 'rest') msgs.querySelectorAll('.say,.toast').forEach(x => x.remove());
   }
@@ -278,7 +288,17 @@ export function createUX({ root, api, assets }) {
     msgs.querySelectorAll('.say').forEach(x => x.remove()); const n = el(`<div class="say" role="status"><div class="shr solid">${esc(big)}</div>${small ? `<p class="lit">${esc(small)}</p>` : ''}</div>`, msgs);
     setTimeout(() => { n.classList.add('bye'); setTimeout(() => n.remove(), 320); }, ms);
   }
-  function toast(t) { msgs.querySelectorAll('.toast,.say').forEach(x => x.remove()); const n = el(`<div class="toast" role="status">${esc(t)}</div>`, msgs); setTimeout(() => n.remove(), 2400); }
+  function toast(t) { dropCard(); msgs.querySelectorAll('.toast,.say').forEach(x => x.remove()); const n = el(`<div class="toast" role="status">${esc(t)}</div>`, msgs); setTimeout(() => n.remove(), 2400); }
+  // After the ball stops: a small strip with what the shot did. Sits under the top readout, never over the swing area.
+  let cardN = null, cardT = [];
+  function dropCard() { cardT.forEach(clearTimeout); cardT = []; if (cardN) { cardN.remove(); cardN = null; } msgs.querySelectorAll('.scard').forEach(x => x.remove()); root.classList.remove('cardup'); }
+  function shotCard(d) {
+    dropCard(); msgs.querySelectorAll('.say,.toast').forEach(x => x.remove());
+    const holed = d.toPin == null || d.toPin <= 0.05, lie = LIE[d.lie] || '';
+    const cell = (cap, val, cls = '') => `<div class="st ${cls}"><b>${val}</b><small>${cap}</small></div>`;
+    const n = el(`<div class="scard" role="status" aria-live="polite">${d.carry > 0 ? cell('carry', numU(unit(d.carry))) : ''}${d.carry > 0 ? '<i class="sep"></i>' : ''}${cell('total', numU(unit(d.total)))}<i class="sep"></i>${holed ? cell('in the hole', 'Holed!', 'in') : cell('to pin', numU(short(d.toPin)), 'near')}${lie ? `<i class="sep"></i><div class="st lie"><b>${esc(lie)}</b><small>lie</small></div>` : ''}</div>`, msgs);
+    cardN = n; root.classList.add('cardup'); cardT.push(setTimeout(() => { n.classList.add('bye'); }, 2050), setTimeout(() => { if (cardN === n) { cardN = null; root.classList.remove('cardup'); } n.remove(); }, 2420));
+  }
   const swingWords = d => { const a = []; if (d.tempo > .35) a.push('a touch quick'); else if (d.tempo < -.35) a.push('a touch slow'); if (d.path > .22) a.push('swiped right'); else if (d.path < -.22) a.push('swiped left'); const t = a.join(', '); return t ? t[0].toUpperCase() + t.slice(1) : ''; };
   // One line, whatever the word, phone width or text size: shrink until the letters fit. The entrance animation is held while measuring, and the slanted shadow does not count.
   const fit = n => { for (const h of n.querySelectorAll('.huge')) { h.style.animation = 'none'; const r = document.createRange(); r.selectNodeContents(h); const w = r.getBoundingClientRect().width, room = h.clientWidth - 8; if (w > room) h.style.fontSize = `${parseFloat(getComputedStyle(h).fontSize) * room / w}px`; h.style.animation = ''; } return n; };
@@ -349,13 +369,13 @@ export function createUX({ root, api, assets }) {
 
   function event(name, d = {}) {
     lesson.ev(name);
-    if (name === 'strike') { if (hud) hud.sent++; const w = swingWords(d); say(d.label || (d.quality > .92 ? 'Pure' : d.quality > .75 ? 'Good' : 'Off centre'), w, 1250); }
-    else if (name === 'penalty') say({ water: 'In the water', chasm: 'Into the canyon', ob: 'Out of bounds', unplayable: 'Dropped clear' }[d.type] || 'Penalty', `${plural(d.strokes || 1, 'penalty stroke')} added`, 2100);
+    if (name === 'strike') { dropCard(); if (hud) hud.sent++; const w = swingWords(d); say(d.label || (d.quality > .92 ? 'Pure' : d.quality > .75 ? 'Good' : 'Off centre'), w, 1250); }
+    else if (name === 'penalty') { dropCard(); say({ water: 'In the water', chasm: 'Into the canyon', ob: 'Out of bounds', unplayable: 'Dropped clear' }[d.type] || 'Penalty', `${plural(d.strokes || 1, 'penalty stroke')} added`, 2100); }
     else if (name === 'lipOut') toast('Caught the lip');
-    else if (name === 'shotEnd') { if (S && S.mode !== 'range' && !(S.putting)) toast(`${unit(d.total)}${d.toPin != null ? `, ${short(d.toPin)} to the pin` : ''}`); }
+    else if (name === 'shotEnd') { if (S && S.mode !== 'range' && !d.putt && !(S.putting)) shotCard(d); }
     else if (name === 'rangeShot') { rangeLast = d; toast(`${d.carry ? `${unit(d.carry)} carry, ` : ''}${unit(d.total)} total${Math.abs(d.offline) > 2 ? `, ${unit(Math.abs(d.offline))} ${d.offline > 0 ? 'right' : 'left'}` : ', dead straight'}`); }
-    else if (name === 'holeOut') later(() => result(d), d.name === 'ace' ? 1900 : 1100);
-    else if (name === 'roundEnd') roundEnd(d); else if (name === 'ctpResult') later(() => ctpShot(d), 700); else if (name === 'unlock') { const i = d.item || d, k = (i.kind || i.type) + i.id; if (!shown.has(k)) { shown.add(k); unseen.push(i); if (S.phase === 'summary') { if (view === 'result') { clearTimeout(unlT); unlT = later(unlocks, 2600); } } else toast(`${KIND[i.kind || i.type] || 'New'}: ${i.name}`); } }
+    else if (name === 'holeOut') { dropCard(); later(() => result(d), d.name === 'ace' ? 1900 : 1100); }
+    else if (name === 'roundEnd') { dropCard(); roundEnd(d); } else if (name === 'ctpResult') { dropCard(); later(() => ctpShot(d), 700); } else if (name === 'unlock') { const i = d.item || d, k = (i.kind || i.type) + i.id; if (!shown.has(k)) { shown.add(k); unseen.push(i); if (S.phase === 'summary') { if (view === 'result') { clearTimeout(unlT); unlT = later(unlocks, 2600); } } else toast(`${KIND[i.kind || i.type] || 'New'}: ${i.name}`); } }
     else if (name === 'toast') toast(d.text); else if (name === 'error') toast(d.text || 'Something went wrong');
   }
   function back() {
