@@ -1,0 +1,69 @@
+--------- beginning of main
+01-01 17:41:02.988 W/chromium( 1325): [0101/174102.988353:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+01-01 17:41:23.222 W/chromium( 1609): [0101/174123.222690:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+01-01 17:41:23.222 W/chromium( 1609): 
+01-01 17:41:27.826 W/chromium( 1609): [0101/174127.789363:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+01-01 17:41:27.826 W/chromium( 1609): 
+01-01 17:41:31.342 I/chromium( 2921): [0101/174131.340365:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:41:31.343 I/chromium( 2921): [0101/174131.343693:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:41:31.596 W/chromium( 2921): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+01-01 17:41:33.130 W/chromium( 3019): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+01-01 17:41:33.141 W/chromium( 3019): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+01-01 17:41:33.791 I/chromium( 3019): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+01-01 17:41:33.883 I/chromium( 3019): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:41:36.487 I/chromium( 3019): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:41:36.530 E/chromium( 2921): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:41:36.531 E/chromium( 2921): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:41:36.531 E/chromium( 2921): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:41:36.533 E/chromium( 2921): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:41:36.533 E/chromium( 2921): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:41:36.534 E/chromium( 2921): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:41:36.534 E/chromium( 2921): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:41:36.550 E/chromium( 2921): [ERROR:gles2_cmd_decoder.cc(12248)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command
+01-01 17:41:36.628 I/LongShadow( 2921): started in 4501 ms
+01-01 17:41:36.840 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:36.840 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:36.840 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:36.840 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:36.840 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:36.840 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:36.840 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:36.840 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+01-01 17:41:37.150 I/chromium( 1609): [0101/174137.150364:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:41:37.150 I/chromium( 1609): [0101/174137.150583:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:41:37.591 I/chromium( 3019): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:41:38.903 I/LongShadow( 2921): page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+01-01 17:41:50.370 E/chromium( 1609): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.google.android.googlequicksearchbox/cache/WebView/Profile 1/HTTP Cache/Code Cache/js: No such file or directory (2)
+01-01 17:41:50.370 E/chromium( 1609): [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+01-01 17:41:54.977 E/chromium( 2921): [ERROR:buffer_manager.cc(489)] [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command
+01-01 17:42:03.852 I/LongShadow( 2921): page: [.WebGL-0x1b5400503100]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+01-01 17:42:05.502 W/chromium( 1341): [0101/174205.501999:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+01-01 17:42:59.922 W/chromium( 3045): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+01-01 17:43:00.055 I/chromium( 3045): [INFO:chrome_browser_cloud_management_controller.cc(273)] Deferring CBCM Controller Initialization until it is unblocked.
+01-01 17:43:02.208 W/chromium( 3045): [WARNING:ev_root_ca_metadata.cc(119)] Not implemented
+01-01 17:43:10.321 W/chromium( 3045): [WARNING:ev_root_ca_metadata.cc(119)] Not implemented
+01-01 17:43:10.430 W/chromium( 3045): [WARNING:controller_impl.cc(1191)] Background download complete, client: 6, completion type: 0, file size:5225
+01-01 17:43:10.442 W/chromium( 3045): [WARNING:controller_impl.cc(1191)] Background download complete, client: 6, completion type: 0, file size:5398
+01-01 17:43:10.492 W/chromium( 3045): [WARNING:controller_impl.cc(1191)] Background download complete, client: 6, completion type: 0, file size:5154
+01-01 17:43:10.500 W/chromium( 3045): [WARNING:controller_impl.cc(1191)] Background download complete, client: 6, completion type: 0, file size:5112
+01-01 17:43:10.578 W/chromium( 3045): [WARNING:controller_impl.cc(1191)] Background download complete, client: 6, completion type: 0, file size:45147
+01-01 17:43:10.839 W/chromium( 3045): [WARNING:controller_impl.cc(1191)] Background download complete, client: 6, completion type: 0, file size:609005
+01-01 17:43:10.947 W/chromium( 3045): [WARNING:controller_impl.cc(1191)] Background download complete, client: 6, completion type: 0, file size:24028
+01-01 17:43:10.963 W/chromium( 3045): [WARNING:controller_impl.cc(1191)] Background download complete, client: 6, completion type: 0, file size:2200227
+01-01 17:43:11.498 I/chromium( 4488): [INFO:child_process_service.cc(70)] ChildProcessService: Exiting child process.
+01-01 17:43:11.542 I/chromium( 4479): [INFO:child_process_service.cc(70)] ChildProcessService: Exiting child process.
+01-01 17:43:11.683 I/chromium( 4498): [INFO:child_process_service.cc(70)] ChildProcessService: Exiting child process.
+01-01 17:43:11.683 I/chromium( 4470): [INFO:child_process_service.cc(70)] ChildProcessService: Exiting child process.
+01-01 17:43:11.784 I/chromium( 4509): [INFO:child_process_service.cc(70)] ChildProcessService: Exiting child process.
+01-01 17:43:11.823 I/chromium( 4518): [INFO:child_process_service.cc(70)] ChildProcessService: Exiting child process.
+01-01 17:43:11.881 I/chromium( 4531): [INFO:child_process_service.cc(70)] ChildProcessService: Exiting child process.
+01-01 17:43:11.887 I/chromium( 4548): [INFO:child_process_service.cc(70)] ChildProcessService: Exiting child process.
+01-01 17:43:18.694 I/chromium( 3380): [0101/174318.694377:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:43:18.697 I/chromium( 3380): [0101/174318.697128:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:43:18.977 E/chromium( 3380): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.google.android.gms/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+01-01 17:43:18.977 E/chromium( 3380): [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+01-01 17:43:18.978 E/chromium( 3380): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.google.android.gms/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+01-01 17:43:18.978 E/chromium( 3380): [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+01-01 17:43:21.767 W/chromium( 4760): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+01-01 17:43:21.767 W/chromium( 4760): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+01-01 17:44:00.339 W/chromium( 3045): [WARNING:media_drm_origin_id_manager.cc(328)] Failed to provision origin ID
