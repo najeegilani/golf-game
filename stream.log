@@ -1,0 +1,55 @@
+--------- beginning of main
+01-01 17:41:12.174 W/chromium( 1303): [0101/174112.173416:WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+01-01 17:41:25.680 W/chromium( 1415): [0101/174125.680748:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+01-01 17:41:25.680 W/chromium( 1415): 
+01-01 17:41:30.424 W/chromium( 1415): [0101/174130.424556:WARNING:url_request_context_config.cc(716)] Unrecognized Cronet experimental option "enable_telemetry" with params "false
+01-01 17:41:30.424 W/chromium( 1415): 
+01-01 17:41:33.183 I/chromium( 2963): [0101/174133.173073:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:41:33.184 I/chromium( 2963): [0101/174133.184197:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:41:35.226 W/chromium( 2963): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+01-01 17:41:35.276 E/chromium( 2963): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.najeegilani.longshadowgolf/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+01-01 17:41:35.276 E/chromium( 2963): [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+01-01 17:41:35.276 E/chromium( 2963): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.najeegilani.longshadowgolf/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+01-01 17:41:35.276 E/chromium( 2963): [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+01-01 17:41:36.043 W/chromium( 3060): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+01-01 17:41:36.050 W/chromium( 3060): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+01-01 17:41:36.472 I/chromium( 3060): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+01-01 17:41:37.250 I/chromium( 3060): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:41:39.076 I/chromium( 3060): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:41:53.816 I/chromium( 1415): [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:41:53.817 I/chromium( 1415): [INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:42:22.589 I/LongShadow( 2963): started in 46985 ms
+01-01 17:42:22.619 I/chromium( 3060): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:42:42.211 I/chromium( 3060): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+01-01 17:42:42.230 I/chromium( 3060): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:42:44.149 I/chromium( 3060): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:43:34.191 E/chromium( 4503): [0101/174334.191276:ERROR:variations_seed_loader.cc(37)] Seed missing signature.
+01-01 17:43:34.191 I/chromium( 4503): [0101/174334.191551:INFO:variations_seed_loader.cc(66)] Failed to open file for reading.: No such file or directory (2)
+01-01 17:43:34.255 W/chromium( 4503): [WARNING:dns_config_service_android.cc(81)] Failed to read DnsConfig.
+01-01 17:43:34.689 W/chromium( 4530): [WARNING:runtime_features.cc(694)] SharedStorage for M118+ cannot be enabled in this configuration. Use --enable-features=SharedStorageAPI,SharedStorageAPIM118 in addition.
+01-01 17:43:34.690 W/chromium( 4530): [WARNING:runtime_features.cc(730)] AttributionReportingCrossAppWeb cannot be enabled in this configuration. Use --enable-features=ConversionMeasurement,AttributionReportingCrossAppWeb in addition.
+01-01 17:43:35.228 I/chromium( 4530): [INFO:viewport_data.cc(133)] E2E_Used ViewportFitCover
+01-01 17:43:35.388 I/chromium( 4530): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:43:37.201 I/LongShadow( 4503): started in 2680 ms
+01-01 17:43:37.202 I/chromium( 4530): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:43:38.182 I/chromium( 4530): [INFO:document_style_environment_variables.cc(104)] E2E_Used SafeAreaInsetBottom
+01-01 17:43:38.204 E/chromium( 4503): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:43:38.205 E/chromium( 4503): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:43:38.205 E/chromium( 4503): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:43:38.205 E/chromium( 4503): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:43:38.205 E/chromium( 4503): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:43:38.205 E/chromium( 4503): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:43:38.205 E/chromium( 4503): [ERROR:gles2_cmd_decoder.cc(13385)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions
+01-01 17:43:38.212 E/chromium( 4503): [ERROR:gles2_cmd_decoder.cc(12248)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command
+01-01 17:43:38.278 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:43:38.278 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:43:38.278 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:43:38.278 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:43:38.278 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:43:38.278 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:43:38.279 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glCompressedTexSubImage3D: size is not correct for dimensions @https://long-shadow-golf.localhost/index.html:0
+01-01 17:43:38.279 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glReadPixels: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+01-01 17:43:39.069 I/LongShadow( 4503): page: THREE.KTX2Loader: Multiple active KTX2 loaders may cause performance issues. Use a single KTX2Loader instance, or call .dispose() on old instances. @https://long-shadow-golf.localhost/game.js:3683
+01-01 17:43:47.156 E/chromium( 4503): [ERROR:buffer_manager.cc(489)] [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command
+01-01 17:43:51.722 I/LongShadow( 4503): page: [.WebGL-0x11ea00542a00]GL ERROR :GL_INVALID_VALUE : glBufferData: <- error from previous GL command @https://long-shadow-golf.localhost/index.html:0
+01-01 17:44:09.813 I/chromium( 4530): [INFO:audio_latency.cc(179)] audioHardwareBufferSize = 4360
